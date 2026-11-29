@@ -1170,6 +1170,9 @@
     q("geoNever").textContent = ur ? "Background mein location nahi li jati." : "It is never read in the background.";
     q("geoLater").textContent = ur ? "Abhi nahi" : "Not now";
     q("geoGo").textContent = ur ? "Aage barhein" : "Continue";
+    /* Apple: only "Continue" before the system's location question. */
+    var ios = !!(window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === "ios");
+    q("geoLater").classList.toggle("hidden", ios);
     geo.asking = new Promise(function (resolve) {
       function done(yes) {
         q("geoGo").onclick = q("geoLater").onclick = d.oncancel = null;
@@ -1181,7 +1184,7 @@
       }
       q("geoGo").onclick = function () { done(true); };
       q("geoLater").onclick = function () { done(false); };
-      d.oncancel = function (e) { e.preventDefault(); done(false); };
+      d.oncancel = function (e) { e.preventDefault(); if (!ios) done(false); };
       d.showModal();
     });
     return geo.asking;

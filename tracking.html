@@ -1229,6 +1229,14 @@
         return;
       }
       busy=true; SEND.disabled=true;
+      /* The question goes to Anthropic: ask before the first one. */
+      (window.nvAiConsent?window.nvAiConsent("parcel"):Promise.resolve(false)).then(function(ok){
+        if(ok){ go(text); return; }
+        busy=false; SEND.disabled=false;
+        turn("ai","Ask NovaX AI stays off until you allow it. Nothing was sent; your tracking details above are still correct.");
+      });
+    }
+    function go(text){
       if(text){ turn("me",text); INPUT.value=""; }
       chips([]);
       var d=dots();
@@ -1268,6 +1276,6 @@
   else setTimeout(mount,900);
 })();
 </script>
-<script src="/nv-ai-report.js?v=dc8730ec" defer></script>
+<script src="/nv-ai-report.js?v=20c23ddf" defer></script>
 </body>
 </html>

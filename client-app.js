@@ -22029,8 +22029,12 @@ Track your parcel: ${trackingUrl(p.awb)}`;
   }
 
   var NV_BRAIN_HIST=[];
+  /* The open-ended layer and the portal's Ask AI go to Anthropic: ask first. */
+  function nvAiAllowed(){ return window.nvAiConsent ? window.nvAiConsent("account") : Promise.resolve(false); }
+
   async function tryBrain(text,token){
     try{
+      if(!(await nvAiAllowed())) return null;
       var ctrl=new AbortController();
       var kill=setTimeout(function(){ ctrl.abort(); },25000);
       var res=await fetch(BRAIN_URL,{
@@ -22103,7 +22107,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       var res=await fetch(FN_URL,{ method:"POST", headers:reqHeaders, body:reqBody });
       /* Not deployed on this project -> fall back to what shipped before,
          so switching to the free engine can never take Autopilot down. */
-      if(res.status===404 || res.status===501){
+      if((res.status===404 || res.status===501) && await nvAiAllowed()){
         console.warn("NovaX: novax-ai-support not deployed, falling back to novax-ai.");
         res=await fetch(FN_URL_FALLBACK,{ method:"POST", headers:reqHeaders, body:reqBody });
       }
@@ -24335,6 +24339,14 @@ Track your parcel: ${trackingUrl(p.awb)}`;
 
   function call(payload){
     if(window.__NOVAX_DEMO) return Promise.resolve(nvDemoAiAnswer(payload));
+    return (window.nvAiConsent ? window.nvAiConsent("account") : Promise.resolve(false)).then(function(ok){
+      if(ok) return sendToAi(payload);
+      var no = new Error("Ask AI stays off until you allow it. Nothing was sent.");
+      no.code = "AI_DECLINED";
+      throw no;
+    });
+  }
+  function sendToAi(payload){
     var sb = client();
     if(!sb) return Promise.reject(new Error("not connected"));
     return sb.auth.getSession().then(function(res){
@@ -24381,18 +24393,19 @@ Track your parcel: ${trackingUrl(p.awb)}`;
   function fail(e){
     /* The demo-only error carries its own explanation; say that, not
        "couldn't reach my service". */
-    turn("ai", (e && e.code === "DEMO_NO_AI" && e.message) ? e.message : "I couldn't reach my service just now. Your data is fine — tap Try again below.");
+    var declined = !!e && e.code === "AI_DECLINED";
+    turn("ai", (e && (e.code === "DEMO_NO_AI" || declined) && e.message) ? e.message : "I couldn't reach my service just now. Your data is fine — tap Try again below.");
     /* #35. The old chip called send("Try again"), which spends a message asking
        the assistant a question rather than retrying the opener that just failed.
        And it could only appear if the failure was caught at all -- see boot(). */
     chips([]);
     if(CHIPS){
       var b = document.createElement("button");
-      b.type = "button"; b.className = "nvai-chip"; b.textContent = "Try again";
+      b.type = "button"; b.className = "nvai-chip"; b.textContent = declined ? "Allow Ask AI" : "Try again";
       b.addEventListener("click", function(){ booted = false; boot(); });
       CHIPS.appendChild(b);
     }
-    if(SUB) SUB.textContent = "Connection interrupted — tap Try again";
+    if(SUB) SUB.textContent = declined ? "Ask AI is off" : "Connection interrupted — tap Try again";
     lock(false);
     console.warn("NovaX AI:", e && e.message ? e.message : e);
   }
@@ -25466,6 +25479,9 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       return new Promise(function(done){
         var later=0; try{ later=Number(localStorage.getItem("nvPushLater")||0); }catch(e){}
         if(Date.now()-later<7*864e5){ done(false); return; }
+        /* Apple: one "Continue" button before the system's question, no
+           "Not now". The phone's own box is where an iPhone user says no. */
+        var ios=!!(window.Capacitor&&window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==="ios");
         var ov=document.createElement("div");
         ov.setAttribute("role","dialog"); ov.setAttribute("aria-modal","true"); ov.setAttribute("aria-labelledby","nvPushAskT");
         ov.style.cssText="position:fixed;inset:0;z-index:2147482000;display:flex;align-items:flex-end;justify-content:center;background:rgba(3,12,8,.55)";
@@ -25473,12 +25489,12 @@ Track your parcel: ${trackingUrl(p.awb)}`;
           '<h3 id="nvPushAskT" style="margin:0 0 8px;font-size:19px;font-weight:800">Know the moment it matters</h3>'+
           '<p style="margin:0 0 6px;font-size:15px;line-height:1.45">We\u2019ll tell you when a parcel is delivered, refused or returned, and when a payout reaches your bank.</p>'+
           '<p style="margin:0 0 14px;font-size:13.5px;opacity:.75">No offers or ads. Your phone will ask next; you can turn it off any time.</p>'+
-          '<button type="button" data-yes style="display:block;width:100%;min-height:52px;border:0;border-radius:14px;background:#0f8a5f;color:#fff;font:800 16px inherit">Turn on notifications</button>'+
-          '<button type="button" data-no style="display:block;width:100%;min-height:48px;margin-top:6px;border:0;background:none;color:inherit;font:700 15px inherit">Not now</button></div>';
+          '<button type="button" data-yes style="display:block;width:100%;min-height:52px;border:0;border-radius:14px;background:#0f8a5f;color:#fff;font:800 16px inherit">'+(ios?"Continue":"Turn on notifications")+'</button>'+
+          (ios?"":'<button type="button" data-no style="display:block;width:100%;min-height:48px;margin-top:6px;border:0;background:none;color:inherit;font:700 15px inherit">Not now</button>')+'</div>';
         document.body.appendChild(ov);
         var end=function(v){ try{ ov.remove(); }catch(e){} if(!v){ try{ localStorage.setItem("nvPushLater",String(Date.now())); }catch(e){} } done(v); };
         ov.querySelector("[data-yes]").onclick=function(){ end(true); };
-        ov.querySelector("[data-no]").onclick=function(){ end(false); };
+        if(!ios) ov.querySelector("[data-no]").onclick=function(){ end(false); };
         try{ ov.querySelector("[data-yes]").focus(); }catch(e){}
       });
     }

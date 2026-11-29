@@ -2420,7 +2420,7 @@ html.nab-cont #nvAppBoot .nab-label{animation:none;transform:none}html.nab-cont 
 <script src="/assets/vendor/supabase-2.117.2.js"></script>
 <script src="nv-cnic.js?v=29eecafb"></script>
 <script src="nv-track.js?v=8371ee73"></script>
-<script src="nv-ai-report.js?v=dc8730ec" defer></script>
+<script src="nv-ai-report.js?v=20c23ddf" defer></script>
 <script>
 (function(){
 "use strict";
@@ -3173,13 +3173,16 @@ function carryQuote(){
   /* Said once, before the phone's own camera question: what the camera is for. */
   function explainCamera(then){
     try{ if(localStorage.getItem("nvCamWhy")==="1"){ then(); return; } }catch(e){ then(); return; }
+    /* Apple: a screen shown before the system's own question has one button,
+       "Continue", and no way to dismiss it. Android keeps "Type it instead". */
+    var ios=!!(window.Capacitor&&window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==="ios");
     var ov=document.createElement("div"); ov.className="ah-scanov ah-why"; ov.setAttribute("role","dialog"); ov.setAttribute("aria-modal","true"); ov.setAttribute("aria-labelledby","ahWhyT");
-    ov.innerHTML='<div class="ah-whybox"><h3 id="ahWhyT">Scan the label</h3><p>NovaX uses your camera only to read the barcode on the parcel label. Nothing is recorded or saved.</p><p class="ah-whysub">Your phone will ask for camera access next.</p><button type="button" class="ah-whygo">Open camera</button><button type="button" class="ah-whyno">Type it instead</button></div>';
+    ov.innerHTML='<div class="ah-whybox"><h3 id="ahWhyT">Scan the label</h3><p>NovaX uses your camera only to read the barcode on the parcel label. Nothing is recorded or saved.</p><p class="ah-whysub">Your phone will ask for camera access next.</p><button type="button" class="ah-whygo">'+(ios?"Continue":"Open camera")+'</button>'+(ios?"":'<button type="button" class="ah-whyno">Type it instead</button>')+'</div>';
     document.body.appendChild(ov);
     var close=function(){ try{ ov.remove(); }catch(e){} window.__nvAhWhyClose=null; };
-    window.__nvAhWhyClose=function(){ close(); return true; };
+    window.__nvAhWhyClose=ios?null:function(){ close(); return true; };
     ov.querySelector(".ah-whygo").onclick=function(){ try{ localStorage.setItem("nvCamWhy","1"); }catch(e){} close(); then(); };
-    ov.querySelector(".ah-whyno").onclick=function(){ close(); try{ input.focus(); }catch(e){} };
+    if(!ios) ov.querySelector(".ah-whyno").onclick=function(){ close(); try{ input.focus(); }catch(e){} };
     try{ ov.querySelector(".ah-whygo").focus(); }catch(e){}
   }
   /* The site may forbid the camera (a Permissions-Policy header); then the

@@ -32,6 +32,10 @@ Sign-in required: **Yes**. Use the merchant review login (see `play-console.md`)
 >
 > Notifications tell a merchant when a parcel is picked up, delivered, refused or returned and when a payout is sent. Asked once after sign-in.
 >
+> Third-party AI: Ask NovaX AI (tracking page and merchant portal) uses Claude by Anthropic. Before anything is sent, a screen names Anthropic and asks permission; "Don't allow" sends nothing. To see it: track N7570007 and type a question to NovaX AI. Every answer has "Report this answer". Privacy: https://novaxlogistics.com/privacy.html#ai
+>
+> Permission screens: on iPhone each explanation before a system prompt has a single "Continue" button.
+>
 > Account deletion: Profile → Delete your NovaX account → Ask to delete my account, or https://novaxlogistics.com/delete-account.
 > Support: https://novaxlogistics.com/support · support@novaxlogistics.com · WhatsApp +92 312 3922558.
 
