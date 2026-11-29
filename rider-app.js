@@ -117,6 +117,26 @@
   }
 
   function q(id) { return document.getElementById(id); }
+  /* The bottom bar sat on top of the keyboard and took a strip of an already
+     short screen. It steps aside while the keyboard is up. Measured by height,
+     not focus, so closing the keyboard with Back brings it straight back. */
+  (function () {
+    var vv = window.visualViewport, tall = 0, wide = 0;
+    function fit() {
+      var h = vv ? vv.height : window.innerHeight;
+      if (window.innerWidth !== wide) { wide = window.innerWidth; tall = 0; }
+      if (h > tall) tall = h;
+      var a = document.activeElement, typing = !!a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !/^(checkbox|radio|file|button|submit)$/.test(a.type);
+      var up = typing && tall - h > 140;
+      document.body.classList.toggle("kb-up", up);
+      if (up) setTimeout(function () { var r = a.getBoundingClientRect(); if (r.bottom > (vv ? vv.height : window.innerHeight) - 8 || r.top < 70) a.scrollIntoView({ block: "center" }); }, 80);
+    }
+    window.addEventListener("resize", fit);
+    if (vv) vv.addEventListener("resize", fit);
+    document.addEventListener("focusin", function () { setTimeout(fit, 250); });
+    document.addEventListener("focusout", function () { setTimeout(fit, 120); });
+    fit();
+  })();
   function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function money(v) { return "Rs " + Number(v || 0).toLocaleString("en-PK", { maximumFractionDigits: 2 }); }
   function today() { return R.day(new Date()); }
@@ -156,12 +176,13 @@
     try { if (buzz && navigator.vibrate) navigator.vibrate(buzz); } catch (_) {}
   }
   function paintNetwork() {
-    q("network").textContent = !navigator.onLine ? "Offline" : connected ? "Connected" : "Connection unverified";
+    var ur = LANG === "ur";
+    q("network").textContent = !navigator.onLine ? "Offline" : connected ? (ur ? "Juda hua hai" : "Connected") : (ur ? "Connection pakka nahi" : "Connection unverified");
     q("network").style.color = connected && navigator.onLine ? "#087854" : "#a72d24";
     var waiting = queue ? jobs().filter(function (j) { return j.state !== "review"; }).length : 0;
-    if (waiting) q("network").textContent += " · " + waiting + " saved, waiting to send";
+    if (waiting) q("network").textContent += " · " + waiting + (ur ? " save hain, jana baqi" : " saved, waiting to send");
     var mins = Math.floor((Date.now() - lastSync) / 60000);
-    q("lastSync").textContent = !lastSync ? "Not synced yet" : mins < 1 ? "Up to date" : "Synced " + mins + " min ago";
+    q("lastSync").textContent = !lastSync ? (ur ? "Abhi sync nahi hua" : "Not synced yet") : mins < 1 ? (ur ? "Taaza hai" : "Up to date") : ur ? mins + " min pehle sync hua" : "Synced " + mins + " min ago";
   }
   function paintQueue() {
     var list = jobs(), review = list.filter(function (j) { return j.state === "review"; });
@@ -435,7 +456,7 @@
     q("nArriving").textContent = inc.length; q("nStation").textContent = st.length; q("nOut").textContent = out.length;
     q("homeTransit").textContent = tr.length + " " + t("toSend");
     var deliveredToday = done.filter(function (p) { return R.day(R.deliveredAt(p)) === today(); });
-    q("stats").innerHTML = stat("Delivered today", deliveredToday.length) + stat("Out now", out.length) + stat("Cash to hand over", data.cash ? money(data.cash.net) : "Unavailable", true) +
+    q("stats").innerHTML = stat(t("doneToday"), deliveredToday.length) + stat(t("outTab"), out.length) + stat(t("cashToHand"), data.cash ? money(data.cash.net) : LANG === "ur" ? "Pata nahi" : "Unavailable", true) +
       (data.route ? stat(t("distToday"), kmText(data.route.km)) : "");
     renderRoute();
     /* 21 Oct 2026 audit: 17 refusals the rider cannot act on filled Home and

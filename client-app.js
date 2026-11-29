@@ -566,7 +566,7 @@ window.nvCount=function(n,one,many){
       var items = tabs.map(function(t){ return { id:t.id, label:t.label, ico:t.ico }; });
       items.push({ id:"more", label:"More", ico:"≡" });
       var fab = nav === "fab";
-      return '<div class="nvob-where' + (fab ? ' is-fab' : '') + '"><span class="nvob-w-lbl">' + (fab ? "NovaX AI is on every screen" : "Find it here") + '</span>' +
+      return '<div class="nvob-where' + (fab ? ' is-fab' : '') + '"><span class="nvob-w-lbl">' + (fab ? "NovaX Autopilot is on every screen" : "Find it here") + '</span>' +
         '<div class="nvob-w-nav">' + items.map(function(t){
           return '<span class="nvob-w-i'+((!fab && t.id===nav)?' on':'')+'"><i>'+t.ico+'</i>'+t.label+'</span>'; }).join("") +
         (fab ? '<span class="nvob-w-fab" aria-hidden="true">AI</span>' : '') + '</div></div>';
@@ -897,7 +897,7 @@ window.nvCount=function(n,one,many){
         "@keyframes nvdRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}",
         /* top banner */
         ".nvd-bar{position:fixed;top:0;left:0;right:0;z-index:100000;display:flex;align-items:center;gap:10px;",
-          "padding:calc(8px + env(safe-area-inset-top)) 14px 8px;",
+          "padding:calc(1px + env(safe-area-inset-top)) 14px 1px;",
           "background:linear-gradient(90deg,#0e2c1f,#123c2a 55%,#0e2c1f);color:#eaf7f0;",
           "border-bottom:1px solid rgba(20,199,123,.38);font-size:12.5px;font-weight:600;",
           "box-shadow:0 10px 30px -18px rgba(0,0,0,.9);animation:nvdIn .5s cubic-bezier(.2,.9,.25,1) both}",
@@ -910,6 +910,7 @@ window.nvCount=function(n,one,many){
         ".nvd-txt-short{display:none}",
         ".nvd-cta{position:relative;overflow:hidden;flex:0 0 auto;background:linear-gradient(135deg,#14c77b,#0fa968);",
           "color:#04140c;border:0;border-radius:999px;padding:7px 15px;font:inherit;font-weight:800;",
+          "display:inline-flex;align-items:center;min-height:40px;",
           "font-size:12px;cursor:pointer;text-decoration:none;white-space:nowrap;",
           "transition:transform .18s cubic-bezier(.2,.9,.25,1),filter .18s}",
         ".nvd-cta:hover{transform:translateY(-1px);filter:brightness(1.07)}",
@@ -1033,7 +1034,8 @@ window.nvCount=function(n,one,many){
           /* Never on top of something the visitor has open (a wallet sheet,
              the Nova Recover pop-up): wait until it is closed. */
           var tryInvite=function(){
-            if(document.querySelector(".nvw-back:not(.out)")){ setTimeout(tryInvite, 4000); return; }
+            var a=document.activeElement;
+            if(document.querySelector(".nvw-back:not(.out), .nvauto-panel.open") || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))){ setTimeout(tryInvite, 4000); return; }
             window.__nvDemoInvite();
           };
           setTimeout(tryInvite, 25000);
@@ -5409,6 +5411,25 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       '<button type="button" data-nvbn="__more"' + (inBar ? '' : ' class="is-active" aria-current="page"') +
       '><span class="nvbn-ico" aria-hidden="true">\u2261</span><span>More</span></button>');
     }
+
+    /* Opening the keyboard shrinks the screen, and a field near the bottom
+       could end up just under the sticky booking bar or the top bar. */
+    (function(){
+      var t=null;
+      function reveal(){
+        clearTimeout(t);
+        t=setTimeout(function(){
+          var a=document.activeElement;
+          if(window.innerWidth>760 || !a || !/^(INPUT|TEXTAREA)$/.test(a.tagName) || /^(checkbox|radio|file|button|submit)$/.test(a.type)) return;
+          var r=a.getBoundingClientRect(); if(!r.height) return;
+          var hit=document.elementFromPoint(r.left+Math.min(r.width/2,80), r.top+r.height/2);
+          if(hit!==a && !a.contains(hit)) a.scrollIntoView({block:"center"});
+        },160);
+      }
+      window.addEventListener("resize",reveal);
+      if(window.visualViewport) window.visualViewport.addEventListener("resize",reveal);
+      document.addEventListener("focusin",reveal);
+    })();
 
     /* ── Issue 3: keyboard-aware bottom nav ──────────────────────────────
        visualViewport is the only thing that reports the *visible* area once
@@ -20677,8 +20698,8 @@ Track your parcel: ${trackingUrl(p.awb)}`;
   document.head.appendChild(style);
 
   var btn=document.createElement("button");
-  btn.className="nvauto-btn"; btn.setAttribute("aria-label","Open NovaX AI");
-  btn.innerHTML='<span class="nvauto-btn-icon" aria-hidden="true"><svg viewBox="0 0 32 32" width="20" height="20" fill="none"><circle cx="16" cy="16" r="13" stroke="rgba(255,255,255,.55)" stroke-width="1.6"/><path d="M16 6.5 L20.6 20.4 L16 17.6 L11.4 20.4 Z" fill="#fff"/><circle cx="16" cy="16" r="1.7" fill="var(--nvu-accent)"/></svg></span><span class="nvauto-btn-text"><b>NovaX AI</b><small>Ask anything</small></span>';
+  btn.className="nvauto-btn"; btn.setAttribute("aria-label","Open NovaX Autopilot");
+  btn.innerHTML='<span class="nvauto-btn-icon" aria-hidden="true"><svg viewBox="0 0 32 32" width="20" height="20" fill="none"><circle cx="16" cy="16" r="13" stroke="rgba(255,255,255,.55)" stroke-width="1.6"/><path d="M16 6.5 L20.6 20.4 L16 17.6 L11.4 20.4 Z" fill="#fff"/><circle cx="16" cy="16" r="1.7" fill="var(--nvu-accent)"/></svg></span><span class="nvauto-btn-text"><b>NovaX Autopilot</b><small>Ask anything</small></span>';
 
   /* The Autopilot button is fixed bottom-right, so on a phone it permanently
      sits on top of whatever has scrolled under it -- on the dashboard, the
@@ -20806,7 +20827,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
   var panel=document.createElement("div");
   panel.className="nvauto-panel";
   panel.innerHTML=''
-    +'<div class="nvauto-head"><div class="nvauto-avatar"><svg viewBox="0 0 32 32" width="19" height="19" fill="none"><circle cx="16" cy="16" r="13" stroke="rgba(255,255,255,.6)" stroke-width="1.6"/><path d="M16 6.5 L20.6 20.4 L16 17.6 L11.4 20.4 Z" fill="#fff"/></svg></div><div><b>NovaX AI</b><small><span class="nvauto-live-dot" aria-hidden="true"></span>Live account-aware assistant</small></div><button class="nvauto-x" aria-label="Close">&times;</button></div>'
+    +'<div class="nvauto-head"><div class="nvauto-avatar"><svg viewBox="0 0 32 32" width="19" height="19" fill="none"><circle cx="16" cy="16" r="13" stroke="rgba(255,255,255,.6)" stroke-width="1.6"/><path d="M16 6.5 L20.6 20.4 L16 17.6 L11.4 20.4 Z" fill="#fff"/></svg></div><div><b>NovaX Autopilot</b><small><span class="nvauto-live-dot" aria-hidden="true"></span>Live account-aware assistant</small></div><button class="nvauto-x" aria-label="Close">&times;</button></div>'
     +'<div class="nvauto-chips">'
       +'<button data-q="mera parcel kahan hai?"><span class="cl-full">Track Parcel</span><span class="cl-short">Track</span></button>'
       +'<button data-local="go_booking"><span class="cl-full">Book Order</span><span class="cl-short">Book</span></button>'
@@ -20825,7 +20846,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
   panel.id="nvautoDialog";
   panel.setAttribute("role","dialog");
   panel.setAttribute("aria-modal","true");
-  panel.setAttribute("aria-label","NovaX AI assistant");
+  panel.setAttribute("aria-label","NovaX Autopilot");
   new MutationObserver(function(){
     var open=panel.classList.contains("open");
     btn.setAttribute("aria-expanded",String(open));
@@ -20879,6 +20900,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
 
   function sendFeedback(value){
     try{
+      if(window.__NOVAX_DEMO) return;
       getAuthToken().then(function(token){
         fetch(FN_URL,{
           method:"POST",
@@ -21217,6 +21239,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
   })();
 
   async function greetWithBriefing(){
+    if(window.__NOVAX_DEMO && window.__nvDemoAi){ addMsg(window.__nvDemoAi(""),"b"); return; }
     var loadingEl=addMsg("","b"), think=null;
     try{ if(window.nvThinkSteps) think=window.nvThinkSteps(loadingEl, "", { kind:"open" }); }catch(e){ think=null; }
     if(!think){ loadingEl.textContent="Pulling your daily briefing..."; loadingEl.classList.add("nvauto-loading"); }
@@ -22091,6 +22114,8 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       addMsg(quick.reply,"b",quick.actions);
       return;
     }
+
+    if(window.__NOVAX_DEMO && window.__nvDemoAi){ addMsg(window.__nvDemoAi(text),"b"); return; }
 
     var loadingEl=addMsg("","b");
     var think=null;
@@ -23159,6 +23184,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     '#nvck .nvck-go{font-size:10px;color:var(--nvu-ink-2);flex:0 0 auto;}' +
     '#nvck .nvck-empty{padding:26px 16px;text-align:center;color:var(--nvu-ink-2);font-size:13px;}' +
     '#nvck .nvck-row[aria-selected="true"] .nvck-t{color:var(--nvu-ink);}' +
+    '@media (pointer:coarse){#nvck .nvck-foot{display:none!important}}' +
     '#nvck .nvck-foot{display:flex;gap:14px;padding:9px 14px;border-top:1px solid var(--nvu-line);background:var(--nvu-bg-2);' +
       'font-size:10.5px;color:var(--nvu-ink-2);flex-wrap:wrap;}' +
     '#nvck .nvck-foot b{color:var(--nvu-neutral-fg);font-weight:800;}' +
@@ -23181,7 +23207,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       '<div class="nvck-box">' +
         '<div class="nvck-top">' +
           '<span class="nvck-mag" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="7" r="4.6"/><path d="M10.5 10.5 L14 14" stroke-linecap="round"/></svg></span>' +
-          '<input type="text" autocomplete="off" spellcheck="false" aria-label="Search NovaX" role="combobox" aria-expanded="true" aria-controls="nvckList" aria-autocomplete="list" placeholder="Search: AWB, customer, phone or order number">' +
+          '<input type="text" autocomplete="off" spellcheck="false" aria-label="Search NovaX" role="combobox" aria-expanded="true" aria-controls="nvckList" aria-autocomplete="list" placeholder="AWB, name, phone, order">' +
           '<span class="nvck-esc" aria-hidden="true">ESC</span>' +
         '</div>' +
         '<div class="nvck-list" id="nvckList" role="listbox" aria-label="Results"></div>' +
@@ -24298,6 +24324,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
      "Connection interrupted -- tap Try again". In the demo it now answers
      from the demo workspace's own sample parcels and wallet, and says that
      is what it is reading. Nothing is sent anywhere. */
+  window.__nvDemoAi = function(text){ return nvDemoAiAnswer(text ? { message:text } : null).body.answer; };
   function nvDemoAiAnswer(payload){
     var D = window.__nvDemoData || {}, T = D.tables || {}, R = D.rpcs || {};
     var parcels = T.parcels || [];
@@ -24625,7 +24652,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
              the same number the dashboard shows -- it just never said so. */
           b.setAttribute("aria-hidden","true");
           var lbl = n + " parcel" + (n===1?"":"s") + " need attention";
-          btn.setAttribute("aria-label", "NovaX AI \u2014 " + lbl);
+          btn.setAttribute("aria-label", "NovaX Autopilot \u2014 " + lbl);
           btn.setAttribute("title", lbl);
           btn.appendChild(b);
           btn.classList.add("nv-pulse");

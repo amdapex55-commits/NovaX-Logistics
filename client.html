@@ -134,7 +134,7 @@ if(A.getLaunchUrl)A.getLaunchUrl().then(function(r){var u=r&&r.url;if(!u)return;
        needs start downloading while the long page is still being read. -->
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link rel="preload" as="script" href="/assets/vendor/supabase-2.117.2.js">
-  <link rel="preload" as="script" href="client-app.min.js?v=4f76d44f">
+  <link rel="preload" as="script" href="client-app.min.js?v=e563fa80">
   <title>NovaX Logistics | Seller Suite</title>
 <link rel="icon" href="/assets/favicon.ico" sizes="32x32">
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
@@ -591,7 +591,7 @@ if(A.getLaunchUrl)A.getLaunchUrl().then(function(r){var u=r&&r.url;if(!u)return;
        on the row; it should not look like a problem. */
     .nv-jt-foot{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:11.5px;color:var(--nvu-ink-2,#6d8478);line-height:1.45}
     .nv-done-date{font-size:12px;font-weight:700;color:var(--nvu-ink-2,#6d8478);white-space:nowrap}
-    .nv-paid-tape{display:inline-flex;align-items:center;gap:4px;background:#0f7a4f;color:#fff;font-size:9.5px;font-weight:800;letter-spacing:.8px;padding:2px 7px;border-radius:var(--r-xs);text-transform:uppercase;box-shadow:var(--sh-1);white-space:nowrap;vertical-align:middle;}
+    .nv-paid-tape{display:inline-flex;align-items:center;gap:4px;background:#0f7a4f;color:#fff;font-size:11px;font-weight:800;letter-spacing:.6px;padding:2px 7px;border-radius:var(--r-xs);text-transform:uppercase;box-shadow:var(--sh-1);white-space:nowrap;vertical-align:middle;}
     .parcel-card{position:relative;overflow:hidden;padding:12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--nvu-bg);}
     .parcel-card .nv-paid-ribbon{position:absolute;top:11px;right:-30px;transform:rotate(38deg);background:#0f7a4f;color:#fff;font-size:9px;font-weight:800;letter-spacing:1.2px;padding:3px 34px;box-shadow:var(--sh-1);pointer-events:none;z-index:2;}
     /* ═══ Change-driven motion (NovaX motion pass) ═══════════════════════
@@ -1672,7 +1672,9 @@ button.action-btn[aria-disabled="true"],button.ghost-btn[aria-disabled="true"]{
        !important because the inline style would otherwise win. */
     #nvPrintUndo,#nvPrintConfirm{ bottom:calc(var(--nv-stack-2) + 76px) !important; }
     /* The sticky booking CTA sits at the bottom of the New Booking tab. */
-    #nvMobileBookBar{ bottom:var(--nv-nav-h) !important; }
+    /* The nav under it already holds the safe area; adding it again left a
+       gap on iPhone. */
+    #nvMobileBookBar{ bottom:var(--nv-nav-h) !important; padding-bottom:10px !important; }
   }
 
   /* Inline busy dot inside a pressed button. */
@@ -2371,7 +2373,7 @@ button.action-btn[aria-disabled="true"],button.ghost-btn[aria-disabled="true"]{
     .nv-pf-track{max-width:none}.nv-pf-track.is-off{opacity:.45;filter:grayscale(.6)}
     .nv-pf-off{margin:8px 0 0}
     .nv-pf-label{padding:10px 12px;border-radius:10px;border:1px dashed var(--nvu-line-2);background:#fff;color:#000}
-    .nv-pf-label span{display:block;font-size:10px;font-weight:800;letter-spacing:.06em;color:#444}.nv-pf-label b{font-size:14px;overflow-wrap:anywhere}
+    .nv-pf-label span{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;color:#444}.nv-pf-label b{font-size:14px;overflow-wrap:anywhere}
     .nv-pf-savebar{position:sticky;bottom:calc(var(--nv-nav-h,0px) + 12px);z-index:30;display:flex;align-items:center;gap:10px;margin-top:14px;padding:10px 12px 10px 16px;border-radius:16px;background:var(--nvu-bg);border:1px solid var(--nvu-accent);box-shadow:0 12px 30px rgba(0,0,0,.25)}
     .nv-pf-savebar span{flex:1;min-width:0;font-size:13.5px;font-weight:700}
     .nv-pf-savebar span.is-err{color:var(--nvu-bad-fg)}
@@ -2450,6 +2452,13 @@ try{
   .nv-del-acct{ border-color:rgba(192,57,43,.35); }
   .action-btn.danger{ background:#c0392b; border-color:#c0392b; color:#fff; }
   .action-btn.danger:hover{ background:#a93226; }
+  body.nvd-on{padding-top:calc(42px + env(safe-area-inset-top))}
+  /* Tap targets and small text (29 Nov 2026 audit). */
+  @media (max-width:760px){
+    summary.section-head{min-height:44px;align-content:center;align-items:center}
+    .nv-cityp .nv-cityp-new button{min-height:40px}
+    .nvsc-old>summary{padding:12px 0}
+  }
 </style>
 </head>
 <!-- AUTH_GATE_VERSION: 2026-07-16-auth-flow-v3 -->
@@ -2530,7 +2539,8 @@ html.nv-app-cold #nvAppBoot{position:fixed;inset:0;z-index:2147483000;display:fl
    after 15 s whatever happens. Not in the demo, whose data is local. */
 (function(){
   try{
-    if(/[?&]demo(=|&|$)/.test(location.search)) return;
+    /* Room for the demo bar from the first paint, so the page does not jump. */
+    if(/[?&]demo(=|&|$)/.test(location.search)){ document.body.classList.add("nvd-on"); return; }
     document.body.classList.add("nv-booting");
     setTimeout(function(){ document.body.classList.remove("nv-booting"); },15000);
   }catch(e){}
@@ -3001,8 +3011,8 @@ html.nv-app-cold #nvAppBoot{position:fixed;inset:0;z-index:2147483000;display:fl
   <script src="nv-journey.js?v=77db2b46" defer></script>
   <script src="nv-cnic.js?v=29eecafb" defer></script>
   <script src="nv-track.js?v=8371ee73" defer></script>
-  <script src="nv-ai-report.js?v=ab2eb241" defer></script>
-  <script src="client-app.min.js?v=4f76d44f" defer></script>
+  <script src="nv-ai-report.js?v=fdbd5fa2" defer></script>
+  <script src="client-app.min.js?v=e563fa80" defer></script>
 <script>
 /* Dead-shell guard.
    The portal is now markup plus one deferred bundle. If that bundle fails --
@@ -3924,7 +3934,7 @@ html.nv-app-cold #nvAppBoot{position:fixed;inset:0;z-index:2147483000;display:fl
                      an empty textarea; they want to point at a problem. -->
                 <div class="nv-tk-reasons" id="nvTkReasons" aria-label="Common issues"></div>
                 <div class="form-grid">
-                  <div class="field" style="grid-column:1/-1"><label for="nvTkSubject">What is the issue?</label><input id="nvTkSubject" maxlength="150" placeholder="One line, e.g. COD not received for N5990018"></div>
+                  <div class="field" style="grid-column:1/-1"><label for="nvTkSubject">What is the issue?</label><input id="nvTkSubject" maxlength="150" placeholder="e.g. COD not received"></div>
                   <div class="field"><label for="nvTkAwb">Tracking number (optional)</label><input id="nvTkAwb" maxlength="20" placeholder="N5990018" autocapitalize="characters"></div>
                   <div class="field"><label for="nvTkPriority">Priority</label><select id="nvTkPriority"><option value="low">Low</option><option value="normal" selected>Normal</option><option value="high">High</option></select></div>
                   <div class="field" style="grid-column:1/-1"><label for="nvTkBody">Details</label><textarea id="nvTkBody" rows="3" maxlength="4000" placeholder="What happened, what you need, and any reference numbers."></textarea></div>
@@ -6594,6 +6604,7 @@ nav .navbtn,.bottom-nav button,.bottom-nav a{transition:color .18s ease,backgrou
     top:var(--nv-vv-top,0px) !important; bottom:auto !important;
     height:var(--nv-vv-h,100dvh) !important; max-height:var(--nv-vv-h,100dvh) !important;
     border-radius:0 !important;
+    z-index:100001 !important; /* or the demo bar hid the close button */
   }
   body.nv-kb-open .nvauto-bar,
   body.nv-keyboard-open .nvauto-bar{ padding-bottom:12px !important; }
@@ -6769,7 +6780,7 @@ html body .nv-mobile-book-bar button[disabled]{opacity:1;background:var(--nvu-bg
 #clientMenu .client-tab.active{background:color-mix(in srgb, var(--nvu-accent) 14%, transparent) !important;color:var(--nvu-ink) !important;
   box-shadow:inset 3px 0 0 var(--nvu-accent)}
 #clientMenu .client-tab.active::before{background-color:var(--nvu-accent);opacity:1}
-#clientMenu .nv-menu-h{margin:14px 12px 4px;font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--nvu-ink-3)}
+#clientMenu .nv-menu-h{margin:14px 12px 4px;font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--nvu-ink-3)}
 #clientMenu .client-tab[data-client-tab="dashboard"]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2010.5%2012%203l9%207.5V20a1%201%200%200%201-1%201h-5v-6h-6v6H4a1%201%200%200%201-1-1z%22%2F%3E%3C%2Fsvg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2010.5%2012%203l9%207.5V20a1%201%200%200%201-1%201h-5v-6h-6v6H4a1%201%200%200%201-1-1z%22%2F%3E%3C%2Fsvg%3E")}
 #clientMenu .client-tab[data-client-tab="newBooking"]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223.5%22%20y%3D%223.5%22%20width%3D%2217%22%20height%3D%2217%22%20rx%3D%223%22%2F%3E%3Cpath%20d%3D%22M12%208v8M8%2012h8%22%2F%3E%3C%2Fsvg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223.5%22%20y%3D%223.5%22%20width%3D%2217%22%20height%3D%2217%22%20rx%3D%223%22%2F%3E%3Cpath%20d%3D%22M12%208v8M8%2012h8%22%2F%3E%3C%2Fsvg%3E")}
 #clientMenu .client-tab[data-client-tab="money"]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%207.5A2.5%202.5%200%200%201%205.5%205H18v4%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%227.5%22%20width%3D%2218%22%20height%3D%2212%22%20rx%3D%222.5%22%2F%3E%3Cpath%20d%3D%22M16%2013.5h2%22%2F%3E%3C%2Fsvg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%207.5A2.5%202.5%200%200%201%205.5%205H18v4%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%227.5%22%20width%3D%2218%22%20height%3D%2212%22%20rx%3D%222.5%22%2F%3E%3Cpath%20d%3D%22M16%2013.5h2%22%2F%3E%3C%2Fsvg%3E")}

@@ -12,7 +12,7 @@
     { bot: ".nvai-turn:not(.me) .nvai-say", me: ".nvai-turn.me .nvai-say", surface: "merchant" }
   ];
   var css = document.createElement("style");
-  css.textContent = ".nv-airep{align-self:flex-start;display:inline-block;margin:2px 0 4px;padding:7px 2px;min-height:32px;background:none;border:0;font-family:inherit;font-weight:600;font-size:12px;line-height:1.3;color:inherit;opacity:.72;text-decoration:underline;cursor:pointer}.nv-airep[disabled]{text-decoration:none;cursor:default;opacity:.85}";
+  css.textContent = ".nv-airep{align-self:flex-start;display:inline-block;margin:2px 0 4px;padding:7px 2px;min-height:40px;background:none;border:0;font-family:inherit;font-weight:600;font-size:12px;line-height:1.3;color:inherit;opacity:.72;text-decoration:underline;cursor:pointer}.nv-airep[disabled]{text-decoration:none;cursor:default;opacity:.85}";
   (document.head || document.documentElement).appendChild(css);
 
   /* The question this answer replied to: the last "me" bubble before it. */
@@ -51,11 +51,15 @@
   function decorate(bot, kind) {
     if (bot.__nvRep || bot.closest(".nvtai-dots")) return;
     if (bot.classList.contains("nvtai-dots")) return;
+    /* The portal assistant's "thinking" bubble is removed when the answer
+       arrives; a button under it was left behind under the question. */
+    if (bot.classList.contains("nvauto-loading") || bot.querySelector(".nv-think")) return;
     bot.__nvRep = 1;
     /* A greeting nobody asked for is fixed text, not an AI answer. The portal's
        Ask AI opener is written by the model, so it keeps its button. */
     if (kind.me !== ".nvai-turn.me .nvai-say" && !question(bot, kind.me)) return;
-    bot.insertAdjacentElement("afterend", button(bot, kind));
+    bot.__nvRepBtn = button(bot, kind);
+    bot.insertAdjacentElement("afterend", bot.__nvRepBtn);
   }
   function scan(root) {
     if (!root || root.nodeType !== 1) return;
@@ -67,7 +71,11 @@
   function start() {
     scan(document.body);
     new MutationObserver(function (list) {
-      list.forEach(function (m) { m.addedNodes.forEach(scan); });
+      list.forEach(function (m) {
+        m.addedNodes.forEach(scan);
+        /* An answer that is taken away takes its button with it. */
+        m.removedNodes.forEach(function (n) { if (n.__nvRepBtn && !n.isConnected) n.__nvRepBtn.remove(); });
+      });
     }).observe(document.body, { childList: true, subtree: true });
   }
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
