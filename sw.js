@@ -22,10 +22,10 @@
  *   way. That is the kill switch, and it is the reason it is safe to ship
  *   this at all.
  */
-var CACHE = "novax-v338";
+var CACHE = "novax-v339";
 /* Nova Instant is paused (19 Oct 2026), so its pages are no longer kept offline. */
 var SHELLS = ["/client.html", "/rider.html"];
-var PRECACHE = SHELLS.concat(["/assets/favicon.svg", "/offline.html"]);
+var PRECACHE = SHELLS.concat(["/assets/favicon.svg", "/offline.html", "/app-start.html"]);
 
 self.addEventListener("install", function (event) {
   self.skipWaiting();
@@ -100,6 +100,23 @@ self.addEventListener("fetch", function (event) {
         return fetch(req);
       })()
     );
+    return;
+  }
+
+  /* The app's first page: from the phone at once, refreshed in the background.
+     It holds no data and only forwards to a page that is fetched fresh. */
+  if (url.pathname === "/app-start.html") {
+    var fresh = fetch(req, { cache: "no-cache" }).then(function (res) {
+      if (res && res.ok) {
+        var copy = res.clone();
+        return caches.open(CACHE).then(function (c) { return c.put("/app-start.html", copy); }).then(function () { return res; });
+      }
+      return res;
+    });
+    event.waitUntil(fresh.catch(function () {}));
+    event.respondWith(caches.match("/app-start.html").then(function (hit) {
+      return hit || fresh.catch(function () { return caches.match("/offline.html"); });
+    }));
     return;
   }
 

@@ -2494,23 +2494,20 @@ html.nv-app-cold #nvAppBoot{display:block;position:fixed;inset:0;z-index:2147483
 #nvAppBoot .nab-bars::after{content:"";position:absolute;inset:0;background:#f7f5ee;transform-origin:100% 50%}
 #nvAppBoot .nab-num{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:8.5px;letter-spacing:.2em;text-align:center;margin-top:6px}
 #nvAppBoot .nab-cap{width:220px;margin-left:-110px;top:138px;text-align:center;font-size:13px;color:#9dbdae;opacity:0}
-html.nab-play #nvAppBoot .nab-mark{animation:nabLift .5s cubic-bezier(.65,0,.25,1) .1s forwards}
-html.nab-play #nvAppBoot .nab-arrow{animation:nabFly .55s cubic-bezier(.3,.7,.2,1) .1s}
-html.nab-play #nvAppBoot .nab-word{animation:nabUp .4s ease .42s forwards}
-html.nab-play #nvAppBoot .nab-slot{animation:nabUp .25s ease .55s forwards}
-html.nab-play #nvAppBoot .nab-label{animation:nabFeed .75s steps(14,end) .75s forwards}
-html.nab-play #nvAppBoot .nab-bars::after{animation:nabScan .45s linear 1.45s forwards}
-html.nab-play #nvAppBoot .nab-cap{animation:nabUp .4s ease .75s forwards}
+html.nab-play #nvAppBoot .nab-mark{animation:nabLift .4s cubic-bezier(.65,0,.25,1) calc(.05s + var(--nab-e,0s)) forwards}
+html.nab-play #nvAppBoot .nab-arrow{animation:nabFly .4s cubic-bezier(.3,.7,.2,1) calc(.05s + var(--nab-e,0s))}
+html.nab-play #nvAppBoot .nab-word{animation:nabUp .3s ease calc(.2s + var(--nab-e,0s)) forwards}
+html.nab-play #nvAppBoot .nab-slot{animation:nabUp .2s ease calc(.3s + var(--nab-e,0s)) forwards}
+html.nab-play #nvAppBoot .nab-label{animation:nabFeed .5s steps(12,end) calc(.4s + var(--nab-e,0s)) forwards}
+html.nab-play #nvAppBoot .nab-bars::after{animation:nabScan .3s linear calc(.9s + var(--nab-e,0s)) forwards}
+html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-e,0s)) forwards}
 @keyframes nabLift{to{transform:translate3d(0,-122px,0)}}
 @keyframes nabFly{45%{transform:translate(90px,-90px)}46%{opacity:0;transform:translate(-90px,90px)}55%{opacity:1}}
 @keyframes nabUp{from{opacity:0;transform:translate3d(0,8px,0)}to{opacity:1;transform:none}}
 @keyframes nabFeed{to{transform:translate3d(0,0,0)}}
 @keyframes nabScan{to{transform:scaleX(0)}}
 @keyframes nabOut{to{opacity:0;visibility:hidden;pointer-events:none}}
-/* The finished picture, for a second page and for reduced motion. */
-html.nab-cont #nvAppBoot .nab-mark{transform:translate3d(0,-122px,0)}
-html.nab-cont #nvAppBoot .nab-word,html.nab-cont #nvAppBoot .nab-slot,html.nab-cont #nvAppBoot .nab-cap{opacity:1}
-html.nab-cont #nvAppBoot .nab-label{transform:none}html.nab-cont #nvAppBoot .nab-bars::after{display:none}
+/* Reduced motion: the finished picture. */
 @media (prefers-reduced-motion:reduce){
   #nvAppBoot *,#nvAppBoot .nab-bars::after{animation:none!important}
   #nvAppBoot .nab-mark{transform:translate3d(0,-122px,0)}
@@ -2530,7 +2527,8 @@ html.nab-cont #nvAppBoot .nab-label{transform:none}html.nab-cont #nvAppBoot .nab
 <script>
 (function(){
   var h=document.documentElement; if(!h.classList.contains("nv-app-cold")) return;
-  var el=document.getElementById("nvAppBoot"), cont=h.classList.contains("nab-cont"), t0=0, gone=false;
+  var el=document.getElementById("nvAppBoot"), t0=0, gone=false, born=Date.now(), began=0;
+  try{ began=Number(sessionStorage.getItem("nvAppPlayed"))||0; if(born-began>8000) began=0; }catch(e){}
   var C=window.Capacitor, native=!!(C && C.isNativePlatform && C.isNativePlatform());
   /* The native splash centres the mark on the whole screen; the web view
      starts below the status bar, so find the same point inside it. */
@@ -2549,23 +2547,23 @@ html.nab-cont #nvAppBoot .nab-label{transform:none}html.nab-cont #nvAppBoot .nab
     if(gone) return;
     /* Signed out: the page is leaving for the front page, which keeps this screen up. */
     if(window.__nvLeaving) return;
-    var waited=Date.now()-t0, min=cont?700:2150, max=cont?1600:3600;
+    var waited=Date.now()-t0, here=Date.now()-born;
     var ready=window.__novaxRealDataArrived || window.__NOVAX_DEMO ||
       (document.body && !document.body.classList.contains("nv-booting"));
-    if((ready && waited>=min) || waited>=max){ out(); return; }
+    if((ready && waited>=1450 && here>=250) || here>=3200){ out(); return; }
     setTimeout(tick,100);
   }
-  var born=Date.now();
   function start(){
     if(t0 || window.__nvLeaving) return;
     /* iPhone: lift the splash only once the status bar inset is in. */
     if(native && C.getPlatform()==="ios" && innerHeight>=screen.height && Date.now()-born<700){ setTimeout(start,60); return; }
-    t0=Date.now(); place();
-    try{ (window.__nabLog=window.__nabLog||[]).push(innerHeight); }catch(e){}
-    if(!cont){ h.classList.add("nab-play"); try{ sessionStorage.setItem("nvAppPlayed","1"); }catch(e){} }
+    place(); t0=began||Date.now();
+    if(!began){ h.classList.add("nab-play"); try{ sessionStorage.setItem("nvAppPlayed",String(t0)); }catch(e){} }
     try{ var S=C && C.Plugins && C.Plugins.SplashScreen; if(S && S.hide) S.hide({fadeOutDuration:150}); }catch(e){}
     tick();
   }
+  /* Already playing on the start page: join it at the same moment. */
+  if(began && el){ el.style.setProperty("--nab-e",(began-Date.now())+"ms"); h.classList.add("nab-play"); }
   requestAnimationFrame(function(){ requestAnimationFrame(start); });
   setTimeout(start,600);
 })();

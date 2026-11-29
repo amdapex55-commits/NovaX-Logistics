@@ -3,7 +3,7 @@
   "appName": "NovaX",
   "webDir": "www",
   "server": {
-    "url": "https://novaxlogistics.com/client.html?source=app",
+    "url": "https://novaxlogistics.com/app-start.html",
     "cleartext": false,
     "allowNavigation": [
       "novaxlogistics.com",

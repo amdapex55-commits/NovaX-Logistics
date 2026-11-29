@@ -13,6 +13,7 @@ const publicFiles = [
   ".well-known/assetlinks.json",
   "admin.html",
   "care.html",
+  "app-start.html",
   "client.html",
   "cod-courier-islamabad.html",
   "cod-courier-karachi.html",

@@ -4,7 +4,7 @@
 <script>/* Never a dead end (review 28 Nov): it retries by itself when the phone
    reports a connection and every 8 s, checking the server answers before
    leaving, and says what it is doing. */
-(function(){var U="https://novaxlogistics.com/client.html?source=app",st=document.getElementById("st"),b=document.getElementById("retry"),busy=false;
+(function(){var U="https://novaxlogistics.com/app-start.html",st=document.getElementById("st"),b=document.getElementById("retry"),busy=false;
 function check(manual){if(busy)return;busy=true;st.textContent="Reconnecting\u2026";b.disabled=true;
 var ctl=window.AbortController?new AbortController():null,t=setTimeout(function(){if(ctl)ctl.abort();},6000);
 fetch("https://novaxlogistics.com/assets/favicon.svg?r="+Date.now(),{cache:"no-store",mode:"no-cors",signal:ctl?ctl.signal:undefined})
