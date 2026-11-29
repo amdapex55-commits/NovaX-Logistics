@@ -111,7 +111,7 @@
         var C = window.Capacitor, B = C && C.Plugins && C.Plugins.Browser;
         if (!(C && C.isNativePlatform && C.isNativePlatform() && B && B.open)) return;
         e.preventDefault();
-        B.open({ url: "https://novaxlogistics.com/privacy.html#ai" }).catch(function () {});
+        B.open({ url: "https://novaxlogistics.com/privacy.html#ai", presentationStyle: "popover", toolbarColor: "#06170f" }).catch(function () {});
       });
       d.querySelector("[data-yes]").onclick = function () { done(true); };
       d.querySelector("[data-no]").onclick = function () { done(false); };
