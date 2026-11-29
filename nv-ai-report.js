@@ -12,7 +12,7 @@
     { bot: ".nvai-turn:not(.me) .nvai-say", me: ".nvai-turn.me .nvai-say", surface: "merchant" }
   ];
   var css = document.createElement("style");
-  css.textContent = ".nv-airep{align-self:flex-start;display:inline-block;margin:2px 0 4px;padding:7px 2px;min-height:32px;background:none;border:0;font:600 12px/1.3 inherit;font-family:inherit;color:inherit;opacity:.72;text-decoration:underline;cursor:pointer}.nv-airep[disabled]{text-decoration:none;cursor:default;opacity:.85}";
+  css.textContent = ".nv-airep{align-self:flex-start;display:inline-block;margin:2px 0 4px;padding:7px 2px;min-height:32px;background:none;border:0;font-family:inherit;font-weight:600;font-size:12px;line-height:1.3;color:inherit;opacity:.72;text-decoration:underline;cursor:pointer}.nv-airep[disabled]{text-decoration:none;cursor:default;opacity:.85}";
   (document.head || document.documentElement).appendChild(css);
 
   /* The question this answer replied to: the last "me" bubble before it. */
@@ -52,6 +52,9 @@
     if (bot.__nvRep || bot.closest(".nvtai-dots")) return;
     if (bot.classList.contains("nvtai-dots")) return;
     bot.__nvRep = 1;
+    /* A greeting nobody asked for is fixed text, not an AI answer. The portal's
+       Ask AI opener is written by the model, so it keeps its button. */
+    if (kind.me !== ".nvai-turn.me .nvai-say" && !question(bot, kind.me)) return;
     bot.insertAdjacentElement("afterend", button(bot, kind));
   }
   function scan(root) {
@@ -87,11 +90,11 @@
     if (typeof d.showModal !== "function") return Promise.resolve(false);
     d.setAttribute("aria-labelledby", "nvAiOkT");
     d.style.cssText = "box-sizing:border-box;width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;border:0;border-radius:18px;padding:22px 20px 16px;background:#fff;color:#0d1a13;text-align:left;box-shadow:0 20px 60px rgba(0,0,0,.35)";
-    d.innerHTML = '<h3 id="nvAiOkT" style="margin:0 0 10px;font-size:19px;font-weight:800;color:#0d1a13">Before you ask NovaX AI</h3>' +
+    d.innerHTML = '<h3 id="nvAiOkT" tabindex="-1" autofocus style="outline:none;margin:0 0 10px;font-size:19px;font-weight:800;color:#0d1a13">Before you ask NovaX AI</h3>' +
       '<p style="margin:0 0 8px;font-size:15px;line-height:1.5;color:#0d1a13">To write a reply, NovaX sends ' + what + ' to <b>Anthropic</b>, the company that makes the Claude AI model.</p>' +
       '<p style="margin:0 0 14px;font-size:13.5px;line-height:1.45;color:#46544c"><a href="/privacy.html#ai" target="_blank" rel="noopener" style="color:#0b6e4c">Privacy policy</a></p>' +
-      '<button type="button" data-yes style="display:block;width:100%;min-height:52px;border:0;border-radius:14px;background:#0b6e4c;color:#fff;font:800 16px/1.2 inherit;font-family:inherit;cursor:pointer">Allow</button>' +
-      '<button type="button" data-no style="display:block;width:100%;min-height:48px;margin-top:6px;border:0;background:none;color:#2b352f;font:700 15px/1.2 inherit;font-family:inherit;cursor:pointer">Don\u2019t allow</button>';
+      '<button type="button" data-yes style="display:block;width:100%;min-height:52px;border:0;border-radius:14px;background:#0b6e4c;color:#fff;font-family:inherit;font-weight:800;font-size:16px;line-height:1.2;cursor:pointer">Allow</button>' +
+      '<button type="button" data-no style="display:block;width:100%;min-height:48px;margin-top:6px;border:0;background:none;color:#2b352f;font-family:inherit;font-weight:700;font-size:15px;line-height:1.2;cursor:pointer">Don\u2019t allow</button>';
     document.body.appendChild(d);
     pending = new Promise(function (resolve) {
       function done(yes) {
@@ -103,6 +106,13 @@
       }
       /* Taps here must not count as "outside" the chat panel underneath. */
       ["click", "pointerdown", "mousedown", "touchstart"].forEach(function (n) { d.addEventListener(n, function (e) { e.stopPropagation(); }); });
+      /* Inside the app, read the policy without leaving it. */
+      d.querySelector("a").addEventListener("click", function (e) {
+        var C = window.Capacitor, B = C && C.Plugins && C.Plugins.Browser;
+        if (!(C && C.isNativePlatform && C.isNativePlatform() && B && B.open)) return;
+        e.preventDefault();
+        B.open({ url: "https://novaxlogistics.com/privacy.html#ai" }).catch(function () {});
+      });
       d.querySelector("[data-yes]").onclick = function () { done(true); };
       d.querySelector("[data-no]").onclick = function () { done(false); };
       d.addEventListener("cancel", function (e) { e.preventDefault(); done(false); });

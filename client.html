@@ -134,7 +134,7 @@ if(A.getLaunchUrl)A.getLaunchUrl().then(function(r){var u=r&&r.url;if(!u)return;
        needs start downloading while the long page is still being read. -->
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link rel="preload" as="script" href="/assets/vendor/supabase-2.117.2.js">
-  <link rel="preload" as="script" href="client-app.min.js?v=6d7ac52c">
+  <link rel="preload" as="script" href="client-app.min.js?v=4f76d44f">
   <title>NovaX Logistics | Seller Suite</title>
 <link rel="icon" href="/assets/favicon.ico" sizes="32x32">
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
@@ -3001,8 +3001,8 @@ html.nv-app-cold #nvAppBoot{position:fixed;inset:0;z-index:2147483000;display:fl
   <script src="nv-journey.js?v=77db2b46" defer></script>
   <script src="nv-cnic.js?v=29eecafb" defer></script>
   <script src="nv-track.js?v=8371ee73" defer></script>
-  <script src="nv-ai-report.js?v=20c23ddf" defer></script>
-  <script src="client-app.min.js?v=6d7ac52c" defer></script>
+  <script src="nv-ai-report.js?v=9243ea3a" defer></script>
+  <script src="client-app.min.js?v=4f76d44f" defer></script>
 <script>
 /* Dead-shell guard.
    The portal is now markup plus one deferred bundle. If that bundle fails --
@@ -3969,7 +3969,7 @@ html.nv-app-cold #nvAppBoot{position:fixed;inset:0;z-index:2147483000;display:fl
                 <div class="nvai-chips" id="nvAiChips"></div>
 
                 <div class="nvai-composer" id="nvAiComposer">
-                  <textarea id="nvAiInput" rows="1" placeholder="Ask about a parcel, a payout, your rates&hellip;"
+                  <textarea id="nvAiInput" rows="1" placeholder="Ask about a parcel or payout&hellip;"
                             aria-label="Message NovaX AI"></textarea>
                   <button class="nvai-send" id="nvAiSend" aria-label="Send">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">

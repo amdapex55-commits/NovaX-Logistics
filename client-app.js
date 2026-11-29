@@ -24395,6 +24395,9 @@ Track your parcel: ${trackingUrl(p.awb)}`;
        "couldn't reach my service". */
     var declined = !!e && e.code === "AI_DECLINED";
     turn("ai", (e && (e.code === "DEMO_NO_AI" || declined) && e.message) ? e.message : "I couldn't reach my service just now. Your data is fine — tap Try again below.");
+    /* Our own notice, not an AI answer: no "Report this answer" under it. */
+    var said=document.querySelectorAll(".nvai-turn:not(.me) .nvai-say");
+    if(said.length) said[said.length-1].__nvRep=1;
     /* #35. The old chip called send("Try again"), which spends a message asking
        the assistant a question rather than retrying the opener that just failed.
        And it could only appear if the failure was caught at all -- see boot(). */
@@ -24514,7 +24517,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
   /* An EMPTY textarea does not measure as empty.
 
      Chrome lays the placeholder out and counts it in scrollHeight, and this
-     placeholder -- "Ask about a parcel, a payout, your rates…" -- wraps to
+     placeholder -- once "Ask about a parcel, a payout, your rates…" -- wraps to
      two lines in the 254px the composer gives it. So an empty box reports
      64px where one line is 40px. send() clears the value and then resized
      from that measurement, which grew the composer by 20px after every
@@ -25489,8 +25492,8 @@ Track your parcel: ${trackingUrl(p.awb)}`;
           '<h3 id="nvPushAskT" style="margin:0 0 8px;font-size:19px;font-weight:800">Know the moment it matters</h3>'+
           '<p style="margin:0 0 6px;font-size:15px;line-height:1.45">We\u2019ll tell you when a parcel is delivered, refused or returned, and when a payout reaches your bank.</p>'+
           '<p style="margin:0 0 14px;font-size:13.5px;opacity:.75">No offers or ads. Your phone will ask next; you can turn it off any time.</p>'+
-          '<button type="button" data-yes style="display:block;width:100%;min-height:52px;border:0;border-radius:14px;background:#0f8a5f;color:#fff;font:800 16px inherit">'+(ios?"Continue":"Turn on notifications")+'</button>'+
-          (ios?"":'<button type="button" data-no style="display:block;width:100%;min-height:48px;margin-top:6px;border:0;background:none;color:inherit;font:700 15px inherit">Not now</button>')+'</div>';
+          '<button type="button" data-yes style="display:block;width:100%;min-height:52px;border:0;border-radius:14px;background:#0f8a5f;color:#fff;font-family:inherit;font-weight:800;font-size:16px">'+(ios?"Continue":"Turn on notifications")+'</button>'+
+          (ios?"":'<button type="button" data-no style="display:block;width:100%;min-height:48px;margin-top:6px;border:0;background:none;color:inherit;font-family:inherit;font-weight:700;font-size:15px">Not now</button>')+'</div>';
         document.body.appendChild(ov);
         var end=function(v){ try{ ov.remove(); }catch(e){} if(!v){ try{ localStorage.setItem("nvPushLater",String(Date.now())); }catch(e){} } done(v); };
         ov.querySelector("[data-yes]").onclick=function(){ end(true); };
@@ -25518,6 +25521,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     /* Only once the merchant's portal has data (signed in), and only on the portal. */
     (function waitReady(n){
       if(!/\/client\.html$/.test(location.pathname)) return;
+      if(window.__NOVAX_DEMO) return; /* no account, nothing to notify */
       if(window.__novaxClientDataReady && window.__novaxGateSession){ setTimeout(pushStart, 1500); return; }
       if(n<120) setTimeout(function(){ waitReady(n+1); }, 1000);
     })(0);
@@ -25531,6 +25535,8 @@ Track your parcel: ${trackingUrl(p.awb)}`;
 
   if(P.App && C.getPlatform()==="android"){
     P.App.addListener("backButton", function(info){
+      var ask=document.querySelector('dialog[open] [data-no], [aria-labelledby="nvPushAskT"] [data-no]');
+      if(ask){ ask.click(); return; }
       var closeBtn=document.querySelector(".nvask-back .nvask-acts button:not(.nvask-ok), .modal-overlay.show .modal-close, .modal-overlay.show [data-close]");
       if(closeBtn){ closeBtn.click(); return; }
       var menu=document.getElementById("clientMenu");
