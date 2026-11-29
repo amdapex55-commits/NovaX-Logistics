@@ -48,7 +48,7 @@
   <script defer src="nv-journey.js?v=77db2b46"></script>
   <script defer src="nv-demo-data.js?v=fdad2714"></script>
   <script defer src="rider-core.js?v=67225093"></script>
-  <script defer src="rider-app.js?v=0ff4963b"></script>
+  <script defer src="rider-app.js?v=4438b1fa"></script>
 </head>
 <body>
   <div class="gate" id="gate"><div class="gatebox">
@@ -144,6 +144,10 @@
     <button class="navbtn" data-view="instant" id="navInstant" hidden><b aria-hidden="true">&#9889;</b><span>Instant</span></button>
   </nav>
   <input class="hidden" id="scanFile" type="file" accept="image/*" capture="environment">
+  <dialog id="geoDialog" aria-labelledby="geoTitle">
+    <h2 id="geoTitle">Your location</h2><p id="geoBody"></p><p id="geoWhen"></p><p id="geoNever"></p>
+    <div class="actions"><button type="button" class="btn secondary" id="geoLater">Not now</button><button type="button" class="btn" id="geoGo">Continue</button></div>
+  </dialog>
   <dialog id="actionDialog" aria-labelledby="dialogTitle"><form method="dialog">
     <h2 id="dialogTitle">Confirm</h2><p id="dialogText"></p><div class="list" id="reasonPresets"></div>
     <label id="reasonLabel" class="hidden"><span id="reasonLabelText">Reason</span><input id="reasonOther" maxlength="160"></label>

@@ -61,34 +61,38 @@ First release of the NovaX app.
 Does the app collect or share user data? **Yes, collects.** Shared with third parties: **No** (Supabase, Google Firebase (Cloud Messaging, Crashlytics) and Cloudflare act as our service providers, which Play does not count as sharing).
 Encrypted in transit: **Yes**. Users can ask for deletion: **Yes** (in the app, and https://novaxlogistics.com/delete-account).
 
-| Data type | Collected | Optional? | Why |
+| Data type (Play category) | Collected | Required or optional | Why |
 |---|---|---|---|
-| Name | Yes | Required | App functionality, account management |
-| Email address | Yes | Required | Account management, app functionality (sign-in, notices) |
-| Phone number | Yes | Required | App functionality (pickups, payouts) |
-| Address | Yes | Required | App functionality (pickup address, customer delivery addresses) |
-| Other info: CNIC number | Yes | Required for payouts | Fraud prevention, security; account management |
-| Financial info: other (bank account / IBAN for payouts, COD amounts) | Yes | Required for payouts | App functionality |
-| Purchase history (bookings, invoices) | Yes | Required | App functionality |
-| Precise location | Yes | Riders only | App functionality (where a parcel action happened) |
-| Photos | Yes | Optional | App functionality (CNIC, store logo) |
-| Voice or sound recordings | Yes | Riders only | App functionality (voice note on a refused parcel) |
-| Other user-generated content (support tickets) | Yes | Optional | Customer support |
-| App interactions | Yes | Required | Analytics (screens opened, bookings finished), app health |
-| Crash logs | Yes | Required | App health (Firebase Crashlytics: crashes, freezes, script errors) |
-| Diagnostics | Yes | Required | App health (start-up timing, time until data is ready) |
-| Device or other IDs (notification token) | Yes | Optional | App functionality (notifications) |
+| Name (Personal info) | Yes | Required | App functionality, account management |
+| Email address (Personal info) | Yes | Required | Account management, app functionality (sign-in, notices) |
+| User IDs (Personal info) | Yes | Required | Account management, app functionality (account id, merchant id, rider login) |
+| Phone number (Personal info) | Yes | Required | App functionality (pickups, payouts) |
+| Address (Personal info) | Yes | Required | App functionality (pickup address, customer delivery addresses) |
+| Other info: CNIC number (Personal info) | Yes | Optional (needed only to take a payout) | Fraud prevention, security; account management |
+| User payment info / Other financial info: bank account or IBAN, COD amounts (Financial info) | Yes | Optional (needed only to take a payout) | App functionality |
+| Purchase history: bookings, invoices (Financial info) | Yes | Required | App functionality |
+| Approximate location | Yes | Optional (riders only) | App functionality (where a parcel action happened) |
+| Precise location | Yes | Optional (riders only) | App functionality (where a parcel action happened) |
+| Photos | Yes | Optional | App functionality (CNIC, store logo, scanning a label) |
+| Voice or sound recordings (Audio) | Yes | Optional | App functionality (rider's voice note on a refused parcel) |
+| Other user-generated content (App activity): support tickets, NovaX AI chats and reported AI answers | Yes | Optional | Customer support, app functionality |
+| App interactions (App activity) | Yes | Required | Analytics (screens opened, bookings finished), app health |
+| Crash logs (App info and performance) | Yes | Required | App health (Firebase Crashlytics) |
+| Diagnostics (App info and performance) | Yes | Required | App health (start-up timing, time until data is ready, script errors) |
+| Device or other IDs: Firebase installation / Crashlytics installation IDs, notification token | Yes | Required | App health, app functionality (notifications) |
 
-Not collected: approximate location for merchants, contacts, calendar, health, files and docs, web browsing, messages (SMS/email), music, videos, installed apps.
+This covers what the web view and the SDKs inside the app send (Firebase Cloud Messaging, Crashlytics), not only our own forms.
+
+Not collected: location of any kind from merchants or customers, contacts, calendar, health, files and docs, web browsing, messages (SMS/email), music, videos, installed apps.
 
 ## Apple App Privacy (nutrition label)
 Data used to track you: **None**.
 Data linked to you (all for **App Functionality**, plus the notes):
 - Contact Info: Name, Email Address, Phone Number, Physical Address
 - Financial Info: Other Financial Info (bank account for payouts, COD amounts)
-- Location: Precise Location (riders only)
+- Location: Precise Location and Coarse Location (riders only)
 - Sensitive Info: none (the CNIC is listed under Other Data)
-- User Content: Photos or Videos, Audio Data (riders' voice notes), Customer Support, Other User Content
+- User Content: Photos or Videos, Audio Data (riders' voice notes), Customer Support, Other User Content (NovaX AI chats and reported answers)
 - Purchases: Purchase History
 - Identifiers: User ID, Device ID (notification token)
 - Usage Data: Product Interaction (also **Analytics**)

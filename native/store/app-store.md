@@ -18,7 +18,7 @@ Sign-in required: **Yes**. Use the merchant review login (see `play-console.md`)
 > NovaX is a cash-on-delivery courier for online stores in Pakistan. Merchants book parcels, print labels, follow deliveries and receive the cash their customers paid.
 >
 > How to review:
-> • Track without an account: on the front page enter tracking number (review AWB) and tap Track parcel.
+> • Track without an account: on the front page enter tracking number N7570007 and tap Track parcel.
 > • Demo without an account: tap Ship → "See the portal first". Sample data; saving is switched off.
 > • Rider demo without an account: tap Ride → "See the rider app first". Sample data; nothing is sent or saved.
 > • One parcel through all three sides (all sample data, labelled "Preview with sample data"): in the merchant demo open N9000002 (Bilal Ahmed, Karachi → Lahore, out for delivery) and tap Open tracking to see the customer's page; in the rider demo the same N9000002 is under My parcels, where the rider can mark it Delivered. The customer page also opens directly: https://novaxlogistics.com/tracking.html?demo=1&awb=N9000002

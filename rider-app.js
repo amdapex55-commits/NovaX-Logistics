@@ -1148,7 +1148,44 @@
      Every action that happens at a door (delivered, refused, not available,
      reattempt, exchange, collected) and taking parcels out at the station
      saves where he was; the office sees the stops and the km between them. */
-  var geo = { watch: null, fix: null, fixAt: 0, denied: false };
+  var geo = { watch: null, fix: null, fixAt: 0, denied: false, ok: false, declined: false, asking: null };
+  /* 29 Nov 2026: say what location is for BEFORE anything reads it (Play User
+     Data policy). The phone's own permission box only follows "Continue". */
+  var GEO_OK = "nvRiderGeoOk";
+  function geoConsented() { if (geo.ok) return true; try { return localStorage.getItem(GEO_OK) === "1"; } catch (_) { return false; } }
+  function geoAsk() {
+    if (geoConsented()) return Promise.resolve(true);
+    if (geo.declined) return Promise.resolve(false);
+    if (geo.asking) return geo.asking;
+    var d = q("geoDialog");
+    if (!d || typeof d.showModal !== "function") return Promise.resolve(false);
+    var ur = LANG === "ur";
+    q("geoTitle").textContent = ur ? "Aap ki location" : "Your location";
+    q("geoBody").textContent = ur
+      ? "NovaX aap ki location is liye leta hai ke office aur seller dekh sakein ke parcel kahan collect, deliver ya refuse hua."
+      : "NovaX uses your location so the office and the seller can see where a parcel was collected, delivered or refused.";
+    q("geoWhen").textContent = ur
+      ? "Sirf jab app khuli ho aur aap ke paas pickup ya parcel hon. Har parcel lagane par jagah save hoti hai."
+      : "Only while this app is open and you have pickups or parcels. The place is saved with each parcel you mark.";
+    q("geoNever").textContent = ur ? "Background mein location nahi li jati." : "It is never read in the background.";
+    q("geoLater").textContent = ur ? "Abhi nahi" : "Not now";
+    q("geoGo").textContent = ur ? "Aage barhein" : "Continue";
+    geo.asking = new Promise(function (resolve) {
+      function done(yes) {
+        q("geoGo").onclick = q("geoLater").onclick = d.oncancel = null;
+        if (d.open) d.close();
+        geo.asking = null;
+        if (yes) { geo.ok = true; geo.declined = false; geo.denied = false; try { localStorage.setItem(GEO_OK, "1"); } catch (_) {} }
+        else { geo.declined = true; geo.denied = true; }
+        resolve(yes); paintGeo();
+      }
+      q("geoGo").onclick = function () { done(true); };
+      q("geoLater").onclick = function () { done(false); };
+      d.oncancel = function (e) { e.preventDefault(); done(false); };
+      d.showModal();
+    });
+    return geo.asking;
+  }
   function geoWanted() {
     return !DEMO && authorized && !document.hidden && !!navigator.geolocation && typeof navigator.geolocation.watchPosition === "function" &&
       /* 28 Nov 2026: was ui.view === "pickup", a screen that no longer exists
@@ -1160,6 +1197,7 @@
   function geoSync() {
     if (!geoWanted()) { geoStop(); return; }
     if (geo.watch != null) return;
+    if (!geoConsented()) { if (!geo.declined) geoAsk().then(function (yes) { if (yes) geoSync(); }); return; }
     try {
       geo.watch = navigator.geolocation.watchPosition(function (p) {
         if (!p || !p.coords) return; var was = geo.denied; geo.fix = p; geo.fixAt = Date.now(); geo.denied = false; if (was) paintGeo(); else paintGeoWhy();
@@ -1180,16 +1218,18 @@
     paintGeoWhy();
     var el = q("geoNote"); if (!el) return;
     el.classList.toggle("hidden", !(geo.denied && authorized && (inBucket("out").length || inBucket("pickup").length)));
-    el.textContent = t("geoOff");
+    el.textContent = geo.declined ? (LANG === "ur" ? "Location band hai. Chalu karne ke liye yahan dabayein." : "Location is off. Tap here to turn it on.") : t("geoOff");
+    el.onclick = geo.declined ? function () { geo.declined = false; geo.denied = false; geoAsk().then(function (yes) { if (yes) geoSync(); }); } : null;
   }
   /* The reading saved with an action. "at" is when the rider tapped, so an
      action saved offline still lands at the right time on his route. wait:
      how long to keep looking for a reading within 30 m; 0 = use what the
      phone already has. */
-  function gps(wait) {
-    var at = new Date().toISOString();
+  function gps(wait, tappedAt) {
+    var at = tappedAt || new Date().toISOString();
     if (DEMO) return Promise.resolve({ lat: 31.5204, lng: 74.3587, accuracy: 15, at: at, fix_at: at });   /* no location prompt on a preview */
     if (!navigator.geolocation) return Promise.resolve({ unavailable: true, reason: "no_gps", at: at });
+    if (!geoConsented()) return geoAsk().then(function (yes) { return yes ? gps(wait, at) : { unavailable: true, reason: "denied", at: at }; });
     var GOOD = 30, FRESH = 20000;
     function out(p, when) { return { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: Math.round(p.coords.accuracy), at: at, fix_at: new Date(when).toISOString() }; }
     var best = geo.fix && Date.now() - geo.fixAt <= FRESH ? geo.fix : null, bestAt = geo.fixAt;
