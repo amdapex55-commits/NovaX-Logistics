@@ -17,7 +17,8 @@ async function app(search,{withRealLogin}={}){
   Object.defineProperty(w.navigator,'locks',{configurable:true,value:{request:async(_k,fn)=>fn()}});
   const net=[];w.fetch=(u)=>{net.push(String(u));return Promise.reject(new Error('no network in the preview'));};
   let made=0;w.supabase={createClient(){made++;throw new Error('the preview must not make a real client');}};
-  const dialog=w.document.querySelector('dialog');dialog.showModal=()=>{dialog.open=true;};dialog.close=v=>{dialog.returnValue=v;dialog.open=false;dialog.onclose&&dialog.onclose();};
+  for(const d of w.document.querySelectorAll('dialog')){d.showModal=()=>{d.open=true;};d.close=v=>{d.returnValue=v;d.open=false;d.onclose&&d.onclose();};}
+  const dialog=w.document.getElementById('actionDialog');
   if(withRealLogin){w.localStorage.setItem('novaxSession','{"role":"rider","uid":"real-user"}');w.localStorage.setItem('sb-rhzunbzbdzicajqtohwp-auth-token','{"access_token":"real"}');
     w.localStorage.setItem('novaxRiderQueue:v2:real-user:real-rider','[{"key":"k","user":"real-user","rider":"real-rider"}]');w.localStorage.setItem('novaxRiderStation:v1:real-user:real-rider','{"saved":true}');}
   const before=JSON.stringify(Object.fromEntries(Object.keys(w.localStorage).sort().map(k=>[k,w.localStorage.getItem(k)])));

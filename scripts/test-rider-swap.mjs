@@ -11,8 +11,8 @@ const wait=(ms=40)=>new Promise(r=>setTimeout(r,ms));
 async function app(opts){
   const dom=new JSDOM(html,{url:'https://fixture.invalid/rider.html?nosw=1',runScripts:'outside-only'}),w=dom.window;
   w.crypto.randomUUID=()=>crypto.randomUUID();const fixture=installFixture(w,opts);
-  const dialog=w.document.querySelector('dialog');dialog.showModal=()=>{dialog.open=true;};
-  dialog.close=v=>{dialog.returnValue=v;dialog.open=false;dialog.onclose&&dialog.onclose();};
+  for(const d of w.document.querySelectorAll('dialog')){d.showModal=()=>{d.open=true;};d.close=v=>{d.returnValue=v;d.open=false;d.onclose&&d.onclose();};}
+  const dialog=w.document.getElementById('actionDialog');
   scripts.forEach(s=>w.eval(s));await wait();return{dom,w,fixture,q:id=>w.document.getElementById(id),dialog};
 }
 let a=await app({swap:true});

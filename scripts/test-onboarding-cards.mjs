@@ -72,7 +72,7 @@ function page({ demo=false, reduce=true } = {}){
   assert.equal(p.text(p.$("#nvObCount")), "9 / 9");
   assert.equal(p.text(p.$("#nvObNext")), "Book your first parcel");
   assert.equal(p.w.document.querySelectorAll(".nvob-dot.on").length, 9);
-  assert.ok(p.text(p.$(".nvob-where")).startsWith("NovaX AI is on every screen"));
+  assert.ok(p.text(p.$(".nvob-where")).startsWith("NovaX Autopilot is on every screen"));
   p.$("#nvObPrev").click(); await wait();
   assert.equal(p.text(p.$("#nvObCount")), "8 / 9");
   assert.ok(p.$(".nvob-w-i.on") && p.text(p.$(".nvob-w-i.on")).includes("Wallet"), "the withdrawal card lights the Wallet tab");

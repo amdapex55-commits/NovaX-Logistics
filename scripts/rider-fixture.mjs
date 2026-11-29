@@ -1,5 +1,8 @@
 // Isolated UI fixture. This file is never referenced by the production portal.
 export function installFixture(window, options = {}) {
+  // 29 Nov 2026: the rider is asked once what location is for. Tests start as a rider who agreed;
+  // pass geoConsent:false to test the asking itself.
+  if (options.geoConsent !== false) { try { window.localStorage.setItem('nvRiderGeoOk', '1'); } catch (_) {} }
   const now = new Date().toISOString(), user = 'fixture-user', rider = 'fixture-rider';
   const stages = ['New booked','Collected by rider','Parcel now in transit','Parcel received at destination','Parcel out for delivery','Ready for return','Return in transit','Return received at origin','Return out for delivery','Delivered','Refused','Consignee not available','Return to shipper'];
   const fixture = { online: options.online !== false, failLoad: options.failLoad || false, failRpc: null, requests: [], saved: new Map(), rows: [], user, rider, cash: {gross:1200,expenses:200,net:1000,count:1,pending:0,review:false,expense_rows:[]} };

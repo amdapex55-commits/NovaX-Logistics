@@ -30,8 +30,8 @@ async function app(options={},geoMode='watch',setup){
   const real=w.supabase.createClient;let inFlight=0,maxIn=0;
   w.supabase={createClient(){const c=real();const slow=f=>async(...a)=>{inFlight++;maxIn=Math.max(maxIn,inFlight);await wait(30);try{return await f(...a);}finally{inFlight--;}};
     const from=c.from;return{...c,rpc:slow(c.rpc),from:t=>{const qy=from(t);const single=qy.single;qy.single=slow(single);return qy;}};}};
-  const dialog=w.document.querySelector('dialog');dialog.showModal=()=>{dialog.open=true;};
-  dialog.close=value=>{dialog.returnValue=value;dialog.open=false;dialog.onclose&&dialog.onclose();};
+  for(const d of w.document.querySelectorAll('dialog')){d.showModal=()=>{d.open=true;};d.close=value=>{d.returnValue=value;d.open=false;d.onclose&&d.onclose();};}
+  const dialog=w.document.getElementById('actionDialog');
   scripts.forEach(s=>w.eval(s));await wait(150);
   const q=id=>w.document.getElementById(id);
   const MAP={delivery:'parcels',cash:'parcels',home:'process',pickup:'process',transit:'process'};
@@ -154,6 +154,19 @@ const lastAction=f=>f.requests.filter(r=>r.name==='rider_station_action').slice(
   const none=await app();assert.equal(none.q('routeBox').classList.contains('hidden'),true,'no route yet: nothing shown');
   assert.doesNotMatch(none.q('stats').textContent,/Distance today/);
   ok("home: today's route, newest stop first, km from the stop before, flags, and a map of the stops");
+}
+// 29 Nov 2026: nothing reads location until the rider has seen what it is for and pressed Continue
+{
+  const a=await app({geoConsent:false});
+  const d=a.w.document.getElementById('geoDialog');
+  assert.equal(d.open,true,'the app explains first');assert.equal(a.geo.started,0,'and has not read location yet');
+  assert.match(a.q('geoBody').textContent,/location/i);
+  a.w.document.getElementById('geoGo').click();await wait(80);
+  assert.equal(a.geo.watches.size,1,'Continue starts it');assert.equal(a.w.localStorage.getItem('nvRiderGeoOk'),'1');
+  const b=await app({geoConsent:false});
+  b.w.document.getElementById('geoLater').click();await wait(80);
+  assert.equal(b.geo.started,0,'Not now: location is never read');assert.equal(b.w.localStorage.getItem('nvRiderGeoOk'),null);
+  ok('consent: location is explained first; Not now means it is never read');
 }
 console.log('RIDER SPEED + GPS CHECKS PASSED');
 process.exit(0);

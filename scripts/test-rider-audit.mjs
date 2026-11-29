@@ -12,8 +12,8 @@ const QKEY='novaxRiderQueue:v2:fixture-user:fixture-rider';
 async function app(opts={},tweak){
   const dom=new JSDOM(html,{url:'https://fixture.invalid/rider.html?nosw=1',runScripts:'outside-only'}),w=dom.window;
   w.crypto.randomUUID=()=>crypto.randomUUID();const fixture=installFixture(w,opts);if(tweak)tweak(fixture);
-  const dialog=w.document.querySelector('dialog');dialog.showModal=()=>{dialog.open=true;};
-  dialog.close=v=>{dialog.returnValue=v;dialog.open=false;dialog.onclose&&dialog.onclose();};
+  for(const d of w.document.querySelectorAll('dialog')){d.showModal=()=>{d.open=true;};d.close=v=>{d.returnValue=v;d.open=false;d.onclose&&d.onclose();};}
+  const dialog=w.document.getElementById('actionDialog');
   scripts.forEach(s=>w.eval(s));await wait();
   const q=id=>w.document.getElementById(id);
   const MAP={delivery:'parcels',cash:'parcels',home:'process',pickup:'process',transit:'process'};

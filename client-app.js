@@ -1226,7 +1226,11 @@ window.nvCount=function(n,one,many){
        converted to PKT (see mapParcel), so a clock running in the viewer's own
        zone put a different day on screen from the dates beside it. */
     const time = () => now().toLocaleTimeString([], { timeZone: "Asia/Karachi", hour: "2-digit", minute: "2-digit", second: "2-digit" });
-    const STORAGE_KEY = "novaxLogisticsStateV10";
+    /* 29 Nov 2026: the demo keeps its own copy and starts clean every time. It
+       used to share the merchant's key, so a demo left on Profile opened on
+       Profile next time, and that tab followed into a real sign-in. */
+    const STORAGE_KEY = window.__NOVAX_DEMO ? "novaxDemoStateV1" : "novaxLogisticsStateV10";
+    if(window.__NOVAX_DEMO){ try{ localStorage.removeItem(STORAGE_KEY); }catch(e){} }
     const SB_URL = window.NOVAX_CONFIG.SB_URL; // shared Supabase base URL (also used by connectStore, shopifyGenerateLink)
     /* NovaX status rename: "Parcel returned to consignee" -> "Return to shipper".
        A return goes back to the SHIPPER (the merchant), never to the consignee

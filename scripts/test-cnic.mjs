@@ -197,13 +197,14 @@ async function signupPage(o={}){
   let s=await signupPage();
   assert.equal(s.errors.length,0,'page scripts threw: '+s.errors.join(' | '));
   assert.equal(s.tiles().length,2);assert.ok(s.w.__nvSignupCnic);assert.equal(s.tiles()[0].getAttribute('accept'),'image/jpeg,image/png,image/webp');
-  s.fill();await s.submit();
+  /* Signup is three steps since late Oct: a submit on step 1 or 2 is "Next". */
+  s.fill();await s.submit();await s.submit();
   assert.match(s.$('mSignup').textContent,/front and the back of your CNIC/);assert.ok(!s.sb.calls.some(c=>c[0]==='signUp'));
   ok('signup: Create is refused until both photos are added; no account made');
   const [fi,bi]=s.tiles();choose(s.w,fi,photo(s.w));choose(s.w,bi,photo(s.w));
   await s.submit(5);assert.match(s.$('mSignup').textContent,/still being prepared/);assert.ok(!s.sb.calls.some(c=>c[0]==='signUp'));
   ok('signup: waits while a photo is still being prepared');
-  await wait(40);await s.submit(400);
+  await wait(40);await s.submit();await s.submit(400);
   const order=s.sb.calls.map(c=>c[0]==='rpc'?c[1]:c[0]);
   const idx=k=>order.indexOf(k);
   assert.ok(idx('signUp')>-1&&idx('signUp')<idx('nv_signup_provision'));
@@ -216,19 +217,19 @@ async function signupPage(o={}){
   s.dom.window.close();
 
   s=await signupPage({uploadFail:true});s.fill();{const [fi,bi]=s.tiles();choose(s.w,fi,photo(s.w));choose(s.w,bi,photo(s.w));}
-  await wait(40);await s.submit(400);
+  await wait(40);await s.submit();await s.submit();await s.submit(400);
   assert.ok(s.sb.calls.some(c=>c[1]==='nv_signup_provision'));assert.ok(!s.sb.calls.some(c=>c[1]==='client_kyc_submit'));
   assert.match(s.$('mdlSignup').textContent,/Workspace Ready/);assert.match(s.$('mdlSignup').textContent,/did not upload/);
   ok('signup: a failed photo upload still opens the workspace and says the portal will ask again');
   s.dom.window.close();
 
-  s=await signupPage({noHelper:true});assert.equal(s.w.__nvSignupCnic,undefined);s.fill();await s.submit(400);
+  s=await signupPage({noHelper:true});assert.equal(s.w.__nvSignupCnic,undefined);s.fill();await s.submit();await s.submit();await s.submit(400);
   assert.ok(s.sb.calls.some(c=>c[0]==='signUp'));assert.match(s.$('mdlSignup').textContent,/Workspace Ready/);
   ok('signup: if the photo helper fails to load, signup is never blocked');
   s.dom.window.close();
 
   s=await signupPage({noSession:true});s.fill();{const [fi,bi]=s.tiles();choose(s.w,fi,photo(s.w));choose(s.w,bi,photo(s.w));}
-  await wait(40);await s.submit(300);
+  await wait(40);await s.submit();await s.submit();await s.submit(300);
   assert.ok(!s.sb.calls.some(c=>c[0]==='upload'));assert.match(s.$('mdlSignup').textContent,/Check your email/);
   ok('signup: with email confirmation on, nothing uploads without a session (portal asks later)');
   s.dom.window.close();

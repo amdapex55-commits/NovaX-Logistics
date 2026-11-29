@@ -45,7 +45,7 @@ Copy the table in `listing.md`. Account deletion URL: **https://novaxlogistics.c
 
 ## Sensitive permissions (App content)
 - Location (`ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION`, foreground only): **NovaX riders only**. Before anything reads it, the rider app shows its own explanation with **Continue / Not now**; the system permission box follows only after Continue. When a rider records a parcel action (picked up, delivered, refused) the app saves where it happened, so merchants can trust the record. No background location.
-- Camera: scan tracking numbers; photograph the CNIC (merchants, for payouts).
+- Camera: scan tracking numbers; photograph the CNIC (required when a merchant opens an account).
 - Microphone (`RECORD_AUDIO`): riders record a short voice note when a customer refuses a parcel or cannot be reached.
 - Notifications (`POST_NOTIFICATIONS`): asked once after a merchant signs in, never at first launch.
 

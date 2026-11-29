@@ -68,12 +68,12 @@ Encrypted in transit: **Yes**. Users can ask for deletion: **Yes** (in the app, 
 | User IDs (Personal info) | Yes | Required | Account management, app functionality (account id, merchant id, rider login) |
 | Phone number (Personal info) | Yes | Required | App functionality (pickups, payouts) |
 | Address (Personal info) | Yes | Required | App functionality (pickup address, customer delivery addresses) |
-| Other info: CNIC number (Personal info) | Yes | Optional (needed only to take a payout) | Fraud prevention, security; account management |
+| Other info: government ID, the merchant owner's CNIC (Personal info) | Yes | Required (merchant sign-up) | Account management; fraud prevention, security, compliance |
 | User payment info / Other financial info: bank account or IBAN, COD amounts (Financial info) | Yes | Optional (needed only to take a payout) | App functionality |
 | Purchase history: bookings, invoices (Financial info) | Yes | Required | App functionality |
 | Approximate location | Yes | Optional (riders only) | App functionality (where a parcel action happened) |
 | Precise location | Yes | Optional (riders only) | App functionality (where a parcel action happened) |
-| Photos | Yes | Optional | App functionality (CNIC, store logo, scanning a label) |
+| Photos | Yes | Required (merchant sign-up takes CNIC front and back; logo and label scan are optional) | Account management; fraud prevention, security; app functionality |
 | Voice or sound recordings (Audio) | Yes | Optional | App functionality (rider's voice note on a refused parcel) |
 | Other user-generated content (App activity): support tickets, NovaX AI chats and reported AI answers | Yes | Optional | Customer support, app functionality |
 | App interactions (App activity) | Yes | Required | Analytics (screens opened, bookings finished), app health |
@@ -84,6 +84,14 @@ Encrypted in transit: **Yes**. Users can ask for deletion: **Yes** (in the app, 
 This covers what the web view and the SDKs inside the app send (Firebase Cloud Messaging, Crashlytics), not only our own forms.
 
 Not collected: location of any kind from merchants or customers, contacts, calendar, health, files and docs, web browsing, messages (SMS/email), music, videos, installed apps.
+
+### The CNIC, stated in full (use this if Play or Apple ask)
+- Who: merchant account owners only. Required at sign-up (step 2 of 3). Customers who track a parcel and riders are never asked.
+- What: a photo of the front and a photo of the back of the CNIC. The app does not ask for the CNIC number as a separate field; it is visible on the photo.
+- Why: to confirm who owns the account and who NovaX pays.
+- Security: sent over HTTPS to a private storage bucket. Only the account owner and NovaX staff can open it, through links that expire. Never shown to riders, consignees or team logins. Never sent to the AI assistant.
+- Sharing: not sold, not used for advertising, not given to third parties. Supabase hosts it as our service provider.
+- Retention and deletion: kept while the account exists; deleted when the account is deleted (in the app, or at /delete-account).
 
 ## Apple App Privacy (nutrition label)
 Data used to track you: **None**.
@@ -97,5 +105,5 @@ Data linked to you (all for **App Functionality**, plus the notes):
 - Identifiers: User ID, Device ID (notification token)
 - Usage Data: Product Interaction (also **Analytics**)
 - Diagnostics: Crash Data (Firebase Crashlytics), Other Diagnostic Data (start-up timing, script errors; also **Analytics**)
-- Other Data: CNIC photos and number (also **Fraud Prevention / Security**)
+- Other Data: government ID (photos of the merchant owner's CNIC, front and back; also **Fraud Prevention / Security**)
 This matches `native/ios/App/App/PrivacyInfo.xcprivacy`.

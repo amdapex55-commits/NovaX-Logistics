@@ -1,7 +1,9 @@
 // Nova Instant page checks that need no browser and no database.
 // Run: node scripts/test-instant-pages.mjs   (part of npm run test:instant)
 import { readFileSync, existsSync } from "node:fs";
-const read = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
+/* Nova Instant is paused (19 Oct): its pages live in shelved/ until it returns. */
+const at = (f) => { const live = new URL("../" + f, import.meta.url), off = new URL("../shelved/nova-instant/pages/" + f, import.meta.url); return /^instant[^/]*\.html$/.test(f) && existsSync(off) ? off : live; };
+const read = (f) => readFileSync(at(f), "utf8");
 let bad = 0;
 const ok = (label, pass, why) => { console.log((pass ? "  ok  " : "  FAIL ") + label + (pass || !why ? "" : ": " + why)); if (!pass) bad++; };
 
