@@ -50,6 +50,7 @@ const publicFiles = [
   "nv-cnic.js",
   "nv-track.js",
   "nv-appback.js",
+  "nv-ai-report.js",
   "nv-voice.js",
   "nv-journey.js",
   "nv-demo-data.js",
