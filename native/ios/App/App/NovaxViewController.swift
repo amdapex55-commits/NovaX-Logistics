@@ -21,6 +21,18 @@ class NovaxViewController: CAPBridgeViewController {
             webView.navigationDelegate = proxy
         }
     }
+
+    // The splash plugin lays a screen-sized copy of the launch screen over the web view,
+    // which starts below the status bar, so the logo jumped down by that much. Put the
+    // copy back where the system's launch screen was.
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        guard let window = view.window else { return }
+        let top = view.convert(CGPoint.zero, to: window).y
+        for sub in view.subviews where !(sub is UIScrollView) && sub.bounds.size == window.bounds.size {
+            if sub.frame.origin.y != -top { sub.frame.origin.y = -top }
+        }
+    }
 }
 
 // Passes every navigation callback to Capacitor's own handler, except failures that are only cancellations.
