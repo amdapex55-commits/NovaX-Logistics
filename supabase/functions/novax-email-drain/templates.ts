@@ -227,7 +227,7 @@ function spec(kind: EmailKind, data: EmailPayload): Spec {
         ['Print the label.', 'Print the AWB label from Labels and pickup, in the menu, and stick it on the parcel.'],
         ['Request pickup.', 'In the same tab, choose the parcels, confirm your pickup address and pick a time. Riders collect between 11 am and 9 pm on working days.'],
       ],
-      note: `Pickup is free in Karachi, Lahore, Islamabad and Rawalpindi. Price: ${PRICE_OPT}`,
+      note: `Pickup is free in Karachi, Lahore, Islamabad, Rawalpindi, Multan and Faisalabad. Price: ${PRICE_OPT}`,
     };
   }
   if (kind === 'first_parcel_d3') {
@@ -260,7 +260,7 @@ function spec(kind: EmailKind, data: EmailPayload): Spec {
       extraLink: ['Or book it yourself in your portal', BOOK],
       stepsTitle: 'The quick answers',
       steps: [
-        ['Price', `${PRICE_OPT} Pickup is free in all four cities.`],
+        ['Price', `${PRICE_OPT} Pickup is free in all six pickup cities.`],
         ['Delivery', 'Karachi same day or next day. Lahore, Islamabad and Rawalpindi in 2–3 working days.'],
         ['COD', 'COD in your wallet the day it lands. Withdraw it to your bank from your NovaX Wallet.'],
       ],
@@ -288,7 +288,7 @@ function spec(kind: EmailKind, data: EmailPayload): Spec {
       extraLink: ['Or book a parcel in your portal', BOOK],
       stepsTitle: 'When you are ready to send again',
       steps: [
-        ['Price', `${PRICE_OPT} Pickup is free in all four cities.`],
+        ['Price', `${PRICE_OPT} Pickup is free in all six pickup cities.`],
         ['Delivery', 'Karachi same day or next day. Lahore, Islamabad and Rawalpindi in 2–3 working days.'],
         ['COD', 'COD in your wallet the day it lands. Withdraw it to your bank from your NovaX Wallet.'],
       ],
@@ -310,7 +310,7 @@ function spec(kind: EmailKind, data: EmailPayload): Spec {
         ['Print the label.', 'Print the AWB label from Labels and pickup, in the menu, and stick it on the parcel.'],
         ['Request pickup.', 'In the same tab, choose the parcels, confirm your pickup address and pick a time. Riders collect between 11 am and 9 pm on working days.'],
       ],
-      note: `Pickup is free in Karachi, Lahore, Islamabad and Rawalpindi. Price: ${PRICE_OPT}`,
+      note: `Pickup is free in Karachi, Lahore, Islamabad, Rawalpindi, Multan and Faisalabad. Price: ${PRICE_OPT}`,
     };
   }
   // One-off follow-up (30 Nov 2026) to the 80 newest merchants who opened an
@@ -328,7 +328,7 @@ function spec(kind: EmailKind, data: EmailPayload): Spec {
       stepsTitle: 'How it works',
       steps: [
         ['Book it.', 'Add the customer, city and cash to collect. ' + PRICE],
-        ['We pick it up.', 'A NovaX rider collects from your door. Pickup is free in Karachi, Lahore, Islamabad and Rawalpindi.'],
+        ['We pick it up.', 'A NovaX rider collects from your door. Pickup is free in Karachi, Lahore, Islamabad, Rawalpindi, Multan and Faisalabad.'],
         ['Your COD, in your wallet.', 'COD in your wallet the day it lands. Withdraw it to your bank from your NovaX Wallet.'],
       ],
       note: "We won't send this again. Your account stays open, so you can book whenever you're ready.",
@@ -374,7 +374,7 @@ function spec(kind: EmailKind, data: EmailPayload): Spec {
       stepsTitle: 'Good to know',
       steps: [
         ['Same booking form.', 'Pick the town under Destination City. Shopify, WooCommerce, bulk upload and the API take the new stations too.'],
-        ['Delivery only, for now.', 'Riders still collect from your door in Karachi, Lahore, Islamabad and Rawalpindi.'],
+        ['Pickup in six cities.', 'Riders collect from your door in Karachi, Lahore, Islamabad, Rawalpindi, Multan and Faisalabad.'],
         ['Same rules.', 'A refused parcel comes back at the normal delivery charge, with no extra return fee.'],
       ],
       note: 'COD in your wallet the day it lands, as with every NovaX parcel. The booking form shows the price before you confirm.',

@@ -43,7 +43,7 @@ function page({ demo=false, reduce=true } = {}){
   // Facts that are settled elsewhere must be the same words here.
   const PRICE = /const PRICE = '([^']+)'/.exec(mail)[1];
   assert.ok(all.includes(PRICE), "price line is word for word the emails' line");
-  for (const line of ["Riders collect between 11 am and 9 pm on working days.", "Pickup is free in Karachi, Lahore, Islamabad and Rawalpindi.",
+  for (const line of ["Riders collect between 11 am and 9 pm on working days.", "Pickup is free in Karachi, Lahore, Islamabad, Rawalpindi, Multan and Faisalabad.",
     "Karachi same day or next day. Lahore, Islamabad and Rawalpindi in 2–3 working days.", "COD in your wallet the day it lands"]) {
     assert.ok(mail.includes(line), "the emails still say: " + line);
     assert.ok(all.includes(line), "the cards say: " + line);

@@ -58,12 +58,12 @@ const KNOWLEDGE = `
 NovaX Logistics — cash-on-delivery courier for Pakistani online sellers. Karachi-based.
 
 COVERAGE
-- Pickup: Karachi, Lahore, Islamabad and Rawalpindi — free, from the seller's shop or warehouse.
+- Pickup: Karachi, Lahore, Islamabad, Rawalpindi, Multan and Faisalabad (Multan and Faisalabad since 30 Nov 2026) — free, from the seller's shop or warehouse.
   Pickup hours: 11 am to 9 pm, every working day.
 - Delivery: Karachi, Lahore, Islamabad, Rawalpindi, and since 17 Oct 2026 eight NEW
   STATIONS: Faisalabad, Multan, Sahiwal, Okara, Chichawatni, Harappa, Yousuf Wala and
-  Adda Gamber. The new stations are delivery only: NovaX does not collect parcels from
-  them yet. If asked about any other city (Peshawar, Hyderabad, Gujranwala, Quetta,
+  Adda Gamber. Since 30 Nov 2026 NovaX also collects from Multan and Faisalabad; the
+  other six new stations are delivery only and NovaX does not collect from them yet. If asked about any other city (Peshawar, Hyderabad, Gujranwala, Quetta,
   abroad), say plainly that NovaX does not deliver there yet.
 
 PRICE (flat, per parcel)

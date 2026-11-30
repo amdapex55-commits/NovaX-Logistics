@@ -26,7 +26,7 @@ const NX = {
   returns: "Refused parcels come back at the normal delivery charge, with no extra return fee",
   recover: "Nova Recover: a NovaX agent phones the customer who refused and sells the order again",
   proof: "The rider records a voice note on every refusal, and you can play it in your portal",
-  pickup: "Free pickup from your door in Karachi, Lahore, Islamabad and Rawalpindi",
+  pickup: "Free pickup from your door in Karachi, Lahore, Islamabad, Rawalpindi, Multan and Faisalabad",
   speed: "Same-day or next-day in Karachi; 2–3 working days to other cities",
   coverage: "12 cities: " + CITIES,
   tools: "Shopify app, WooCommerce, Merchant API, bulk CSV upload, Nova Swap exchanges",

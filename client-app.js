@@ -531,7 +531,7 @@ window.nvCount=function(n,one,many){
           b:"In the same tab, choose the parcels, confirm your pickup address and pick a day and time. Riders collect between 11 am and 9 pm on working days.",
           v: m.rows([["Parcels","1 selected",""],["Pickup address","Your saved address",""],["Day and time","You choose",""]]) +
              '<div class="nvob-btns">'+m.chip("Request pickup","go")+'</div>',
-          n:"Pickup is free in Karachi, Lahore, Islamabad and Rawalpindi." },
+          n:"Pickup is free in Karachi, Lahore, Islamabad, Rawalpindi, Multan and Faisalabad." },
         { k:"After pickup", t:"Follow every parcel", nav:"dashboard",
           b:"Real status from our own riders, and a tracking link you can send your customer. Karachi same day or next day. Lahore, Islamabad and Rawalpindi in 2–3 working days.",
           v: m.rows([["Collected","✓","ok"],["In transit","✓","ok"],["Out for delivery","now","live"],["Delivered","—",""]]) },

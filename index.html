@@ -1577,7 +1577,7 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
         <li><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6"/></svg></i><span>Follow every delivery live</span></li>
         <li><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l12-4v4M16 13.5h2"/></svg></i><span>COD lands in your wallet</span></li>
       </ul>
-      <p class="ah-cities">Free pickup in Karachi, Lahore, Islamabad and Rawalpindi.</p>
+      <p class="ah-cities">Free pickup in Karachi, Lahore, Islamabad, Rawalpindi, Multan and Faisalabad.</p>
       <div class="ah-pane-end">
         <a class="ah-go" href="#signin" data-mdl="signin" data-ah-merchant><span>Log in to your portal</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         <a class="ah-alt" href="#signup" data-mdl="signup">Create free merchant account</a>
@@ -1768,7 +1768,7 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
     <ol class="route">
       <li><span class="t">10:40&nbsp;am</span><span class="stop" aria-hidden="true"></span><h3>Book it</h3><p>Paste the WhatsApp order or type it once. The address is checked and the price is shown before you confirm.</p></li>
       <li><span class="t">10:41&nbsp;am</span><span class="stop" aria-hidden="true"></span><h3>Print the label</h3><p>Barcode, COD amount and your store name on one label. Stick it on the bag.</p></li>
-      <li><span class="t">1:15&nbsp;pm</span><span class="stop" aria-hidden="true"></span><h3>Rider collects</h3><p>Free, from your door, between 11&nbsp;am and 9&nbsp;pm on working days, in all four cities.</p></li>
+      <li><span class="t">1:15&nbsp;pm</span><span class="stop" aria-hidden="true"></span><h3>Rider collects</h3><p>Free, from your door, between 11&nbsp;am and 9&nbsp;pm on working days, in all six pickup cities.</p></li>
       <li><span class="t">4:12&nbsp;pm</span><span class="stop" aria-hidden="true"></span><h3>Delivered</h3><p>Your customer followed it on a live link, so they never had to call you.</p></li>
       <li class="paid"><span class="t">Same day</span><span class="stop" aria-hidden="true"></span><h3>COD in your wallet</h3><p>Credited the day it lands. Withdraw to your bank whenever you choose.</p></li>
     </ol>
@@ -1835,13 +1835,13 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
         <ul class="tariff-notes">
           <li><b>Customer refused it?</b> The parcel comes back to you with the same delivery charge — no extra return fee.</li>
           <li><b>Lost parcel?</b> We pay the full COD value.</li>
-          <li><b>Pickup is free</b> from your door in all four cities, 11&nbsp;am to 9&nbsp;pm on working days.</li>
+          <li><b>Pickup is free</b> from your door in Karachi, Lahore, Islamabad, Rawalpindi, Multan and Faisalabad, 11&nbsp;am to 9&nbsp;pm on working days.</li>
         </ul>
       </div>
       <div class="calc">
         <h3>Work out a parcel</h3>
         <div class="calc-row">
-          <div class="fld"><label for="cFrom">Pickup city</label><select id="cFrom"><option value="karachi">Karachi</option><option value="lahore">Lahore</option><option value="islamabad">Islamabad</option><option value="rawalpindi">Rawalpindi</option></select></div>
+          <div class="fld"><label for="cFrom">Pickup city</label><select id="cFrom"><option value="karachi">Karachi</option><option value="lahore">Lahore</option><option value="islamabad">Islamabad</option><option value="rawalpindi">Rawalpindi</option><option value="multan">Multan</option><option value="faisalabad">Faisalabad</option></select></div>
           <div class="fld"><label for="cTo">Delivery city</label><select id="cTo"><optgroup label="Main cities"><option value="karachi">Karachi</option><option value="lahore" selected>Lahore</option><option value="islamabad">Islamabad</option><option value="rawalpindi">Rawalpindi</option></optgroup><optgroup label="New stations"><option value="faisalabad">Faisalabad</option><option value="multan">Multan</option><option value="sahiwal">Sahiwal</option><option value="okara">Okara</option><option value="chichawatni">Chichawatni</option><option value="harappa">Harappa</option><option value="yousuf wala">Yousuf Wala</option><option value="adda gamber">Adda Gamber</option></optgroup></select></div>
         </div>
         <div class="fld">
@@ -2369,7 +2369,7 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
   <div class="form-msg ok" id="signupQuote" style="display:none"></div>
   <form id="fSignup" novalidate>
     <div class="fld"><label for="merchantStoreName">Store / business name</label><input id="merchantStoreName" placeholder="Your store or business name" autocomplete="organization" maxlength="80"></div>
-    <div class="fld"><label for="merchantCity">Which city do we collect your parcels from?</label><select id="merchantCity"><option value="">Select your pickup city…</option><option>Karachi</option><option>Lahore</option><option>Islamabad</option><option>Rawalpindi</option></select><p class="fld-hint">This becomes your pickup city on every booking. NovaX collects from Karachi, Lahore, Islamabad and Rawalpindi.</p></div>
+    <div class="fld"><label for="merchantCity">Which city do we collect your parcels from?</label><select id="merchantCity"><option value="">Select your pickup city…</option><option>Karachi</option><option>Lahore</option><option>Islamabad</option><option>Rawalpindi</option><option>Multan</option><option>Faisalabad</option></select><p class="fld-hint">This becomes your pickup city on every booking. NovaX collects from Karachi, Lahore, Islamabad, Rawalpindi, Multan and Faisalabad.</p></div>
     <div class="fld"><label for="merchantName">Owner / contact name</label><input id="merchantName" placeholder="Your full name" autocomplete="name" maxlength="80"></div>
     <div class="fld"><label id="merchantCnicLbl">Owner's CNIC &mdash; front and back</label>
       <div class="cnic-pair" id="merchantCnic" role="group" aria-labelledby="merchantCnicLbl">
@@ -2831,7 +2831,7 @@ document.addEventListener("click",function(e){
   var wv=$("cwVal"), pr=$("cPrice"), nt=$("cNote");
   if(!f||!t||!w) return;
   var CITY={karachi:"Karachi",lahore:"Lahore",islamabad:"Islamabad",rawalpindi:"Rawalpindi",
-    /* New stations, 17 Oct 2026: delivery only, so they are in "Delivery city" and not "Pickup city". */
+    /* New stations, 17 Oct 2026, delivery only; since 30 Nov 2026 Multan and Faisalabad are in "Pickup city" too. */
     "faisalabad":"Faisalabad", "multan":"Multan", "sahiwal":"Sahiwal", "okara":"Okara", "chichawatni":"Chichawatni", "harappa":"Harappa", "yousuf wala":"Yousuf Wala", "adda gamber":"Adda Gamber"};
   function fill(el){ el.style.setProperty("--fill",((el.value-el.min)/(el.max-el.min)*100)+"%"); }
   function calc(){
@@ -3383,7 +3383,9 @@ var NV_SIGNUP_CITY_MARKERS={
   Karachi:["gulistan-e-jauhar","gulistan-e-johar","gulistan e johar","gulistan e jauhar","gulstan-e-johar","gulstan e johar","gulishtan-e-johar","gulshan-e-johar","johar block","jauhar block","gulshan-e-iqbal","gulshan e iqbal","gulshan block","korangi","nazimabad","malir","landhi","orangi","liaquatabad","shah faisal","lyari","saddar karachi","defence karachi","dha karachi","clifton","baldia","gadap","surjani","north karachi","federal b area","f.b area","saadabad","karachi"],
   Lahore:["johar town","model town","gulberg lahore","dha lahore","defence lahore","iqbal town","wapda town","faisal town","garden town","township lahore","cantt lahore","lahore"],
   Islamabad:["islamabad","blue area"],
-  Rawalpindi:["rawalpindi","satellite town","chaklala","westridge","pindi"]
+  Rawalpindi:["rawalpindi","satellite town","chaklala","westridge","pindi"],
+  Multan:["multan"],
+  Faisalabad:["faisalabad","faisal abad","lyallpur"]
 };
 function nvSignupCityFromAddress(addr){
   var a=String(addr||"").toLowerCase().replace(/\s+/g," "), best="", bestAt=Infinity, bestLen=0;
@@ -3774,13 +3776,13 @@ $("fSignup").addEventListener("submit",function(e){
   if(website&&!/^https?:\/\/([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(:\d+)?(\/\S*)?$/i.test(website)){
     showMsg("mSignup","Check your website address, for example yourstore.pk, or leave it empty.",false); return; }
 
-  /* Faisalabad, Multan and "Other" were offered but NovaX does not collect
-     from them -- a merchant could sign up from a city no rider serves. The list
-     is now the four cities actually served, and the placeholder is rejected so
-     the pickup city is a deliberate choice rather than whatever sat first. */
-  var NV_PICKUP_CITIES=["Karachi","Lahore","Islamabad","Rawalpindi"];
+  /* Only cities a rider collects from. The placeholder is rejected so the
+     pickup city is a deliberate choice rather than whatever sat first.
+     30 Nov 2026: Multan and Faisalabad pickup opened (six cities). The
+     server's nv_signup_provision keeps the same list. */
+  var NV_PICKUP_CITIES=["Karachi","Lahore","Islamabad","Rawalpindi","Multan","Faisalabad"];
   if(city && NV_PICKUP_CITIES.indexOf(city)<0){
-    showMsg("mSignup","We collect from Karachi, Lahore, Islamabad and Rawalpindi. Please pick one of those.",false); return; }
+    showMsg("mSignup","We collect from Karachi, Lahore, Islamabad, Rawalpindi, Multan and Faisalabad. Please pick one of those.",false); return; }
   /* The pickup city decides which rider is sent. A Korangi (Karachi) shop
      signed up as Lahore on 8 Oct 2026 and its first parcel waited three days
      in the wrong city. Stop once and say so; a second press goes ahead, for

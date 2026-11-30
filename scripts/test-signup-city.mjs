@@ -61,3 +61,16 @@ const looks = new Function(src[0] + "return nvSignupCityFromAddress;")();
   ok("the eight new stations: same area names in the portal and the rider app");
 }
 console.log("SIGN-UP CITY CHECKS PASSED");
+const nvRead = new Function(/var NV_SIGNUP_CITY_MARKERS=\{[\s\S]*?\n\};\nfunction nvSignupCityFromAddress\(addr\)\{[\s\S]*?\n\}\n/.exec(html)[0] + "return nvSignupCityFromAddress;")();
+// 4. 30 Nov 2026: pickup opened in Multan and Faisalabad (six cities) — the form, the
+//    client check and the server's nv_signup_provision list must all offer them.
+{
+  for (const c of ["Multan", "Faisalabad"]) {
+    assert.ok(html.includes('<option>' + c + '</option></select><p class="fld-hint">') || html.includes('<option>' + c + '</option><option>'), "sign-up offers " + c);
+    assert.equal(nvRead(c + " Cantt, main road"), c, "the address reader knows " + c);
+  }
+  assert.ok(html.includes('var NV_PICKUP_CITIES=["Karachi","Lahore","Islamabad","Rawalpindi","Multan","Faisalabad"];'), "the submit check accepts the six cities");
+  const sql = readFileSync(new URL("../sql_novax_pickup_six_cities_20261130.sql", import.meta.url), "utf8");
+  assert.ok(sql.includes("('Karachi','Lahore','Islamabad','Rawalpindi','Multan','Faisalabad')"), "the server list matches");
+  ok("sign-up: Multan and Faisalabad are pickup cities in the form, the check and the server");
+}

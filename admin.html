@@ -5400,7 +5400,7 @@ html,body{ background:var(--bg); color:var(--ink); }
                 <div class="form-grid">
                   <div class="field"><label>Consignee Name <span class="required-star">*</span></label><input id="bookingName" placeholder="Consignee full name" required></div>
                   <div class="field"><label>Phone <span class="required-star">*</span></label><input type="tel" inputmode="numeric" autocomplete="tel" id="bookingPhone" placeholder="03xxxxxxxxx" required></div>
-                  <div class="field"><label>Pickup City <span class="required-star">*</span></label><select id="bookingPickupCity" required><option>Karachi</option><option>Lahore</option><option>Islamabad</option><option>Rawalpindi</option></select></div>
+                  <div class="field"><label>Pickup City <span class="required-star">*</span></label><select id="bookingPickupCity" required><option>Karachi</option><option>Lahore</option><option>Islamabad</option><option>Rawalpindi</option><option>Multan</option><option>Faisalabad</option></select></div>
                   <div class="field"><label>Destination City <span class="required-star">*</span></label><select id="bookingCity" required onchange="updateZoneRateHint()"><option value="">Select destination city…</option><optgroup label="Main cities"><option>Lahore</option><option>Karachi</option><option>Islamabad</option><option>Rawalpindi</option></optgroup><optgroup label="★ New stations"><option>Faisalabad</option><option>Multan</option><option>Sahiwal</option><option>Okara</option><option>Chichawatni</option><option>Harappa</option><option>Yousuf Wala</option><option>Adda Gamber</option></optgroup></select><div class="footer-note" id="bookingZoneHint"></div></div>
                   <div class="field"><label>COD Amount <span class="required-star">*</span></label><input id="bookingCod" type="number" placeholder="e.g. 2500" min="0" required></div>
                   <div class="field"><label>Service Type <span class="required-star">*</span></label><select id="bookingService" required><option>COD Standard</option><option>COD Express</option><option>Return Exchange</option><option>Prepaid Delivery</option></select></div>
@@ -5972,7 +5972,7 @@ html,body{ background:var(--bg); color:var(--ink); }
                   <div class="field"><label>Login Password</label><input id="newClientPassword" type="password" placeholder="Create client password"></div>
                   <div class="field"><label>Phone</label><input type="tel" inputmode="numeric" autocomplete="tel" id="newClientPhone" placeholder="03113323923"></div>
                   <div class="field"><label>Product Details</label><input id="newClientBusiness" placeholder="Write what this client sells"></div>
-                  <div class="field"><label>City</label><select id="newClientCity"><option>Karachi</option><option>Lahore</option><option>Islamabad</option><option>Rawalpindi</option></select></div>
+                  <div class="field"><label>City</label><select id="newClientCity"><option>Karachi</option><option>Lahore</option><option>Islamabad</option><option>Rawalpindi</option><option>Multan</option><option>Faisalabad</option></select></div>
                   <div class="field"><label>CNIC</label><p class="footer-note" style="margin:10px 0 0">After creating the client, add the CNIC photos with the CNIC button on their card.</p></div>
                   <div class="field" style="grid-column:span 2"><label>Pickup Address</label><input id="newClientAddress" placeholder="Complete pickup address"></div>
                   <div class="field" style="grid-column:span 2"><label>Settlement IBAN</label><input id="newClientIban" placeholder="PK00 BANK 0000 0000 0000 0000"></div>
@@ -6720,7 +6720,7 @@ html,body{ background:var(--bg); color:var(--ink); }
                 <div class="grid two mt-6">
                   <div class="field"><label>Consignee Name *</label><input id="abkName" placeholder="Receiver full name"></div>
                   <div class="field"><label>Phone *</label><input type="tel" inputmode="numeric" autocomplete="tel" id="abkPhone" placeholder="03001234567"></div>
-                  <div class="field"><label>Pickup City *</label><select id="abkPickupCity"><option>Karachi</option><option>Lahore</option><option>Islamabad</option><option>Rawalpindi</option></select></div>
+                  <div class="field"><label>Pickup City *</label><select id="abkPickupCity"><option>Karachi</option><option>Lahore</option><option>Islamabad</option><option>Rawalpindi</option><option>Multan</option><option>Faisalabad</option></select></div>
                   <div class="field"><label>Destination City *</label><select id="abkCity"><option value="">Select destination city…</option><optgroup label="Main cities"><option>Lahore</option><option>Karachi</option><option>Islamabad</option><option>Rawalpindi</option></optgroup><optgroup label="★ New stations"><option>Faisalabad</option><option>Multan</option><option>Sahiwal</option><option>Okara</option><option>Chichawatni</option><option>Harappa</option><option>Yousuf Wala</option><option>Adda Gamber</option></optgroup></select></div>
                   <div class="field"><label>COD Amount *</label><input id="abkCod" type="number" min="0" placeholder="e.g. 2500"></div>
                   <div class="field"><label>Service Type</label><select id="abkService"><option>COD Standard</option><option>COD Express</option><option>Return Exchange</option><option>Prepaid Delivery</option></select></div>
@@ -8117,11 +8117,13 @@ html,body{ background:var(--bg); color:var(--ink); }
     }
 
     /* Stations NovaX delivers to. The eight in NV_STATIONS_NEW opened on
-       17 Oct 2026 as delivery destinations only (pickup is still the first
-       four). Zone B like every non-Karachi city: the server prices by "is it
+       17 Oct 2026 as delivery destinations only; since 30 Nov 2026 Multan and
+       Faisalabad are pickup cities too (NV_PICKUP_CITIES). Zone B like every non-Karachi city: the server prices by "is it
        Karachi". Same list as client-app.js; admin_add_rider and
        admin_set_rider_cities accept exactly these (sql_novax_new_stations_20261017.sql). */
     var NV_STATIONS_CORE = ["Karachi", "Lahore", "Islamabad", "Rawalpindi"];
+    /* 30 Nov 2026: riders collect from six cities; the rest of the stations are delivery only. */
+    var NV_PICKUP_CITIES = ["Karachi", "Lahore", "Islamabad", "Rawalpindi", "Multan", "Faisalabad"];
     var NV_STATIONS_NEW = ["Faisalabad", "Multan", "Sahiwal", "Okara", "Chichawatni", "Harappa", "Yousuf Wala", "Adda Gamber"];
     var NV_STATIONS_ALL = NV_STATIONS_CORE.concat(NV_STATIONS_NEW);
     var NV_STATION_ALIASES = { "pindi": "Rawalpindi", "rwp": "Rawalpindi", "isb": "Islamabad", "lhr": "Lahore", "khi": "Karachi",
@@ -11301,7 +11303,7 @@ html,body{ background:var(--bg); color:var(--ink); }
             <button class="ghost-btn" onclick="nvClientPasswordMenu('${nvEscAttrJs(client.id)}')">Reset Password</button>
             <button class="ghost-btn" onclick="nvIssueApiKey('${nvEscAttrJs(client.id)}')" title="Issue a Merchant API key so this client can book from their own website">API Key</button>
             <select class="ghost-btn client-rider-pick" aria-label="Pickup city" onchange="setClientPickupCity('${client.id}', this.value)" title="Which city this merchant's parcels are collected from. Their booking form follows this.">
-              ${["Karachi","Lahore","Islamabad","Rawalpindi"].map(c => `<option value="${c}" ${(client.pickupCity||"Karachi")===c ? "selected" : ""}>Pickup: ${c}</option>`).join("")}
+              ${NV_PICKUP_CITIES.map(c => `<option value="${c}" ${(client.pickupCity||"Karachi")===c ? "selected" : ""}>Pickup: ${c}</option>`).join("")}
             </select>
             <select class="ghost-btn client-rider-pick" aria-label="Pickup rider" onchange="assignRiderToClient('${client.id}', this.value)">
               <option value="" ${!client.assignedRider ? "selected" : ""}>Assign pickup rider…</option>
@@ -15647,7 +15649,7 @@ html,body{ background:var(--bg); color:var(--ink); }
     function setClientPickupCity(clientId, city) {
       const client = clientById(clientId);
       if (!client || !client.id) { toast("Client not found.", "error"); return; }
-      const next = ["Karachi","Lahore","Islamabad","Rawalpindi"].includes(city) ? city : "Karachi";
+      const next = NV_PICKUP_CITIES.includes(city) ? city : "Karachi";
       client.pickupCity = next;
       renderAdmin();
       nvSaveThenToast([["clients", client]], `${client.name} now collects from ${next}. Their booking form will show it on next load.`, ["clients"]);
@@ -15876,7 +15878,7 @@ html,body{ background:var(--bg); color:var(--ink); }
         { name: "owner", label: "Owner / contact person", value: cleanFor(client.displayOwner, "Unassigned"), maxlength: 80 },
         { name: "phone", label: "Phone number", value: cleanFor(client.displayPhone, "Phone missing"), inputmode: "tel", maxlength: 20 },
         { name: "address", label: "Address", value: cleanFor(client.displayAddress, "Pickup address missing"), textarea: true, maxlength: 300 },
-        { name: "city", label: "City", value: cleanFor(client.displayCity, "City missing") || "Karachi", options: ["Karachi","Lahore","Islamabad","Rawalpindi"] },
+        { name: "city", label: "City", value: cleanFor(client.displayCity, "City missing") || "Karachi", options: NV_PICKUP_CITIES },
         { name: "type", label: "Business type (e.g. Fashion, Electronics)", value: cleanFor(client.displayBusinessType, "Product missing"), maxlength: 60 } ], ok: "Save client" });
       if (!cf) return;
       const newName = String(cf.name || "").trim();
