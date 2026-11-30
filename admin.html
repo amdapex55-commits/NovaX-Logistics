@@ -21701,7 +21701,17 @@ html,body{ background:var(--bg); color:var(--ink); }
       ["support-tickets","Support Tickets","Client tickets and SLA"],
       ["system-health","System Health","RPC smoke test"],
       ["system-errors","Error Monitor","Portal error log"],
-      ["total-summary","Total Summary","Company-wide totals"]
+      ["total-summary","Total Summary","Company-wide totals"],
+      ["clients-summary","Clients — Summary and CNIC review","Merchant list, CNIC photos to verify"],
+      ["manifest-summary","Manifest — Summary","All manifests at a glance"],
+      ["finance-summary","Finance — Summary","Money in and out"],
+      ["finance-overall","Finance — Overall","Company money overview"],
+      ["finance-revenue","Finance — Revenue","Delivery fee revenue"],
+      ["users-staff","Staff","Staff logins and their sections"],
+      ["system-notifications","Notification Center","Emails and notifications sent"],
+      ["api-shopify","API — Shopify","Shopify stores and orders"],
+      ["api-web","API — Web","Merchant API keys and webhooks"],
+      ["api-woo-commerce","API — WooCommerce","WooCommerce stores"]
     ];
     window.NovaXCmdK.init({
       accent:"#0c7c59",
@@ -21709,7 +21719,8 @@ html,body{ background:var(--bg); color:var(--ink); }
         var out=[];
         TABS.forEach(function(t){
           if(typeof window.nvTabAllowed==="function" && !window.nvTabAllowed(t[0])) return;
-          if(!q || t[1].toLowerCase().indexOf(q)>-1 || t[0].toLowerCase().indexOf(q)>-1){
+          var tabHay=(t[0]+" "+t[1]+" "+(t[2]||"")).toLowerCase();
+          if(!q || q.split(/\s+/).every(function(w){ return tabHay.indexOf(w)>-1; })){
             out.push({group:"Go to",icon:"→",title:t[1],subtitle:t[2],
               run:function(){ if(typeof showAdminTab==="function") showAdminTab(t[0]); }});
           }
@@ -21726,6 +21737,8 @@ html,body{ background:var(--bg); color:var(--ink); }
                 run:function(){
                   try{ state.selectedAwb=p.awb; }catch(e){}
                   if(typeof showAdminTab==="function") showAdminTab("orders-view-all");
+                  /* 30 Nov 2026: open the parcel itself, not just the list it is in. */
+                  try{ if(typeof openClientParcelJourney==="function") setTimeout(function(){ openClientParcelJourney(p.awb); },60); }catch(e){}
                 }});
             });
             (state.clients||[]).forEach(function(c){
@@ -22540,6 +22553,114 @@ tbody tr.nv-row-selected{background:var(--nvu-good-bg,var(--nvu-good-bg));box-sh
     document.addEventListener("click", function(e){ if (e.target.closest && e.target.closest("[data-admin-tab]")) setTimeout(paint, 0); });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();
+</script>
+<style>
+/* ═══ Needs you now (30 Nov 2026) ═══ one line at the top of the dashboard
+   with everything waiting on an admin, each a tap away. It reads the counts
+   the sections already keep (their nav badges), so it adds no new loading,
+   except account deletion requests, which had no screen at all. */
+#nvNeeds .nvn-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#nvNeeds .nvn-chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:999px;
+  border:1px solid var(--line,rgba(127,127,127,.28));background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+#nvNeeds .nvn-chip b{min-width:22px;height:22px;padding:0 6px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;
+  background:#b8730c;color:#fff;font-size:12px}
+#nvNeeds .nvn-chip.nvn-red b{background:#b3261e}
+#nvNeeds .nvn-chip:focus-visible{outline:2px solid #14c77b;outline-offset:2px}
+#nvNeeds .nvn-clear{margin:8px 0 0;opacity:.75}
+#nvDelPanel .nvd-item{padding:10px 0;border-top:1px solid var(--line,rgba(127,127,127,.2))}
+#nvDelPanel .nvd-item:first-child{border-top:0}
+</style>
+<script>
+(function(){
+  try{
+    var dash=document.getElementById("admin-dashboard"); if(!dash) return;
+    var box=document.createElement("div"); box.className="panel"; box.id="nvNeeds"; box.style.marginBottom="14px";
+    box.innerHTML='<div class="section-head" style="margin:0"><div><h3>Needs you now</h3><p>Everything waiting on an admin. Tap one to go there.</p></div></div><div class="nvn-row" id="nvNeedsRow"></div>';
+    dash.insertBefore(box, dash.firstChild);
+    var del=document.createElement("details"); del.className="panel mt-14 nv-calls-fold"; del.id="nvDelPanel"; del.hidden=true;
+    del.innerHTML='<summary class="nv-calls-sum"><b>Account deletion requests</b><span class="chip warn" id="nvDelCount">0</span><span class="nv-calls-tap">Tap to open</span></summary>'+
+      '<div class="section-head" style="margin-top:12px"><div><p>Merchants who asked to delete their account in the app. Close each one within 30 days by following the account deletion runbook. Never use Delete Client on an account with parcels or money.</p></div></div><div id="nvDelList"></div>';
+    box.parentNode.insertBefore(del, box.nextSibling);
+
+    function num(id){
+      var e=document.getElementById(id); if(!e) return 0;
+      if(e.hidden || e.style.display==="none") return 0;
+      var m=String(e.textContent||"").match(/\d+/); return m?Number(m[0]):0;
+    }
+    function allowed(t){ try{ return typeof window.nvTabAllowed!=="function" || window.nvTabAllowed(t); }catch(e){ return true; } }
+    var DEL={ rows:[], loaded:false };
+    function kycWaiting(){
+      try{ if(typeof NV_KYC_ADMIN==="undefined"||!NV_KYC_ADMIN.loaded) return 0;
+        return Object.values(NV_KYC_ADMIN.rows||{}).filter(function(k){ return k.status==="submitted"; }).length; }catch(e){ return 0; }
+    }
+    var ITEMS=[
+      { label:"Payouts to send",       n:function(){ return num("walletsSubtabBadge"); },  tab:"finance-wallets", red:true },
+      { label:"Account deletions",     n:function(){ return DEL.rows.length; },            open:"nvDelPanel", red:true },
+      { label:"Pickup requests",       n:function(){ return num("pickupPendingBadge"); },  tab:"pickup-requests" },
+      { label:"Open tickets",          n:function(){ return num("nvAtkBadge"); },          tab:"support-tickets" },
+      { label:"CNIC to review",        n:kycWaiting,                                       tab:"clients-summary" },
+      { label:"Waiting list",          n:function(){ return num("nvQueueCountS"); },       open:"nvQueuePanel" },
+      { label:"Rider problems",        n:function(){ return num("nvRiderProbCountS"); },   open:"nvCallsPanel" },
+      { label:"Flyer orders",          n:function(){ return num("flyerOpenBadge"); },      tab:"flyer-orders" },
+      { label:"Profile changes",       n:function(){ return num("nvPcBadge"); },           tab:"clients-profile-changes" },
+      { label:"AI limit requests",     n:function(){ return num("aiQuotaBadge"); },        tab:"novaai" },
+      { label:"Reviews to approve",    n:function(){ return num("reviewPendingBadge"); },  tab:"reviews" },
+      { label:"New leads",             n:function(){ return num("leadsSubtabBadge"); },    tab:"clients-leads" },
+      { label:"Negative accounts",     n:function(){ return num("duesSubtabBadge"); },     tab:"finance-dues" },
+      { label:"Portal errors",         n:function(){ return num("systemErrorsSubtabBadge"); }, tab:"system-errors" }
+    ];
+    var row=document.getElementById("nvNeedsRow");
+    function go(it){
+      if(it.tab){ if(typeof showAdminTab==="function") showAdminTab(it.tab); return; }
+      var p=document.getElementById(it.open); if(!p) return;
+      if(p.tagName==="DETAILS") p.open=true;
+      try{ p.scrollIntoView({ behavior:"smooth", block:"start" }); }catch(e){}
+    }
+    var last="";
+    function paint(){
+      var on=ITEMS.filter(function(it){ return (!it.tab || allowed(it.tab)) && it.n()>0; });
+      var key=on.map(function(it){ return it.label+it.n(); }).join("|");
+      if(key===last) return; last=key;
+      row.innerHTML="";
+      if(!on.length){ row.innerHTML='<p class="nvn-clear">Nothing is waiting on you.</p>'; return; }
+      on.forEach(function(it){
+        var b=document.createElement("button"); b.type="button"; b.className="nvn-chip"+(it.red?" nvn-red":"");
+        b.innerHTML="<b>"+it.n()+"</b>"; b.appendChild(document.createTextNode(it.label));
+        b.addEventListener("click",function(){ go(it); });
+        row.appendChild(b);
+      });
+    }
+    function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+    function day(ts){ try{ return new Date(ts).toLocaleDateString("en-GB",{ day:"numeric", month:"short", timeZone:"Asia/Karachi" }); }catch(e){ return ""; } }
+    function paintDel(){
+      var list=document.getElementById("nvDelList"), c=document.getElementById("nvDelCount");
+      del.hidden=!DEL.rows.length; c.textContent=DEL.rows.length+" open";
+      list.innerHTML=DEL.rows.map(function(r){
+        var cl=(state.clients||[]).find(function(x){ return (x._uuid||x.id)===r.client_id; });
+        var left=Math.ceil((new Date(r.due_at)-Date.now())/864e5);
+        return '<div class="nvd-item"><strong>'+esc(cl?cl.name:(r.email||r.client_id))+'</strong>'+
+          '<div class="footer-note">'+esc(r.email||"")+' · asked '+esc(day(r.requested_at))+' · '+(left>=0?('due in '+left+' day'+(left===1?'':'s')):('<b style="color:#b3261e">'+(-left)+' days late</b>'))+'</div>'+
+          (r.reason?'<div class="footer-note">Reason: '+esc(r.reason)+'</div>':'')+'</div>';
+      }).join("");
+    }
+    function loadDel(){
+      var sb=window.__nvSb; if(!sb||!sb.from) return;
+      Promise.resolve(sb.from("nv_account_deletion_requests").select("id,client_id,email,reason,requested_at,due_at").eq("status","pending").order("due_at",{ ascending:true }))
+        .then(function(r){ if(!r||r.error) return; DEL.rows=r.data||[]; DEL.loaded=true; paintDel(); paint(); })
+        .catch(function(){});
+    }
+    function kyc(){ try{ if(typeof nvKycAdminLoad==="function") Promise.resolve(nvKycAdminLoad()).then(paint).catch(function(){}); }catch(e){} }
+    var mo=new MutationObserver(function(){ paint(); });
+    setTimeout(function(){
+      ["walletsSubtabBadge","pickupPendingBadge","nvAtkBadge","nvQueueCountS","nvRiderProbCountS","flyerOpenBadge","nvPcBadge","aiQuotaBadge","reviewPendingBadge","leadsSubtabBadge","duesSubtabBadge","systemErrorsSubtabBadge"].forEach(function(id){
+        var e=document.getElementById(id); if(e) mo.observe(e,{ attributes:true, childList:true, characterData:true, subtree:true });
+      });
+      paint(); loadDel(); kyc();
+    },1500);
+    setInterval(function(){ if(!document.hidden){ loadDel(); paint(); } },300000);
+    window.nvNeedsRefresh=function(){ last=""; loadDel(); kyc(); paint(); };
+  }catch(e){ try{ console.warn("NovaX needs-you strip",e); }catch(_){} }
 })();
 </script>
 </body>
