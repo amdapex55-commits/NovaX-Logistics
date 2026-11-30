@@ -1,7 +1,7 @@
 export type EmailKind = 'welcome' | 'first_booking' | 'payout_paid' | 'cnic_verified' | 'cnic_rejected'
   | 'first_parcel_d1' | 'first_parcel_d3' | 'first_parcel_d7'
   | 'back_quiet' | 'back_tried' | 'setup_ready'
-  | 'recover_refused' | 'recover_won' | 'recover_launch' | 'stations_launch' | 'flyers_launch' | 'rates_launch'
+  | 'recover_refused' | 'recover_won' | 'recover_launch' | 'stations_launch' | 'flyers_launch' | 'rates_launch' | 'follow_up_nov'
   | 'reattempt_digest' | 'portal_open';
 export type EmailPayload = Record<string, unknown>;
 const PORTAL = 'https://novaxlogistics.com/client.html';
@@ -19,7 +19,7 @@ const PRICE_OPT = PRICE;
 const REMINDERS = ['first_parcel_d1', 'first_parcel_d3', 'first_parcel_d7'];
 // One-off emails to merchants who stopped, or set up and never shipped (8 Oct
 // 2026). Sent once each, with the same private stop link as the reminders.
-const NUDGES = ['back_quiet', 'back_tried', 'setup_ready', 'stations_launch', 'flyers_launch', 'rates_launch'];
+const NUDGES = ['back_quiet', 'back_tried', 'setup_ready', 'stations_launch', 'flyers_launch', 'rates_launch', 'follow_up_nov'];
 // 17 Oct 2026: the eight delivery-only stations (same list as _shared/stations.ts).
 const NEW_STATIONS = ['Faisalabad', 'Multan', 'Sahiwal', 'Okara', 'Chichawatni', 'Harappa', 'Yousuf Wala', 'Adda Gamber'];
 const HELP = WHATSAPP + '?text=' + encodeURIComponent('Hi NovaX, I got your email and want to talk about my parcels.');
@@ -311,6 +311,27 @@ function spec(kind: EmailKind, data: EmailPayload): Spec {
         ['Request pickup.', 'In the same tab, choose the parcels, confirm your pickup address and pick a time. Riders collect between 11 am and 9 pm on working days.'],
       ],
       note: `Pickup is free in Karachi, Lahore, Islamabad and Rawalpindi. Price: ${PRICE_OPT}`,
+    };
+  }
+  // One-off follow-up (30 Nov 2026) to the 80 newest merchants who opened an
+  // account and never booked. Copy approved by Aisha on 30 Nov.
+  if (kind === 'follow_up_nov') {
+    return {
+      subject: 'Still planning your first NovaX parcel?',
+      preheader: 'Tell us what stopped you on WhatsApp. We will sort it out with you today.',
+      pill: 'Your first parcel', tone: 'info',
+      title: 'Your first parcel is one booking away.',
+      intro: `${hi}you opened a NovaX account${forBiz} but haven't sent a parcel yet. If something stopped you, such as rates, pickup or how COD reaches you, tell us on WhatsApp and we'll sort it out with you today.`,
+      cta: 'Chat with us on WhatsApp',
+      destination: WHATSAPP + '?text=' + encodeURIComponent('Hi NovaX, I got your email about my first parcel.'),
+      extraLink: ['Or book it yourself in your portal', BOOK],
+      stepsTitle: 'How it works',
+      steps: [
+        ['Book it.', 'Add the customer, city and cash to collect. ' + PRICE],
+        ['We pick it up.', 'A NovaX rider collects from your door. Pickup is free in Karachi, Lahore, Islamabad and Rawalpindi.'],
+        ['Your COD, in your wallet.', 'COD in your wallet the day it lands. Withdraw it to your bank from your NovaX Wallet.'],
+      ],
+      note: "We won't send this again. Your account stays open, so you can book whenever you're ready.",
     };
   }
   // Nova Recover (8 Oct 2026). A parcel was refused and NovaX no longer calls
