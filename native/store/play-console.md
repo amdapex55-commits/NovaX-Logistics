@@ -29,7 +29,7 @@ NovaX AI answers questions on the site, the tracking page and in the merchant po
 No.
 
 ## Content rating
-See `listing.md` → Age rating.
+See `listing.md` → Age rating. Answer **Yes** to users interacting or exchanging content.
 
 ## Target audience
 18 and over only.
@@ -38,7 +38,8 @@ See `listing.md` → Age rating.
 No / No / No / No.
 
 ## Financial features
-Choose **None of the above** if Play's list doesn't fit; if asked, explain: "The app shows merchants the cash-on-delivery money NovaX collected for them and lets them ask for a bank transfer of it. NovaX is not a bank or wallet licence holder; there are no loans, payments to other people, crypto or investments."
+Choose **Other** (the listing and screenshots say "Wallet" and "Withdraw", so "none" would look wrong). Explanation to paste:
+> Courier COD settlement ledger. NovaX transfers cash it collected for the merchant to that merchant's own bank account. No consumer wallet, person-to-person transfers, loans, investment, crypto or stored-value payments.
 
 ## Data safety
 Copy the table in `listing.md`. Account deletion URL: **https://novaxlogistics.com/delete-account**. Privacy policy: **https://novaxlogistics.com/privacy**.

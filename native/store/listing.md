@@ -53,8 +53,8 @@ First release of the NovaX app.
 - Screenshots: `screenshots/` (Play phone, 1080×2340) and `screenshots-ios/` (6.9" iPhone, 1290×2796; Apple scales it for the smaller sizes).
 
 ## Age rating
-- Play (IARC questionnaire): category **Utility, productivity, communication or other**. Violence, sex, language, drugs, gambling: none. Users interact with each other: **No** (support chat is with NovaX staff only). Shares location: **No** for users (riders' location is recorded with parcel actions for NovaX, not shown to other users). Digital purchases: **No**. Expected result: Everyone / 3+.
-- Apple: every content item **None**; Unrestricted web access **No**; Gambling **No**; Made for kids **No** → **4+**.
+- Play (IARC questionnaire): category **Utility, productivity, communication or other**. Violence, sex, language, drugs, gambling: none. Users interact or exchange content: **Yes** (a rider's voice note reaches the merchant, a customer's answer on the tracking page reaches the rider, merchants write to support). Shares location: **No** for users (riders' location is recorded with parcel actions for NovaX, not shown to other users). Digital purchases: **No**. Expected result: Everyone / 3+.
+- Apple: violence, sex, language, drugs, gambling items **None**; **Messaging and Chat: Yes**; **User-Generated Content: Yes** if asked; Unrestricted web access **No**; Made for kids **No**. Take the rating Apple's form then shows.
 - Target audience (Play): **18 and over** only. NovaX is a business service; the privacy policy says it does not knowingly collect data from anyone under 18.
 
 ## Data safety (Play) — paste these answers
@@ -69,7 +69,8 @@ Encrypted in transit: **Yes**. Users can ask for deletion: **Yes** (in the app, 
 | Phone number (Personal info) | Yes | Required | App functionality (pickups, payouts) |
 | Address (Personal info) | Yes | Required | App functionality (pickup address, customer delivery addresses) |
 | Other info: government ID, the merchant owner's CNIC (Personal info) | Yes | Required (merchant sign-up) | Account management; fraud prevention, security, compliance |
-| User payment info / Other financial info: bank account or IBAN, COD amounts (Financial info) | Yes | Optional (needed only to take a payout) | App functionality |
+| User payment info: bank account or IBAN for payouts (Financial info) | Yes | Optional (needed only to take a payout) | App functionality |
+| Other financial info: COD amounts, wallet balance, invoices, settlements (Financial info) | Yes | Required | App functionality |
 | Purchase history: bookings, invoices (Financial info) | Yes | Required | App functionality |
 | Approximate location | Yes | Optional (riders only) | App functionality (where a parcel action happened) |
 | Precise location | Yes | Optional (riders only) | App functionality (where a parcel action happened) |

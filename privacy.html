@@ -77,15 +77,15 @@ footer{border-top:1px solid var(--line);margin-top:64px;padding:26px 0 44px;font
 <tr><td>Order reference and cash-on-delivery amount</td><td>The amount to collect at the door, and the reference the merchant uses to reconcile it.</td></tr>
 </tbody>
 </table>
-<p>We do <b>not</b> collect or store a consignee's email address, payment card, date of birth, government ID, or the contents of the order beyond a category the merchant chooses for handling.</p>
+<p>Our parcel records do <b>not</b> hold a consignee's email address, payment card, date of birth, government ID, or the contents of the order beyond a category the merchant chooses for handling. For shops using our Shopify app, a temporary copy of each order as Shopify sends it, which can include the buyer's email address and the items, is kept for the short time described below.</p>
 
 <h2>Merchants using the NovaX app for Shopify</h2>
 <p>When a merchant installs our Shopify app, Shopify sends us each new order so it can be booked as a parcel automatically. The app requests the minimum access needed for that:</p>
 <ul>
-  <li><b>Order data</b>, from which we read the shipping name, address and phone and the cash-on-delivery amount. Everything else in the order payload is ignored.</li>
+  <li><b>Order data</b>, from which we read the shipping name, address and phone and the cash-on-delivery amount. We use nothing else from the order.</li>
   <li><b>Fulfillment access</b>, so that when a rider delivers the parcel we can mark the Shopify order fulfilled and write the tracking number back. This is a write of our own delivery outcome, not a read of the merchant's customers.</li>
 </ul>
-<p>The raw Shopify order payload is held only until the parcel is booked and reconciled, and is cleared on request through Shopify's own privacy webhooks — see <b>Deletion</b> below. Uninstalling the app stops all further data flow immediately.</p>
+<p>The raw Shopify order payload is cleared 30 days after the order is booked, skipped or cancelled, and sooner on request through Shopify's own privacy webhooks — see <b>Deletion</b> below. Uninstalling the app stops all further data flow immediately.</p>
 
 <h2>What we collect about a merchant</h2>
 <ul>
@@ -128,7 +128,7 @@ footer{border-top:1px solid var(--line);margin-top:64px;padding:26px 0 44px;font
 
 <h2>How long we keep it</h2>
 <ul>
-  <li><b>Raw Shopify order payloads</b> — cleared once the parcel is delivered and reconciled, or immediately on a redaction request.</li>
+  <li><b>Raw Shopify order payloads</b> — cleared 30 days after the order is booked, skipped or cancelled, or immediately on a redaction request.</li>
   <li><b>Parcel delivery records</b> — retained as commercial and financial records. A parcel is evidence that cash was collected and owed to a merchant, so the record of the delivery is kept even after a redaction request; the Shopify payload attached to it is not.</li>
   <li><b>CNIC photos</b> — kept for as long as the account exists. When an account is deleted, its CNIC photos are deleted with it.</li>
   <li><b>Merchant account and wallet records</b> — retained for as long as the account exists, and afterwards for as long as Pakistani tax and accounting rules require.</li>

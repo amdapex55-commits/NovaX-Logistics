@@ -12157,7 +12157,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     function downloadBulkTemplate(){
       const rows=[
         ["consignee","phone","city","address","cod","weight","order_id","product","payment_mode"],
-        ["Ahmed Customer","03113323923","Lahore","House 21 Main Market Lahore","2500","0.8 kg","ORDER-1001","Black hoodie size medium","COD"],
+        ["Ahmed Customer","03000000000","Lahore","House 21 Main Market Lahore","2500","0.8 kg","ORDER-1001","Black hoodie size medium","COD"],
         ["Sara Customer","03112223344","Karachi","Block 6 PECHS Karachi","0","1 kg","ORDER-1002","Prepaid skincare parcel","Non COD Prepaid"]
       ];
       const csv="\ufeff"+rows.map(row=>row.map(csvEscape).join(",")).join("\r\n")+"\r\n";

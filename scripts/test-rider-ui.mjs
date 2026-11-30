@@ -9,6 +9,12 @@ let JSDOM;try{({JSDOM}=require('jsdom'));}catch{({JSDOM}=createRequire('/tmp/nov
 const html=readFileSync(new URL('../rider.html',import.meta.url),'utf8');
 const scripts=['nv-payment.js','nv-journey.js','rider-core.js','rider-app.js'].map(f=>readFileSync(new URL('../'+f,import.meta.url),'utf8'));
 const wait=(ms=40)=>new Promise(r=>setTimeout(r,ms));
+// 29 Nov 2026: iPhones read barcodes with a WebAssembly library. The page policy must let it compile and fetch,
+// or Scan fails only on those phones (it did, unnoticed, because Android uses its own built-in reader).
+if(/barcode-detector@/.test(readFileSync(new URL('../rider-app.js',import.meta.url),'utf8'))){
+  const csp=html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1],part=n=>csp.split(';').map(x=>x.trim()).find(x=>x.startsWith(n+' '))||'';
+  assert.match(part('script-src'),/'wasm-unsafe-eval'/);assert.match(part('connect-src'),/https:\/\/fastly\.jsdelivr\.net/);
+}
 const QKEY='novaxRiderQueue:v2:fixture-user:fixture-rider';
 async function app(options={}){
   const dom=new JSDOM(html,{url:'https://fixture.invalid/rider.html?nosw=1',runScripts:'outside-only'}),w=dom.window;
