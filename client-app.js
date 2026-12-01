@@ -407,7 +407,7 @@ window.nvCount=function(n,one,many){
     }
 
     /* ═══════════════════════════════════════════════════════════════════
-       ONBOARDING DECK — ten swipeable cards
+       ONBOARDING DECK — nine swipeable cards
        ───────────────────────────────────────────────────────────────────
        Shown to a brand-new merchant once, and to anyone in the demo. It must
        NEVER appear for an existing merchant, so the gate fails closed: if we
@@ -452,13 +452,49 @@ window.nvCount=function(n,one,many){
       if (Date.now() - t < 0) return false;         // clock skew -> never show
       return !nvOnboardDone(clientId);
     };
+    /* 1 Dec 2026: the signup queue (4 Nov) sits in front of every new
+       account, so a merchant who had just signed up got the deck UNDER the
+       "You are on the list" screen -- invisible, yet live: Escape or an
+       arrow key spent it without them ever seeing it, and its first card said
+       "No approval queue". By the time NovaX let them in, the 15-minute
+       window had passed and the tour never came. Now a new account's deck
+       waits for the queue's answer (NV_Q, below), and is shown when the
+       queue says they are in: straight away for a merchant with no queue
+       row, on "Open my portal", or on the first visit within a day of being
+       let in. */
+    var NV_OB_WAIT = null;             // clientId whose deck waits for the queue
+    function nvObRelease(cid){
+      try{
+        if (NV_ONBOARD_SHOWN || document.getElementById("nvObDeck")) return;
+        if (nvOnboardDone(cid)) return;
+        NV_OB_WAIT = null;
+        NV_ONBOARD_SHOWN = true;
+        nvOnboardBuild(cid);
+      }catch(e){}
+    }
+    /* Called by the queue code once it knows. letInAt is the approval time,
+       or null; force is the "Open my portal" press. */
+    window.nvOnboardAfterQueue = function(letInAt, force){
+      var cid = (window.__novaxVerifiedProfile || {}).clientId || null;
+      if (NV_OB_WAIT !== null || force) { nvObRelease(cid); return; }
+      var t = Date.parse(letInAt || "");
+      if (isFinite(t) && Date.now() - t >= 0 && Date.now() - t < 24 * 3600 * 1000) nvObRelease(cid);
+    };
     window.nvOnboardMaybeShow = function(createdAt){
       try{
         var cid = (window.__novaxVerifiedProfile || {}).clientId || null;
         if (!window.nvOnboardEligible(createdAt, cid, !!window.__NOVAX_DEMO)) return;
         if (document.getElementById("nvObDeck")) return;
-        NV_ONBOARD_SHOWN = true;
-        nvOnboardBuild(cid);
+        if (!window.__NOVAX_DEMO && !(NV_Q.answered && !NV_Q.open)) {
+          /* Not known yet whether this merchant is still waiting. */
+          if (NV_OB_WAIT === null) {
+            NV_OB_WAIT = cid;
+            /* If the queue never answers (offline RPC), do not lose the tour. */
+            setTimeout(function(){ if (NV_OB_WAIT !== null && !NV_Q.open) nvObRelease(NV_OB_WAIT); }, 10000);
+          }
+          return;
+        }
+        nvObRelease(cid);
       }catch(e){}
     };
 
@@ -512,8 +548,8 @@ window.nvCount=function(n,one,many){
         ? { k:"Live demo", t:"This is the real portal, with sample parcels", nav:"dashboard",
             b:"Every tab works on example data, and nothing you do here is sent anywhere. Sign up to get your place in line, and we email you the moment your own workspace opens.",
             v: m.rows([["Workspace","Demo","ok"],["Parcels","Samples","ok"],["Setup fee","None","ok"],["Contract","None","ok"]]) }
-        : { k:"Welcome", t:"Your workspace is live", nav:"dashboard",
-            b:"No approval queue, no waiting. Three steps send your first parcel, and the next three cards show each one.",
+        : { k:"Welcome", t:"Your workspace is live", nav:null,
+            b:"Three steps send your first parcel, and the next three cards show each one.",
             v: m.steps([["Book it","About a minute"],["Print the label","Stick it on the parcel"],["Request pickup","A rider collects it from you"]]),
             n:"No setup fee, no monthly charge, no contract." };
       return [
@@ -528,7 +564,7 @@ window.nvCount=function(n,one,many){
           v: '<div class="nvob-awb"><b>N9000001</b><div class="nvob-bars"></div><small>Hina Raza · Karachi · COD Rs 3,450</small></div>' +
              '<div class="nvob-btns">'+m.chip("Print","go")+m.chip("Download PDF")+'</div>' },
         { k:"Step 3 of 3", t:"Request pickup", nav:"more",
-          b:"In the same tab, choose the parcels, confirm your pickup address and pick a day and time. Riders collect between 11 am and 9 pm on working days.",
+          b:"Also in Labels and pickup: choose the parcels, confirm your pickup address and pick a day and time. Riders collect between 11 am and 9 pm on working days.",
           v: m.rows([["Parcels","1 selected",""],["Pickup address","Your saved address",""],["Day and time","You choose",""]]) +
              '<div class="nvob-btns">'+m.chip("Request pickup","go")+'</div>',
           n:"Pickup is free in Karachi, Lahore, Islamabad, Rawalpindi, Multan and Faisalabad." },
@@ -547,7 +583,7 @@ window.nvCount=function(n,one,many){
           b:"Send your balance to your own bank account whenever it suits you. Choose how fast; the fee is shown before you confirm.",
           v: m.rows([speed("24h","Nova Saver","48-72 hours","Free"), speed("12h","Nova Express","24 hours","Rs 100"), speed("instant","Nova Bolt","6-12 hours","Rs 500")]) },
         { k:"When you need more", t:"It is all in the menu", nav:"fab",
-          b:"Stuck on anything? Tap NovaX AI on any screen, or message a person on WhatsApp 0312 3922558.",
+          b:"Stuck on anything? Tap NovaX Autopilot, the green button on every screen, or message a person on WhatsApp 0312 3922558.",
           v: m.list([["Bulk booking","Many orders in one upload"],["Your store","Shopify or WooCommerce"],
                      ["Team","Logins for your staff"],["Reports","Every parcel, CSV or PDF"],
                      ["Nova Swap","An exchange in one visit"],["API","For your own system"]]) }
@@ -569,7 +605,8 @@ window.nvCount=function(n,one,many){
       return '<div class="nvob-where' + (fab ? ' is-fab' : '') + '"><span class="nvob-w-lbl">' + (fab ? "NovaX Autopilot is on every screen" : "Find it here") + '</span>' +
         '<div class="nvob-w-nav">' + items.map(function(t){
           return '<span class="nvob-w-i'+((!fab && t.id===nav)?' on':'')+'"><i>'+t.ico+'</i>'+t.label+'</span>'; }).join("") +
-        (fab ? '<span class="nvob-w-fab" aria-hidden="true">AI</span>' : '') + '</div></div>';
+        /* The same compass the real button wears, not an "AI" badge it never shows. */
+        (fab ? '<span class="nvob-w-fab" aria-hidden="true"><svg viewBox="0 0 32 32" width="16" height="16" fill="none"><circle cx="16" cy="16" r="13" stroke="rgba(4,20,12,.55)" stroke-width="2"/><path d="M16 6.5 L20.6 20.4 L16 17.6 L11.4 20.4 Z" fill="#04140c"/></svg></span>' : '') + '</div></div>';
     }
 
     /* The deck itself. Built for a 360px phone first:
@@ -619,6 +656,9 @@ window.nvCount=function(n,one,many){
           "background:linear-gradient(180deg,#11221b,#0b1712);border:1px solid rgba(20,199,123,.3);border-radius:20px;",
           "padding:20px 18px 16px;color:#eaf7f0;transform:translate3d(0,0,0);will-change:transform,opacity}",
         ".nvob-card:active{cursor:grabbing}",
+        /* The welcome card has no "find it here" strip; centre it instead of
+           leaving the bottom half of the card empty. */
+        ".nvob-intro{justify-content:center}",
         ".nvob-in-r{animation:nvobEnterR .24s cubic-bezier(.22,.9,.28,1) both}",
         ".nvob-in-l{animation:nvobEnterL .24s cubic-bezier(.22,.9,.28,1) both}",
         ".nvob-eye{align-self:flex-start;flex:0 0 auto;font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;",
@@ -737,11 +777,11 @@ window.nvCount=function(n,one,many){
       function paint(dir){
         var c = cards[i];
         var enter = reduce ? "" : (dir === -1 ? " nvob-in-l" : (dir === 1 ? " nvob-in-r" : ""));
-        deck.innerHTML = '<div class="nvob-card' + enter + '" id="nvObCard" tabindex="-1">' +
+        deck.innerHTML = '<div class="nvob-card' + enter + (c.nav ? '' : ' nvob-intro') + '" id="nvObCard" tabindex="-1">' +
           (c.k ? '<span class="nvob-eye">' + c.k + '</span>' : '') +
           '<h3 id="nvObTitle">' + c.t + '</h3><p>' + c.b + '</p><div class="nvob-vis">' + c.v + '</div>' +
           (c.n ? '<div class="nvob-note">' + c.n + '</div>' : '') +
-          nvObWhere(c.nav) + '</div>';
+          (c.nav ? nvObWhere(c.nav) : '') + '</div>';
         Array.prototype.forEach.call(dots.children, function(d, n){ d.classList.toggle("on", n <= i); });
         count.textContent = (i + 1) + " / " + cards.length;
         document.getElementById("nvObPrev").disabled = (i === 0);
@@ -15408,7 +15448,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
        signup). The server refuses bookings, pickups, flyers and API keys for
        them whatever this screen shows. Merchants with no queue row are not
        affected. The screen checks again every 30 s and opens by itself. */
-    var NV_Q={ tried:false, timer:0, data:null, open:false };
+    var NV_Q={ tried:false, timer:0, data:null, open:false, answered:false };
     function nvQueueEsc(v){ return String(v==null?"":v).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
     function nvQueueShell(on){
       var shell=document.querySelector(".app-shell");
@@ -15429,7 +15469,11 @@ Track your parcel: ${trackingUrl(p.awb)}`;
             if(real) real.click(); else location.href="index.html";
           } else if(act==="enter"){
             NV_Q.open=false; host.remove(); nvQueueShell(false);
-            toast("Welcome to NovaX. Your portal is open.","success");
+            /* The tour is the welcome now; the toast stays for anyone who has
+               already seen it on this device. */
+            var hadTour=!!document.getElementById("nvObDeck");
+            try{ if(typeof window.nvOnboardAfterQueue==="function") window.nvOnboardAfterQueue(null,true); }catch(e){}
+            if(!hadTour && !document.getElementById("nvObDeck")) toast("Welcome to NovaX. Your portal is open.","success");
           } else if(act==="check"){ nvQueueCheck(true); }
         });
       }
@@ -15460,7 +15504,10 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     function nvQueueCheck(){
       var sb=window.__nvSb; if(!sb||!sb.rpc) return;
       Promise.resolve(sb.rpc("nv_my_queue")).then(function(r){
-        if(!r||r.error||!r.data) return;
+        var first=!NV_Q.answered; NV_Q.answered=true;
+        /* No answer: the server still blocks bookings for a waiting merchant,
+           so the worst case is a tour shown a little early. */
+        if(!r||r.error||!r.data){ if(first && !NV_Q.open) try{ window.nvOnboardAfterQueue(null,false); }catch(e){} return; }
         if(r.data.waiting){
           /* Came from the Shopify app's "Get my code": show the code. Linking
              the store lets them in on the server (nvsh_link_claim). */
@@ -15469,8 +15516,11 @@ Track your parcel: ${trackingUrl(p.awb)}`;
           NV_Q.data=r.data; NV_Q.open=true; nvQueuePaint(); return;
         }
         clearInterval(NV_Q.timer); NV_Q.timer=0;
-        if(NV_Q.open){ NV_Q.data=Object.assign({},NV_Q.data,r.data); nvQueuePaint(); }
-      }).catch(function(){});
+        if(NV_Q.open){ NV_Q.data=Object.assign({},NV_Q.data,r.data); nvQueuePaint(); return; }
+        /* Not waiting and no queue screen up: a merchant with no queue row,
+           or one let in earlier who came back (from the "you are in" email). */
+        if(first) try{ window.nvOnboardAfterQueue(r.data.approvedAt||null,false); }catch(e){}
+      }).catch(function(){ if(!NV_Q.answered){ NV_Q.answered=true; try{ window.nvOnboardAfterQueue(null,false); }catch(e){} } });
     }
     function nvQueueEnsure(){
       if(NV_Q.tried || !state.identityVerified || window.__NOVAX_DEMO) return;
@@ -19616,7 +19666,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         if(b.missing.length){
           nextHtml+='<div class="nv-c-item"><strong>'+b.missing.length+' parcel'+(b.missing.length===1?"":"s")+' missing address or phone</strong><span>A rider cannot deliver without these</span><div class="nv-c-acts"><button class="nv-c-btn" data-nv-cock="journey" data-awb="'+nvEsc(b.missing[0].awb)+'">Open first</button></div></div>';
         }
-        nextHtml+='<div class="nv-c-item"><strong>Book more</strong><span>Single, pasted WhatsApp order, or bulk CSV</span><div class="nv-c-acts"><button class="nv-c-btn solid" data-nv-cock="tab" data-tab="newBooking">New booking</button><button class="nv-c-btn" data-nv-cock="tab" data-tab="bulkBooking">Bulk upload</button></div></div>';
+        nextHtml+='<div class="nv-c-item"><strong>'+(b.all.length?'Book more':'Book your first parcel')+'</strong><span>'+(b.all.length?'Single, pasted WhatsApp order, or bulk CSV':'Paste a WhatsApp order and the form fills in for you')+'</span><div class="nv-c-acts"><button class="nv-c-btn solid" data-nv-cock="tab" data-tab="newBooking">New booking</button><button class="nv-c-btn" data-nv-cock="tab" data-tab="bulkBooking">Bulk upload</button></div></div>';
         if(b.delivered.length){
           nextHtml+='<div class="nv-c-item"><strong>'+b.delivered.length+' parcel'+(b.delivered.length===1?"":"s")+' delivered</strong><span>Check what you are owed in your NovaX Wallet</span><div class="nv-c-acts">'
             /* "Open Payments" and "Open Wallet" sat side by side and both opened
@@ -22305,7 +22355,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     if(tab==="dashboard"){
       if(total===0){
         if(!ready) return { h:"Loading your workspace...", a:"Hang tight while we sync your account.", key:"dash_loading", go:"dashboard" };
-        return { h:"Start with your first booking.", a:"Tap New Booking and create your first AWB.", key:"dash_empty", go:"go_booking" };
+        return { h:"Start with your first booking.", a:"Tap Book. Paste a WhatsApp order and the form fills in for you.", key:"dash_empty", go:"go_booking" };
       }
       /* WAS delayed+refused -- two SUBSETS of the attention set -- so the coach
          said "20 aging, 13 refused" (33) beside a dashboard reporting 50 need

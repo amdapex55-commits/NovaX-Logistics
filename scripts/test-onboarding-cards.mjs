@@ -37,7 +37,10 @@ function page({ demo=false, reduce=true } = {}){
   assert.deepEqual(plain(cards.map(c => c.t)), ["Your workspace is live","Book it","Print the label","Request pickup","Follow every parcel",
     "If a customer refuses","COD in your wallet the day it lands","Withdraw to your bank","It is all in the menu"]);
   assert.deepEqual(plain(cards.slice(1,4).map(c => c.k)), ["Step 1 of 3","Step 2 of 3","Step 3 of 3"]);
-  for (const c of cards) { assert.ok(c.t && c.b && c.v && c.nav && c.k, "every card has a label, title, text, picture and a place"); }
+  for (const c of cards) { assert.ok(c.t && c.b && c.v && c.k, "every card has a label, title, text and picture"); }
+  // Every card after the welcome says where the feature lives; the welcome has no strip.
+  assert.ok(cards.slice(1).every(c => c.nav) && !cards[0].nav, "every card but the welcome has a place");
+  assert.ok(!/approval queue|no waiting/i.test(cards[0].b), "the welcome never denies the signup queue");
   ok("nine cards, the three first-parcel steps first, in the order they happen");
   const all = cards.map(c => [c.t, c.b, c.v, c.n || ""].join(" ")).join(" ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   // Facts that are settled elsewhere must be the same words here.
@@ -53,7 +56,7 @@ function page({ demo=false, reduce=true } = {}){
   ok("the three payout speeds come from the wallet's own names and fees");
   assert.ok(!/instant|2-3 hours|15 minutes|Create AWB/i.test(all), "no stale wording");
   assert.ok(!/[<]script|undefined|NaN/.test(cards.map(c => c.v).join("")));
-  for (const s of ["Paste order","Labels and pickup","Request pickup","Bulk booking","Shopify","WooCommerce","Team","Reports","Nova Swap","API","NovaX AI","0312 3922558","tracking link"]) assert.ok(all.includes(s), "mentions " + s);
+  for (const s of ["Paste order","Labels and pickup","Request pickup","Bulk booking","Shopify","WooCommerce","Team","Reports","Nova Swap","API","NovaX Autopilot","0312 3922558","tracking link"]) assert.ok(all.includes(s), "mentions " + s);
   ok("covers paste order, labels, pickup, tracking link, refusals, wallet, withdrawal, bulk, stores, team, reports, swap and help");
 }
 
