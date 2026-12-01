@@ -137,7 +137,7 @@ function page(body = '') {
   const w = page().window;
   w.eval(fn('nvNiceDate').replace(/var one=nvDateTime\(v\);[^\n]*\n/, '') + fn('awbCompleteBadge'));
   const old = w.eval('awbCompleteBadge({ awbPrinted:true, awbPrintedAt:"2026-09-12 18:40", status:"Delivered" })');
-  assert.match(old, /AWB printed · now Delivered · printed 12 Sept? 2026, 18:40 PKT/);
+  assert.match(old, /Label printed · now Delivered · printed 12 Sept? 2026, 18:40 PKT/);
   assert.doesNotMatch(old, /booking complete/);
   assert.match(w.eval('awbCompleteBadge({ awbPrinted:true, awbPrintedAt:"2026-10-01 11:05", status:"New booked" })'), /ready for pickup/);
   assert.match(w.eval('awbCompleteBadge({ awbPrinted:false })'), /not printed yet/);

@@ -547,8 +547,8 @@ window.nvCount=function(n,one,many){
       var first = demo
         ? { k:"Live demo", t:"This is the real portal, with sample parcels", nav:"dashboard",
             b:"Every tab works on example data, and nothing you do here is sent anywhere. Sign up to get your place in line, and we email you the moment your own workspace opens.",
-            v: m.rows([["Workspace","Demo","ok"],["Parcels","Samples","ok"],["Setup fee","None","ok"],["Contract","None","ok"]]) }
-        : { k:"Welcome", t:"Your workspace is live", nav:null,
+            v: m.rows([["Portal","Demo","ok"],["Parcels","Samples","ok"],["Setup fee","None","ok"],["Contract","None","ok"]]) }
+        : { k:"Welcome", t:"Your portal is open", nav:null,
             b:"Three steps send your first parcel, and the next three cards show each one.",
             v: m.steps([["Book it","About a minute"],["Print the label","Stick it on the parcel"],["Request pickup","A rider collects it from you"]]),
             n:"No setup fee, no monthly charge, no contract." };
@@ -583,7 +583,7 @@ window.nvCount=function(n,one,many){
           b:"Send your balance to your own bank account whenever it suits you. Choose how fast; the fee is shown before you confirm.",
           v: m.rows([speed("24h","Nova Saver","48-72 hours","Free"), speed("12h","Nova Express","24 hours","Rs 100"), speed("instant","Nova Bolt","6-12 hours","Rs 500")]) },
         { k:"When you need more", t:"It is all in the menu", nav:"fab",
-          b:"Stuck on anything? Tap NovaX Autopilot, the green button on every screen, or message a person on WhatsApp 0312 3922558.",
+          b:"Stuck on anything? Tap NovaX AI, the green button on every screen, or message a person on WhatsApp 0312 3922558.",
           v: m.list([["Bulk booking","Many orders in one upload"],["Your store","Shopify or WooCommerce"],
                      ["Team","Logins for your staff"],["Reports","Every parcel, CSV or PDF"],
                      ["Nova Swap","An exchange in one visit"],["API","For your own system"]]) }
@@ -602,7 +602,7 @@ window.nvCount=function(n,one,many){
       var items = tabs.map(function(t){ return { id:t.id, label:t.label, ico:t.ico }; });
       items.push({ id:"more", label:"More", ico:"≡" });
       var fab = nav === "fab";
-      return '<div class="nvob-where' + (fab ? ' is-fab' : '') + '"><span class="nvob-w-lbl">' + (fab ? "NovaX Autopilot is on every screen" : "Find it here") + '</span>' +
+      return '<div class="nvob-where' + (fab ? ' is-fab' : '') + '"><span class="nvob-w-lbl">' + (fab ? "NovaX AI is on every screen" : "Find it here") + '</span>' +
         '<div class="nvob-w-nav">' + items.map(function(t){
           return '<span class="nvob-w-i'+((!fab && t.id===nav)?' on':'')+'"><i>'+t.ico+'</i>'+t.label+'</span>'; }).join("") +
         /* The same compass the real button wears, not an "AI" badge it never shows. */
@@ -794,7 +794,6 @@ window.nvCount=function(n,one,many){
         document.body.classList.remove("nvob-lock");
         nvOnboardMarkDone(cid);
         try{ ov.remove(); }catch(e){}
-        try{ if(typeof nvRateNotice === "function") setTimeout(nvRateNotice, 300); }catch(e){}
         document.removeEventListener("keydown", onKey);
         /* In demo the signup invitation waits for the deck, so a visitor is
            never shown two overlays at once. */
@@ -1092,7 +1091,7 @@ window.nvCount=function(n,one,many){
           if (!invited) {
             window.__nvDemoInvite(
               "Create your account to " + verb + ".",
-              "The demo is read-only so nobody can change the sample data. Your own workspace is free and takes about a minute.");
+              "The demo is read-only so nobody can change the sample data. Your own portal is free and takes about a minute.");
             return;
           }
           try{ if(typeof toast === "function"){
@@ -2123,11 +2122,11 @@ function loadState(){ try{ const s=localStorage.getItem(STORAGE_KEY); if(!s) ret
         var totalAllTime=(ctx&&ctx.totalAllTime)||0;
         var firstIssueAwb=(ctx&&ctx.firstIssueAwb)||null;
         if(issueCount>0) return { key:"issues", label:"Review issues", detail:issueCount+" parcel"+(issueCount===1?"":"s")+" need"+(issueCount===1?"s":"")+" attention.", tab:"dashboard", awb:firstIssueAwb };
-        if(unprintedCount>0) return { key:"print", label:"Print Pending AWBs", detail:unprintedCount+" label"+(unprintedCount===1?"":"s")+" not printed yet.", tab:"awbLabel" };
+        if(unprintedCount>0) return { key:"print", label:"Print pending labels", detail:unprintedCount+" label"+(unprintedCount===1?"":"s")+" not printed yet.", tab:"awbLabel" };
         // NovaX fix: only the real wallet balance can be withdrawn -- the
         // invoice-payable-pending amount is not yet in the wallet.
-        if(walletBalance>0) return { key:"wallet", label:"Withdraw Wallet", detail:"Rs "+fmt(walletBalance)+" ready to withdraw.", tab:"wallet" };
-        if(totalAllTime===0) return { key:"first_book", label:"Book First Parcel", detail:"Create your first booking to get started.", tab:"newBooking" };
+        if(walletBalance>0) return { key:"wallet", label:"Withdraw", detail:"Rs "+fmt(walletBalance)+" ready to withdraw.", tab:"wallet" };
+        if(totalAllTime===0) return { key:"first_book", label:"Book first parcel", detail:"Create your first booking to get started.", tab:"newBooking" };
         return { key:"book", label:"Book Today's Orders", detail:"Everything looks clear. Book today's orders when ready.", tab:"newBooking" };
       }catch(e){ return { key:"book", label:"Book Today's Orders", detail:"", tab:"newBooking" }; }
     }
@@ -3314,7 +3313,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       return `<select id="waKind_${awb}" class="wa-kind-select" onclick="event.stopPropagation()" style="padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:inherit">${WA_MESSAGE_KINDS.map(k=>`<option value="${k}" ${k===selectedKind?"selected":""}>${k}</option>`).join("")}</select>`;
     }
     function waActionsHtml(awb, selectedKind){
-      return `<div class="wa-actions" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center" onclick="event.stopPropagation()">${waSelectHtml(awb,selectedKind)}<button class="ghost-btn" onclick="event.stopPropagation();copyWhatsappMessage('${awb}', document.getElementById('waKind_${awb}').value)">Copy WhatsApp Message</button><button class="ghost-btn" onclick="event.stopPropagation();messageCustomer('${awb}', document.getElementById('waKind_${awb}').value)">Message Customer</button><button class="ghost-btn" onclick="event.stopPropagation();shareTrackingLink('${awb}')">Copy tracking link</button></div>`;
+      return `<div class="wa-actions" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center" onclick="event.stopPropagation()">${waSelectHtml(awb,selectedKind)}<button class="ghost-btn" onclick="event.stopPropagation();copyWhatsappMessage('${awb}', document.getElementById('waKind_${awb}').value)">Copy WhatsApp message</button><button class="ghost-btn" onclick="event.stopPropagation();messageCustomer('${awb}', document.getElementById('waKind_${awb}').value)">Message customer</button><button class="ghost-btn" onclick="event.stopPropagation();shareTrackingLink('${awb}')">Copy tracking link</button></div>`;
     }
     function copyWhatsappMessage(awb, kind){
       const p=state.parcels.find(x=>x.awb===awb);
@@ -3329,7 +3328,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       if(!p){ toast("Parcel not found.","error"); return false; }
       if(!p.phone){ toast("No consignee phone saved for this parcel. Add a phone number before messaging.","error"); return false; }
       const digits=waPhoneDigits(p.phone);
-      if(!digits){ toast(`Consignee phone "${p.phone}" doesn't look like a valid Pakistani number.`,"error"); return false; }
+      if(!digits){ toast(`Customer phone "${p.phone}" doesn't look like a valid Pakistani number.`,"error"); return false; }
       const text=whatsappMessageText(p, kind||waKindForStatus(p.status));
       const opened=window.open("https://wa.me/"+digits+"?text="+encodeURIComponent(text), "_blank");
       if(opened) try{ opened.opener=null; }catch(e){}
@@ -3895,7 +3894,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         ((typeof nvOpsChecking==="function" && nvOpsChecking(p))?'<div class="nvdr-why is-calm"><span>NovaX is checking</span>No movement for over two days, so NovaX Ops is following this parcel up with the rider. You do not need to do anything.</div>':'')+
       '</div>'+
       '<div class="nvdr-sec"><h4>Shipment</h4><dl class="nvdr-kv">'+
-        '<dt>Consignee</dt><dd>'+nvContactCell(p,"consignee","—")+'</dd>'+
+        '<dt>Customer</dt><dd>'+nvContactCell(p,"consignee","—")+'</dd>'+
         '<dt>City</dt><dd>'+escLabelText(p.city||"—")+'</dd>'+
         '<dt>Address</dt><dd>'+nvContactCell(p,"address","Not provided")+'</dd>'+
         '<dt>Phone</dt><dd>'+nvContactCell(p,"phone","Not provided")+'</dd>'+
@@ -3924,7 +3923,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         (function(){
           var st=String(p.status||"");
           var awb=escLabelText(p.awb);
-          var print='<button type="button" class="'+(st==="New booked"?"nvdr-primary":"")+'" data-nv-drawer-act="print" data-awb="'+awb+'">Print AWB</button>';
+          var print='<button type="button" class="'+(st==="New booked"?"nvdr-primary":"")+'" data-nv-drawer-act="print" data-awb="'+awb+'">Print label</button>';
           var track='<button type="button" class="'+(st!=="New booked"&&st!=="Delivered"?"nvdr-primary":"")+'" data-nv-drawer-act="track" data-awb="'+awb+'">Open tracking</button>';
           var share='<button type="button" class="'+(st==="Delivered"?"nvdr-primary":"")+'" data-nv-drawer-act="sharetrack" data-awb="'+awb+'">Share proof</button>';
           /* Delivered: the useful act is sending the customer proof. In flight:
@@ -4651,7 +4650,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       // announcing success before the RPC resolves.
       try{
         var p=state.parcels.find(function(x){ return x.awb===awb; }); if(!p) return Promise.reject(new Error("Parcel not found."));
-        if(!window.__nvSb){ toast("Cloud connection not ready yet, please try again in a moment."); return Promise.reject(new Error("Cloud connection not ready.")); }
+        if(!window.__nvSb){ toast("Still connecting to NovaX. Try again in a few seconds."); return Promise.reject(new Error("Still connecting to NovaX. Try again in a few seconds.")); }
         var __done = nvBusy("Sending\u2026");
         toast(`Sending return request for ${awb}...`);
         /* A return is a REQUEST, not something a merchant performs. The old
@@ -4838,7 +4837,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         }
         /* #41 again: with 201 parcels no shortlist can hold them all, so there
            is also a way to name one directly instead of hoping it made the cut. */
-        var findBox='<div class="footer-note" style="margin:12px 0 6px">Or open any AWB:</div>'
+        var findBox='<div class="footer-note" style="margin:12px 0 6px">Or open any tracking number:</div>'
           +'<div class="inline-actions" style="justify-content:center">'
           +'<input id="awbFindInput" aria-label="Air waybill number" placeholder="e.g. '+escLabelText((__all[0]&&__all[0].awb)||"N8530168")+'" style="flex:1;max-width:220px"'
           +' onkeydown="if(event.key===\'Enter\'){event.preventDefault();nvAwbFindOpen();}">'
@@ -4880,7 +4879,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       var el=document.getElementById("awbFindInput");
       var msg=document.getElementById("awbFindMsg");
       var want=String((el&&el.value)||"").trim().toUpperCase();
-      if(!want){ if(msg) msg.textContent="Type an AWB number first."; if(el) el.focus(); return; }
+      if(!want){ if(msg) msg.textContent="Type a tracking number first."; if(el) el.focus(); return; }
       var mine=(typeof nvMyParcels==="function"?nvMyParcels():(state.parcels||[]));
       var hit=mine.find(function(x){ return x && String(x.awb||"").toUpperCase()===want; });
       if(!hit){
@@ -4921,8 +4920,8 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     // account...", and the terminal error states (not linked / record
     // missing) always win over whatever text happens to be in state.client.
     function clientDisplayState(){
-      if(state.accountNotLinked) return { label:"We're preparing your workspace. Refresh or sign in again.", showWorkspaceSuffix:false };
-      if(state.clientRecordMissing) return { label:"We're preparing your workspace. Refresh or sign in again.", showWorkspaceSuffix:false };
+      if(state.accountNotLinked) return { label:"We're still setting up your portal. Refresh or sign in again.", showWorkspaceSuffix:false };
+      if(state.clientRecordMissing) return { label:"We're still setting up your portal. Refresh or sign in again.", showWorkspaceSuffix:false };
       if(!state.identityVerified) return { label:"Verifying account...", showWorkspaceSuffix:false };
       return { label:(state.client&&state.client.name)||"Client", showWorkspaceSuffix:true };
     }
@@ -5180,7 +5179,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
        console (#nvAiShell) plus the Autopilot panel. */
 
     /* ===== Added: AWB label, print, modals, bulk preview, report, invoice download, wallet ===== */
-    function awbCompleteBadge(p){ return p.awbPrinted ? `<div class="chip good" style="display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;font-weight:700;white-space:normal;max-width:100%;border-radius:12px;line-height:1.3">✅ ${p.status&&p.status!=="New booked"?"AWB printed · now "+escLabelText(p.status):"AWB printed — ready for pickup"}${p.awbPrintedAt?" · printed "+escLabelText(nvNiceDate(p.awbPrintedAt)):""}</div>` : `<div class="chip warn" style="display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;font-weight:700">⏳ AWB not printed yet</div>`; }
+    function awbCompleteBadge(p){ return p.awbPrinted ? `<div class="chip good" style="display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;font-weight:700;white-space:normal;max-width:100%;border-radius:12px;line-height:1.3">✅ ${p.status&&p.status!=="New booked"?"Label printed · now "+escLabelText(p.status):"Label printed — ready for pickup"}${p.awbPrintedAt?" · printed "+escLabelText(nvNiceDate(p.awbPrintedAt)):""}</div>` : `<div class="chip warn" style="display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;font-weight:700">Label not printed yet</div>`; }
     // NovaX fix (CSV injection + quote breaking): every exported CSV cell goes
     // through this helper. Embedded quotes are doubled, the value is always
     // wrapped in quotes so commas/newlines cannot break the column layout, and
@@ -6327,7 +6326,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     }
     function nvDownloadLabelsPdf(awbs, btn){
       var parcels=(awbs||[]).map(function(a){ return state.parcels.find(function(p){ return p.awb===a; }); }).filter(Boolean);
-      if(!parcels.length){ toast("No AWB available to download."); return Promise.resolve(false); }
+      if(!parcels.length){ toast("No label to download yet."); return Promise.resolve(false); }
       if(nvDownloadLabelsPdf._busy) return Promise.resolve(false);
       nvDownloadLabelsPdf._busy=true;
       var label=btn?btn.textContent:"";
@@ -6440,7 +6439,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       // exactly as before -- they just ignore the return value.
       if(!stage) return { ok:false, count:0, awbs:[], error:"Print area not available." };
       const valid=(awbs||[]).map(a=>state.parcels.find(p=>p.awb===a)).filter(Boolean);
-      if(!valid.length){ toast("No AWB available to print."); return { ok:false, count:0, awbs:[], error:"No AWB available to print." }; }
+      if(!valid.length){ toast("No label to print yet."); return { ok:false, count:0, awbs:[], error:"No label to print yet." }; }
       nvApplyPrintMode();
       const mode=nvPrintMode();
       // NovaX fix (real AWB print sizing v2): thermal mode prints one real
@@ -6845,12 +6844,20 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       } else {
         h+='<div class="panel nv-sw-new"><div class="section-head"><div><h3>New Nova Swap</h3><p>We deliver the new item and bring the old one back in the same visit. Your customer needs no printer and pays nothing.</p></div></div>';
         if(nvSwDemo()) h+='<p class="nv-sw-note">Nova Swap works on a real account. This is the demo.</p>';
+        /* #93 (1 Dec 2026): "No delivered orders yet" sat above a whole form
+           that could not be used. With nothing delivered, say when it opens. */
+        var nvSwAny=true; try{ nvSwAny=nvSwDemo() || (getCurrentClientParcels()||[]).some(function(p){ return p && p.status==="Delivered"; }); }catch(e){}
+        if(!nvSwAny && !NV_SW.sel){
+          h+='<p class="nv-sw-sub">A swap starts from a delivered order. Once your first parcel is delivered, pick it here to send a replacement and collect the old item in one visit.</p>'+
+             '<div class="nv-sw-acts"><button type="button" class="action-btn" onclick="showClientTab(\'newBooking\')">Book a parcel</button></div></div>';
+          root.innerHTML=h; return;
+        }
         h+='<div class="nv-sw-step"><span class="nv-sw-n">1</span><div class="nv-sw-body"><label for="nvSwFind">Which delivered order?</label>';
         if(NV_SW.sel){
           var sp=NV_SW.sel;
           h+='<div class="nv-sw-pick"><div><b>'+escLabelText(sp.consignee||"")+'</b><span>'+escLabelText([sp.awb, sp.city, sp.phone].filter(Boolean).join(" · "))+'</span><span>'+escLabelText(sp.address||"")+'</span></div><button type="button" class="action-btn ghost" data-sw-act="change">Change</button></div>';
         } else {
-          h+='<input id="nvSwFind" type="search" autocomplete="off" placeholder="AWB, customer name or phone" value="'+escLabelText(NV_SW.q)+'"><div id="nvSwResults" class="nv-sw-results"></div>';
+          h+='<input id="nvSwFind" type="search" autocomplete="off" placeholder="Tracking number, customer name or phone" value="'+escLabelText(NV_SW.q)+'"><div id="nvSwResults" class="nv-sw-results"></div>';
         }
         h+='</div></div>';
         var dis=NV_SW.sel?'':' disabled';
@@ -7062,7 +7069,8 @@ Track your parcel: ${trackingUrl(p.awb)}`;
               '<div class="nv-fly-ill">'+nvFlyBag(s.code)+'</div>'+
               '<div class="nv-fly-info"><div class="nv-fly-size">'+escLabelText(s.label)+'</div>'+
               '<div class="nv-fly-fit">'+escLabelText(NV_FLY_FIT[s.code]||"")+'</div>'+
-              '<div class="nv-fly-price"><b>'+escLabelText(nvFlyRs2(s.price))+'</b> each<span>'+escLabelText(nvFlyRs(Math.round(Number(s.price)*100)))+' per 100</span></div></div>'+
+              /* #94: sold in packs of 100, so the pack price leads; the paisa figure is secondary. */
+              '<div class="nv-fly-price"><b>'+escLabelText(nvFlyRs(Math.round(Number(s.price)*100)))+'</b> per 100<span>'+escLabelText(nvFlyRs2(s.price))+' each</span></div></div>'+
               '<div class="nv-fly-ctl">'+(q?
                 '<div class="nv-fly-step" role="group" aria-label="'+escLabelText(s.label)+' quantity">'+
                 '<button type="button" data-fly-dec="'+code+'" aria-label="100 fewer"'+(off?' disabled':'')+'>−</button>'+
@@ -7084,7 +7092,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
              '<div class="nv-fly-total"><span>'+escLabelText(t.flyers.toLocaleString("en-PK"))+' flyers</span><b>'+escLabelText(nvFlyRs(t.total))+'</b></div>'+
              nvFlyPayLine(t)+
              (dt.address?'<div class="nv-fly-to"><span>Brought to</span><b>'+escLabelText(dt.address+(dt.city&&dt.address.toLowerCase().indexOf(String(dt.city).toLowerCase())<0?", "+dt.city:""))+'</b></div>'
-               :'<div class="nv-fly-pay is-cash"><b>No pickup address yet</b><span>Add your pickup address in Profile so the rider knows where to bring the flyers.</span><button type="button" class="nv-fly-link" data-fly-act="profile">Open Profile</button></div>')+
+               :'<div class="nv-fly-pay is-cash"><b>No pickup address yet</b><span>Add your pickup address in Profile so the rider knows where to bring the flyers.</span><button type="button" class="nv-fly-link" data-fly-act="profile">Open profile</button></div>')+
              '<details class="nv-fly-notebox"'+(NV_FLY.note?' open':'')+'><summary>Add a note for NovaX</summary><input id="nvFlyNote" class="nv-fly-note" maxlength="300" placeholder="e.g. Send with Tuesday pickup" value="'+escLabelText(NV_FLY.note||"")+'"></details>';
         }
         var can=t.flyers&&!off&&!noAddr&&!NV_FLY.busy&&!window.__NOVAX_DEMO;
@@ -7513,7 +7521,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
           '<div><span>COD to collect</span><strong>'+escLabelText(money(codTotal))+'</strong></div>'+
         '</div>'+
         '<table><thead><tr>'+
-          '<th class="idx">#</th><th>AWB</th><th>Consignee</th><th>City</th><th class="num">COD</th>'+
+          '<th class="idx">#</th><th>Tracking no.</th><th>Customer</th><th>City</th><th class="num">COD</th>'+
         '</tr></thead><tbody>'+rows+'</tbody>'+
         /* The totals row is the anti-truncation check: if a sheet goes missing
            in the printer the count on the last page will not match the parcels
@@ -7552,7 +7560,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       var list=nvLoadSheetRows(picked);
       if(!list.length){
         toast(picked.length
-          ? "Those parcels are no longer in your workspace. Refresh and try again."
+          ? "Those parcels are no longer in your account. Refresh and try again."
           : "Tick the parcels you are handing over, then print the load sheet.","error");
         return;
       }
@@ -7630,7 +7638,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
           'Print their labels first, then hand them over with a load sheet.</p>'+
           '<div class="inline-actions" style="margin-top:8px;flex-wrap:wrap;gap:6px">'+
           '<button class="action-btn" data-client-tab="newBooking">Book a parcel</button>'+
-          '<button class="ghost-btn" data-client-tab="awbLabel">Print AWB labels</button></div></div>';
+          '<button class="ghost-btn" data-client-tab="awbLabel">Print labels</button></div></div>';
         nvSyncLoadSheetBar();
         return;
       }
@@ -7661,7 +7669,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       var w=(state.walletWithdrawals||[]).find(function(x){ return String(x.id)===String(wdId) || String(x._uuid)===String(wdId); });
       if(!w){ toast("Withdrawal not found. Refresh and try again.","error"); return; }
       var paid=w.status==="Paid";
-      var meta=["Receipt no: "+(w.id||""),"Issued: "+new Date().toLocaleDateString(),"Status: "+(paid?"Paid":"Being verified by finance")];
+      var meta=["Receipt no: "+(w.id||""),"Issued: "+nvFmtWhen(new Date()),"Status: "+(paid?"Paid":"Being verified by finance")];
       var html=nvDocHead("Payout Receipt","Wallet withdrawal",meta)+
         '<div class="nv-doc-grid">'+
           '<div class="nv-doc-box big"><span>Amount received</span><strong>'+escLabelText(money(w.net))+'</strong></div>'+
@@ -8019,6 +8027,18 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         else btn.textContent = live ? "Withdraw" : "Nothing to withdraw yet";
         btn.title = live ? "Withdraw" : "Nothing to withdraw yet";
       }
+      /* #71-73 (1 Dec 2026): a wallet that has never moved showed five Rs 0
+         stages, four filter chips and an empty invoice list. Until the first
+         rupee moves it shows the card and one line; everything returns with
+         the first entry. */
+      try{
+        var cidW=(state.client&&state.client.id)||"";
+        var anyLedger=(state.walletLedger||[]).some(function(l){ return l && l.clientId===cidW; });
+        var anyInv=(state.invoices||[]).some(function(iv){ return iv && iv.clientId===cidW; });
+        var bal=Number((state.client&&state.client.walletBalance)||0);
+        var moneyEl=document.getElementById("client-money");
+        if(moneyEl) moneyEl.classList.toggle("nvw-new", !anyLedger && !anyInv && bal===0 && !(f.ready>0) && !(f.counting>0) && !(f.paid>0) && !(f.shortfall>0));
+      }catch(e){}
       var note = document.getElementById("nvMhNote");
       if(note){
         note.textContent = live
@@ -8032,7 +8052,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
               ? "Your wallet is " + moneyExact(f.shortfall) + " short. New COD clears that first, then the rest is yours to withdraw."
               : (f.counting > 0
                   ? money(f.counting) + " is still being counted — it moves here once released."
-                  : "Delivered parcels turn into invoices, then into withdrawable balance."));
+                  : "Nothing to withdraw yet. COD from your delivered parcels lands here."));
       }
 
       // Money owed to NovaX: separate block, never mixed with money owed to them.
@@ -8392,7 +8412,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
        the portal through this bridge, so "delivered", "settled" and "rated"
        mean exactly what they mean on every other screen. Read-only. If the
        file cannot load, the classic report underneath is shown instead. */
-    var NV_REPORTS_SRC="client-reports.js?v=0df5d956";
+    var NV_REPORTS_SRC="client-reports.js?v=5b8164ab";
     window.__nvRepBridge={
       clientId:function(){ return state.client&&state.client.id; },
       clientName:function(){ return (state.client&&state.client.name)||""; },
@@ -8456,7 +8476,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
        visible the menu entry stays hidden (body.nv-rc-on in client.html).
        A missing function, a failed call or a closed switch all mean hidden,
        silently: this must never get in a merchant's way. */
-    var NV_RECOVER_SRC="client-recover.js?v=d625b78b";
+    var NV_RECOVER_SRC="client-recover.js?v=bda64a5c";
     var NV_RC={ state:null, asked:"", p:null };
     function nvRcVisible(){ return !!(NV_RC.state && NV_RC.state.visible); }
     /* An order NovaX recovered carries meta.recover: the same parcel sent out
@@ -8816,7 +8836,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       const el=document.getElementById("bankDetailsSection"); if(!el) return;
       const bd=state.clientBankDetails;
       if(bd && !state.bankDetailsEditing){
-        el.innerHTML=`<div class="ops-card bank-saved-pulse"><div class="ops-card-head"><strong>${escLabelText(bd.holderName||"Saved bank account")}</strong><span class="chip good">&#10003; Bank details saved</span></div><p>${escLabelText(maskIban(bd.iban))}${bd.bankName?(" &middot; "+escLabelText(bd.bankName)):""}</p><button class="action-btn" style="margin-top:10px" onclick="editBankDetails()">Edit Bank Details</button></div>`;
+        el.innerHTML=`<div class="ops-card bank-saved-pulse"><div class="ops-card-head"><strong>${escLabelText(bd.holderName||"Saved bank account")}</strong><span class="chip good">&#10003; Bank details saved</span></div><p>${escLabelText(maskIban(bd.iban))}${bd.bankName?(" &middot; "+escLabelText(bd.bankName)):""}</p><button class="action-btn" style="margin-top:10px" onclick="editBankDetails()">Edit bank details</button></div>`;
         return;
       }
       el.innerHTML=`<div class="field" style="max-width:380px"><label>Account holder name</label><input id="bankHolderName" value="${bd?escLabelText(bd.holderName||""):""}"></div>
@@ -8869,7 +8889,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       // save_client_bank_details RPC and only shows "saved" once Supabase
       // actually confirms it -- never a silent local-only save again.
       const sbClient=window.__nvSb;
-      if(!sbClient){ err.style.display="block"; err.textContent="Cloud connection not ready yet, please try again in a moment."; toast("Bank details not saved: cloud connection not ready yet.","error"); return; }
+      if(!sbClient){ err.style.display="block"; err.textContent="Still connecting to NovaX. Try again in a few seconds."; toast("Bank details not saved: still connecting to NovaX. Try again in a few seconds.","error"); return; }
       if(btn){ btn.disabled=true; btn.textContent="Saving..."; }
       sbClient.rpc("save_client_bank_details",{ p_holder_name:holderName, p_iban:iban, p_bank_name:bankName }).then(function(r){
         if(btn){ btn.disabled=false; btn.textContent="Save bank details"; }
@@ -9151,7 +9171,8 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         return;
       }
       var p=nvwParts(v);
-      el.innerHTML='<span class="nvw-cur">Rs</span><span class="nvw-int">'+escLabelText(p.int)+'</span><span class="nvw-dec">'+escLabelText(p.dec)+'</span>';
+      /* #69: paisa only when there are paisa. */
+      el.innerHTML='<span class="nvw-cur">Rs</span><span class="nvw-int">'+escLabelText(p.int)+'</span>'+(p.dec===".00"?'':'<span class="nvw-dec">'+escLabelText(p.dec)+'</span>');
       el.setAttribute("aria-label",(Number(v)<0?"You owe NovaX ":"")+moneyExact(Math.abs(Number(v)||0)));
     }
     function nvwRenderCard(balance){
@@ -10420,7 +10441,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         if(__withdrawInFlight||state.__withdrawInFlight){ resolve({ ok:false, busy:true, message:"A withdrawal is already being submitted." }); return; }
         const c=clientById(state.client.id);
         const sbClient=window.__nvSb;
-        if(!sbClient){ resolve({ ok:false, message:"Cloud connection not ready yet, please try again in a moment." }); return; }
+        if(!sbClient){ resolve({ ok:false, message:"Still connecting to NovaX. Try again in a few seconds." }); return; }
         __withdrawInFlight=true; state.__withdrawInFlight=true;
         let payoutPendingKey=null;
         const payoutFingerprint=JSON.stringify([amt,iban,speed]);
@@ -10496,7 +10517,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       if(!speed){ toast("Select a payout speed.","error"); return; }
       const ibanErr=validateIbanValue(iban);
       if(ibanErr){ toast(ibanErr,"error"); return; }
-      if(!window.__nvSb){ toast("Cloud connection not ready yet, please try again in a moment.","error"); return; }
+      if(!window.__nvSb){ toast("Still connecting to NovaX. Try again in a few seconds.","error"); return; }
       const btn=document.getElementById("confirmWithdrawBtn");
       if(btn){ btn.disabled=true; btn.textContent="Submitting..."; }
       nvWithdrawCore(amt, iban, speed).then(function(res){
@@ -10604,11 +10625,11 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     }
     /* 22 Oct 2026: the same tiles for the edit-booking popup. Built from one
        list so the two pickers can never disagree. */
-    var NV_TILE_MAIN=[["Lahore","2\u20133 days"],["Karachi","Same day"],["Islamabad","2\u20133 days"],["Rawalpindi","2\u20133 days"]];
+    var NV_TILE_MAIN=[["Lahore","2\u20133 working days"],["Karachi","Same day"],["Islamabad","2\u20133 working days"],["Rawalpindi","2\u20133 working days"]];
     function nvCityTilesHtml(){
       var news=(window.NV_STATIONS_NEW||["Faisalabad","Multan","Sahiwal","Okara","Chichawatni","Harappa","Yousuf Wala","Adda Gamber"]);
       return '<div class="nv-cityp-main">'+NV_TILE_MAIN.map(function(m){ return '<button type="button" data-nv-newst="'+m[0]+'"><b>'+m[0]+'</b><small>'+m[1]+'</small></button>'; }).join("")+'</div>'+
-        '<div class="nv-cityp-h"><b>More cities</b><span>Same rate as Lahore \u00b7 2\u20133 days</span></div>'+
+        '<div class="nv-cityp-h"><b>More cities</b><span>Same rate as Lahore \u00b7 2\u20133 working days</span></div>'+
         '<div class="nv-cityp-new">'+news.map(function(n){ return '<button type="button" data-nv-newst="'+n+'">'+n+'</button>'; }).join("")+'</div>';
     }
     function nvCityTilesBind(sel, host){
@@ -10663,6 +10684,17 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", wire); else wire();
     })();
 
+    /* #59 (1 Dec 2026): the merchant's own city first in the big tiles --
+       a Karachi shop books Karachi most. Order only; nothing is picked. */
+    function nvOwnCityFirst(){
+      var host=document.querySelector("#bookingNewStations .nv-cityp-main"); if(!host||host.__nvOwn) return;
+      var pcEl=document.getElementById("bookingPickupCity");
+      var c=String(pcEl&&pcEl.value||"").trim();
+      if(!c) return;   /* not loaded yet: try again on the next paint */
+      var b=c&&host.querySelector('[data-nv-newst="'+String(c).replace(/"/g,"")+'"]');
+      host.__nvOwn=true;
+      if(b && host.firstElementChild!==b) host.insertBefore(b, host.firstElementChild);
+    }
     /* Booking */
     function updateZoneRateHint(){
       try{ nvNewStationsSync(); }catch(e){}
@@ -10674,14 +10706,22 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       /* No placeholder used to exist here, so an untouched dropdown submitted
          "Lahore" and zoneForCity() happily priced it. With a real empty option
          the hint must say nothing rather than quietly quoting Zone B. */
-      if(!String(el.value||"").trim()){ hint.textContent="Pick the destination city to see the rate."; return; }
+      try{ nvOwnCityFirst(); }catch(e){}
+      /* #60 (1 Dec 2026): the city stays unpicked on purpose (an untouched
+         default once booked the wrong city), so the hint gives both prices
+         up front instead of "pick a city to see the rate". */
+      if(!String(el.value||"").trim()){
+        var nvA=bookingChargeBreakdown(rc, zoneForCity("Karachi"), "0.5 kg"), nvB=bookingChargeBreakdown(rc, zoneForCity("Lahore"), "0.5 kg");
+        hint.textContent="First kg: Rs "+fmt(nvA.total)+" to Karachi, Rs "+fmt(nvB.total)+" to every other city. Pick the city below.";
+        return;
+      }
       const zone=zoneForCity(el.value);
       const weightEl=document.getElementById("bookingWeight");
       const breakdown=bookingChargeBreakdown(rc, zone, weightEl?weightEl.value:"0.8 kg");
       /* 22 Oct 2026: said "Zone A (Karachi) · base Rs 225 + additional Rs 0
          (0 extra kg) = estimated total Rs 225". Now the money first, then the
          city and how long it takes; the extra-kg part only when there is one. */
-      var nvCityNm=nvStationName(el.value)||el.value, nvDays=String(el.value).toLowerCase()==="karachi"?"same day":"2\u20133 days";
+      var nvCityNm=nvStationName(el.value)||el.value, nvDays=String(el.value).toLowerCase()==="karachi"?"same day":"2\u20133 working days";
       hint.textContent="Rs "+fmt(breakdown.total)+" \u00b7 "+nvCityNm+", "+nvDays+(nvIsNewStation(el.value)?" \u00b7 new station":"")+
         (Number(breakdown.extraKg)>0?" (Rs "+fmt(breakdown.base)+" + Rs "+fmt(breakdown.additional)+" for "+breakdown.extraKg+" extra kg)":"");
       try{ nvRenderBookReview(); }catch(e){}
@@ -10877,12 +10917,16 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       if(!host || host.children.length) return;
       host.innerHTML=NV_WEIGHT_CHIPS.map(function(w){
         return '<button type="button" class="nv-wchip" data-w="'+w+'">'+w+'</button>';
-      }).join("");
+      }).join("")
+        /* #76 (1 Dec 2026): the chips stopped at 3 kg with no word on heavier
+           parcels. This one empties the field and asks for the weight. */
+        +'<button type="button" class="nv-wchip" data-more="1">Heavier? Type it</button>';
       host.addEventListener("click",function(ev){
         var b=ev.target.closest?ev.target.closest(".nv-wchip"):null;
         if(!b) return;
         var f=document.getElementById("bookingWeight");
         if(!f) return;
+        if(b.dataset.more){ f.value=""; f.placeholder="Type the weight, e.g. 4.5 kg"; try{ f.focus(); }catch(e){} nvSyncWeightChips(); try{ updateZoneRateHint(); }catch(e){} return; }
         f.value=b.dataset.w;
         nvSyncWeightChips();
         try{ updateZoneRateHint(); }catch(e){}
@@ -10971,7 +11015,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
           }
           if(addr) addr.focus();
           toast(box ? (awb + " selected \u2014 confirm your pickup address below.")
-                    : "Open Request Pickup under AWB Label to book a collection.");
+                    : "Open Request pickup under Labels and pickup to book a collection.");
         }, 420);
       }catch(e){ toast("Could not open the pickup form.", "error"); }
     }
@@ -11457,7 +11501,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
               (bar?'<img class="nvar-bar" alt="" src="'+bar+'">':'')+
               '<div class="nvar-stamp">BOOKED</div>'+
             '</div>'+
-            '<div class="nvar-cap">Printing your AWB…</div>'+
+            '<div class="nvar-cap">Printing your label…</div>'+
           '</div>';
         document.body.appendChild(ov);
         var lab=ov.querySelector(".nvar-label");
@@ -11554,7 +11598,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       // id. If the account isn't linked/verified yet, stop and surface an
       // error instead of silently booking against the demo client.
       const clientId=o.clientId||(state.client&&state.client.id);
-      if(!clientId||state.accountNotLinked||state.clientRecordMissing){ toast("We're preparing your workspace. Refresh or sign in again.","error"); return null; }
+      if(!clientId||state.accountNotLinked||state.clientRecordMissing){ toast("We're still setting up your portal. Refresh or sign in again.","error"); return null; }
       const cod=o.cod!==undefined?Number(o.cod):3500+Math.round(Math.random()*11000);
       const client=clientById(clientId);
       const awb=nextAwbForClient(clientId);
@@ -11584,7 +11628,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
          the COD amount now, so it can never be blank and can never disagree
          with it. */
       const required=["bookingName","bookingPhone","bookingPickupCity","bookingCity","bookingCod","bookingService","bookingCategory","bookingFragile","bookingWeight","bookingAddress"];
-      if(required.some(id=>!String(document.getElementById(id).value||"").trim())){ toast("All booking fields are mandatory before AWB creation.","error"); return; }
+      if(required.some(id=>!String(document.getElementById(id).value||"").trim())){ toast("Fill in the required fields to book.","error"); return; }
       /* Presence was the only check, so "0 kg" passed here and was billed as
          0.8 kg further down. Validate the number, not just that a field is
          filled in. */
@@ -11617,7 +11661,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       // id. If the account isn't linked/verified yet, stop and surface an
       // error instead of silently booking against the demo client.
       const clientId=state.client&&state.client.id;
-      if(!clientId||state.accountNotLinked||state.clientRecordMissing){ toast("We're preparing your workspace. Refresh or sign in again.","error"); return; }
+      if(!clientId||state.accountNotLinked||state.clientRecordMissing){ toast("We're still setting up your portal. Refresh or sign in again.","error"); return; }
       const preBookingCount=(state.parcels||[]).filter(p=>p.clientId===clientId).length;
       const dupeWindowMs=15000;
       const now=Date.now();
@@ -11696,8 +11740,8 @@ Track your parcel: ${trackingUrl(p.awb)}`;
            the form mid-batch -- data-client-tab is the existing delegated
            navigation used elsewhere on this page. */
         if(confirmLine){ confirmLine.innerHTML=mapped.packingNoteWarning
-          ? `AWB ${escLabelText(awb)} was created, but its packing note was not saved. Check the note with NovaX before dispatch. <button type="button" class="ghost-btn" data-client-tab="awbLabel" style="margin-left:8px">Open AWB label</button>`
-          : `AWB ${escLabelText(awb)} created and ready to print. <span style="font-weight:600;color:var(--nvu-ink-2)">${escLabelText(nvChargeLine)}.</span> <button type="button" class="ghost-btn" data-client-tab="awbLabel" style="margin-left:8px">Print label and request pickup</button>`;
+          ? `AWB ${escLabelText(awb)} was created, but its packing note was not saved. Check the note with NovaX before dispatch. <button type="button" class="ghost-btn" data-client-tab="awbLabel" style="margin-left:8px">Open label</button>`
+          : `${escLabelText(awb)} is booked and the label is ready to print. <span style="font-weight:600;color:var(--nvu-ink-2)">${escLabelText(nvChargeLine)}.</span> <button type="button" class="ghost-btn" data-client-tab="awbLabel" style="margin-left:8px">Print label and request pickup</button>`;
           confirmLine.style.color=mapped.packingNoteWarning?"#a15c00":""; confirmLine.style.display="block"; }
         // NovaX fix (confidence messaging): explicit "synced" + "ready to
         // print" pairing matches the two things the client actually needs to
@@ -11714,8 +11758,8 @@ Track your parcel: ${trackingUrl(p.awb)}`;
             try{ localStorage.setItem("novaxFirstBookingCompleted","1"); }catch(e){}
             if(window.novaxShowFirstBookingSuccess) window.novaxShowFirstBookingSuccess(awb, Object.assign({ first:true }, nvSuccessInfo));
             if(window.novaxAutopilotSay) window.novaxAutopilotSay("Great. Your first parcel is booked. I\u2019ll watch it from pickup to delivery and tell you if anything needs attention.",[
-              { label:"Track Journey", kind:"local", type:"show_journey_awb", awb:awb },
-              { label:"Print AWB", kind:"local", type:"go_awb_label" }
+              { label:"Track journey", kind:"local", type:"show_journey_awb", awb:awb },
+              { label:"Print label", kind:"local", type:"go_awb_label" }
             ]);
           } else if(window.innerWidth<=760 && window.novaxShowFirstBookingSuccess){
             window.novaxShowFirstBookingSuccess(awb, Object.assign({ first:false }, nvSuccessInfo));
@@ -11754,17 +11798,17 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       }
       if(p._uuid){
         if(confirmLine){ confirmLine.textContent="Synced to NovaX."; confirmLine.style.color=""; confirmLine.style.display="block"; }
-        setTimeout(()=>{ if(confirmLine) confirmLine.textContent=`Synced to NovaX. AWB ${awb} is ready to print.`; },500);
+        setTimeout(()=>{ if(confirmLine) confirmLine.textContent=`Synced to NovaX. ${awb} is ready to print.`; },500);
         // NovaX fix (confidence messaging): explicit "synced" + "ready to
         // print" pairing matches the two things the client actually needs to
         // know once the server has confirmed the booking.
-        nvClearBookingDraft(); toast(`${awb} synced to NovaX. AWB ready to print.`,"success");
+        nvClearBookingDraft(); toast(`${awb} synced to NovaX. Label ready to print.`,"success");
         if(isFirstParcel && localStorage.getItem("novaxFirstBookingCompleted")!=="1"){
           try{ localStorage.setItem("novaxFirstBookingCompleted","1"); }catch(e){}
           if(window.novaxShowFirstBookingSuccess) window.novaxShowFirstBookingSuccess(awb);
           if(window.novaxAutopilotSay) window.novaxAutopilotSay("Great. Your first parcel is booked. I\u2019ll watch it from pickup to delivery and tell you if anything needs attention.",[
-            { label:"Track Journey", kind:"local", type:"show_journey_awb", awb:awb },
-            { label:"Print AWB", kind:"local", type:"go_awb_label" }
+            { label:"Track journey", kind:"local", type:"show_journey_awb", awb:awb },
+            { label:"Print label", kind:"local", type:"go_awb_label" }
           ]);
         } else if(window.innerWidth<=760 && window.novaxShowFirstBookingSuccess){
           window.novaxShowFirstBookingSuccess(awb);
@@ -12278,8 +12322,8 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         const paymentModeRaw=get(row,"payment_mode");
         const referenceNo=get(row,"reference")||get(row,"reference_no")||get(row,"customer_ref");
         const fragileRaw=get(row,"fragile");
-        if(!consignee) addProblem("consignee","Consignee name is missing.","Add the receiver's full name.");
-        if(consignee.length>120) addProblem("consignee","Consignee name is too long.","Keep the name within 120 characters.");
+        if(!consignee) addProblem("consignee","Customer name is missing.","Add the receiver's full name.");
+        if(consignee.length>120) addProblem("consignee","Customer name is too long.","Keep the name within 120 characters.");
         // Normalize phone to 03xxxxxxxxx.
         let phone=phoneRaw.replace(/\D/g,"");
         if(phone.length===10&&phone.startsWith("3")) phone="0"+phone;
@@ -12462,7 +12506,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
             <div class="ops-card-head"><strong>Row ${r.line}</strong><span class="chip bad">${nvCount(r.problems.length,"issue")}</span></div>
             ${r.problems.map(p=>`<p class="footer-note" style="color:#a1230e">${escLabelText(p.message)} <em>Fix: ${escLabelText(p.fix)}</em></p>`).join("")}
             <div class="form-grid" style="margin-top:10px;gap:8px">
-              ${f("consignee","Consignee",rec.consignee,"Full name")}
+              ${f("consignee","Customer",rec.consignee,"Full name")}
               ${f("phone","Phone",rec.phone,"03001234567")}
               ${f("city","City",rec.city,"Karachi / Lahore / Multan / any station")}
               ${f("cod","COD",rec.cod,"0 for prepaid")}
@@ -12573,7 +12617,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       const validRecords=parsed.results.filter(r=>r.ok).map(r=>r.record);
       const rejected=parsed.results.length-validRecords.length;
       if(!validRecords.length){ toast("No valid rows to import.","error"); return; }
-      if(!(await window.nvAsk({ title:"Import "+validRecords.length+" row"+(validRecords.length===1?"":"s")+"?", body:rejected+" rejected row"+(rejected===1?"":"s")+" will be skipped and will not get an AWB.", ok:"Import" }))) return;
+      if(!(await window.nvAsk({ title:"Import "+validRecords.length+" row"+(validRecords.length===1?"":"s")+"?", body:rejected+" rejected row"+(rejected===1?"":"s")+" will be skipped and will not be booked.", ok:"Import" }))) return;
       importBulkRows(validRecords, parsed.results.length);
     }
     /* One import at a time. Upload, "Import N rows" and "Import valid rows
@@ -12618,7 +12662,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       try{ var nvDone=document.getElementById("nvBulkConfirm"); if(nvDone) nvDone.remove(); }catch(e){}
       try{ var nvIn=document.getElementById("bulkCsvInput"); if(nvIn) nvIn.value=""; if(typeof window.nvBulkFileSync==="function") window.nvBulkFileSync(); }catch(e){}
       if(el) el.dataset.nvBulk="1";
-      if(el) el.insertAdjacentHTML("afterbegin", `<div class="ops-card" style="margin-bottom:10px"><strong>Import complete: ${nvCount(awbs.length,"parcel")} booked${skipped?`, ${nvCount(skipped,"row")} skipped`:""}</strong><p>Booked rows are saved on the server now. New AWBs appear in "New Booked AWBs" for printing.</p></div>`);
+      if(el) el.insertAdjacentHTML("afterbegin", `<div class="ops-card" style="margin-bottom:10px"><strong>Import complete: ${nvCount(awbs.length,"parcel")} booked${skipped?`, ${nvCount(skipped,"row")} skipped`:""}</strong><p>Booked rows are saved now. New labels appear in "New Booked AWBs" for printing.</p></div>`);
       if(failed.length){
         /* Bulk import is deliberately NOT transactional -- a rejected row must
            never undo parcels the server already accepted. But the merchant was
@@ -12694,7 +12738,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
        a dead end -- worst case a person reads it. */
     function nvOpsRequestTicket(awb, subject, body, priority){
       var sb = window.__nvSb;
-      if(!sb || !sb.rpc) return Promise.reject(new Error("Cloud connection not ready."));
+      if(!sb || !sb.rpc) return Promise.reject(new Error("Still connecting to NovaX. Try again in a few seconds."));
       var p = (state.parcels||[]).find(function(x){ return x && x.awb===awb; }) || {};
       /* Ops needs the parcel's state to act on this without going and looking
          it up, so it goes in the body rather than being left implied. */
@@ -12750,7 +12794,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       const nvUsed=nvReattemptUsed(p);
       if(nvUsed){ toast(nvReattemptDoneMsg(awb, nvUsed),"error"); return Promise.reject(new Error(nvReattemptDoneMsg(awb, nvUsed))); }
       const fb=document.getElementById("redeliveryFeedback")?.value.trim()||"Client requested redelivery.";
-      if(!window.__nvSb){ toast("Cloud connection not ready yet, please try again in a moment."); return Promise.reject(new Error("Cloud connection not ready.")); }
+      if(!window.__nvSb){ toast("Still connecting to NovaX. Try again in a few seconds."); return Promise.reject(new Error("Still connecting to NovaX. Try again in a few seconds.")); }
       var __done = nvBusy("Sending\u2026");
       toast(`Sending reattempt request for ${awb}...`);
       /* ai_action_request_reattempt is the same RPC the AI assistant uses for
@@ -12800,7 +12844,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     async function requestAddressFix(awb){
       const p=state.parcels.find(x=>x.awb===awb);
       if(!p){ toast("Parcel not found."); return Promise.reject(new Error("Parcel not found.")); }
-      if(!window.__nvSb){ toast("Cloud connection not ready yet, please try again in a moment."); return Promise.reject(new Error("Cloud connection not ready.")); }
+      if(!window.__nvSb){ toast("Still connecting to NovaX. Try again in a few seconds."); return Promise.reject(new Error("Still connecting to NovaX. Try again in a few seconds.")); }
 
       /* Pre-fill with what we can already see is wrong, so ops gets a
          specific, actionable note instead of "address is wrong". */
@@ -13155,8 +13199,8 @@ Track your parcel: ${trackingUrl(p.awb)}`;
 
       /* Checked here only so the merchant gets an answer without a round
          trip. The server re-checks every one of these. */
-      if(!name){ nvEditParcelError("Consignee name cannot be empty."); return; }
-      if(!phone){ nvEditParcelError("Consignee phone cannot be empty."); return; }
+      if(!name){ nvEditParcelError("Customer name cannot be empty."); return; }
+      if(!phone){ nvEditParcelError("Customer phone cannot be empty."); return; }
       if(!/^0[0-9]{10}$/.test(phone.replace(/[^0-9]/g,""))){
         nvEditParcelError("Phone must be 11 digits starting with 0, e.g. 03001234567."); return;
       }
@@ -13172,7 +13216,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       }
 
       var sb=window.__nvSb;
-      if(!sb || !sb.rpc){ nvEditParcelError("Cloud connection not ready yet, please try again in a moment."); return; }
+      if(!sb || !sb.rpc){ nvEditParcelError("Still connecting to NovaX. Try again in a few seconds."); return; }
 
       var btn=document.getElementById("nvEditParcelSave");
       if(btn){ btn.disabled=true; btn.textContent="Saving..."; }
@@ -13283,7 +13327,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       }
       var label=awb+(p.consignee?(" for "+p.consignee):"")+(Number(p.cod)?(" \u00b7 COD "+money(p.cod)):"");
       if(!(await window.nvAsk({ title:"Cancel booking "+awb+"?", body:label+"\n\nThe booking is removed completely. Only possible before a rider collects it. This cannot be undone.", ok:"Cancel booking", cancel:"Keep it", danger:true }))) return;
-      if(!window.__nvSb || !window.__nvSb.rpc){ toast("Cloud connection not ready yet, please try again in a moment.","error"); return Promise.resolve(); }
+      if(!window.__nvSb || !window.__nvSb.rpc){ toast("Still connecting to NovaX. Try again in a few seconds.","error"); return Promise.resolve(); }
 
       var __done = nvBusy("Cancelling\u2026");
       toast("Cancelling "+awb+"...");
@@ -13720,7 +13764,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
           nvTkSubmit.__confirmedDup = true;
         }
       }
-      if (!sb){ toast("Cloud connection not ready yet, please try again in a moment.", "error"); return; }
+      if (!sb){ toast("Still connecting to NovaX. Try again in a few seconds.", "error"); return; }
       var btn = document.getElementById("nvTkSubmit");
       if (btn){ btn.disabled = true; btn.textContent = "Opening..."; }
       Promise.resolve(
@@ -13759,7 +13803,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       var el = document.getElementById("nvTkReply-" + id);
       var body = el ? el.value : "";
       if (!body.trim()) return;
-      if (!sb){ toast("Cloud connection not ready yet.", "error"); return; }
+      if (!sb){ toast("Still connecting to NovaX. Try again in a few seconds.", "error"); return; }
       if (NV_TK_REPLYING[id]) return;
       NV_TK_REPLYING[id] = true;
       var btn = document.getElementById("nvTkReplyBtn-" + id);
@@ -13816,8 +13860,8 @@ Track your parcel: ${trackingUrl(p.awb)}`;
            is the record of it. The loading failure was separate and is fixed
            (it was reading the account before it existed), but the banner should
            never have implied the history goes away out of hours. */
-        bits.push("<strong>Support is closed</strong>");
-        bits.push("\u00b7 open " + escLabelText(when) + " \u2014 you can still raise a ticket and read your existing ones; we reply when we open");
+        bits.push("<strong>Support is offline now</strong>");
+        bits.push("Open " + escLabelText(when) + ". Raise a ticket any time and we reply when we are back.");
       }
       /* Only shown once enough tickets have actually been answered for the
          median to mean something -- the RPC returns null below 5. */
@@ -13830,7 +13874,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         var m = Number(d.median_minutes);
         var t = m < 60 ? ("about " + Math.max(1, Math.round(m)) + " min")
                        : ("about " + (Math.round(m / 6) / 10) + " hr");
-        bits.push('\u00b7 median first reply across NovaX <strong>' + escLabelText(t) + "</strong>");
+        bits.push((d.open_now ? '\u00b7 ' : '') + 'First replies across NovaX take <strong>' + escLabelText(t) + "</strong>");
       }
       host.className = "nv-tk-desk" + (d.open_now ? " is-open" : "");
       /* Dot + headline on one line, the details as ONE line under it. Joined
@@ -13988,6 +14032,9 @@ Track your parcel: ${trackingUrl(p.awb)}`;
          card at once. It waits for the tour (without spending a view) and is
          shown when the tour closes. */
       if(document.getElementById("nvObDeck")){ host.style.display = "none"; return; }
+      /* #57 (1 Dec 2026): and not straight after it either -- one new thing
+         at a time. A merchant who just saw the tour gets the notice next visit. */
+      if(NV_ONBOARD_SHOWN && !host.__nvNotice){ host.style.display = "none"; return; }
       var cur = host.__nvNotice || nvRateNoticePick();
       if(!cur){ host.style.display = "none"; return; }
       NV_RATE_NOTICE_ID = cur.id;
@@ -14053,9 +14100,22 @@ Track your parcel: ${trackingUrl(p.awb)}`;
 
     function nvTkReasonsRender(){
       var host = document.getElementById("nvTkReasons");
-      if (!host || host._nvBuilt) return;
-      host._nvBuilt = true;
-      host.innerHTML = NV_TK_REASONS.map(function(r){
+      if (!host) return;
+      /* #87 (1 Dec 2026): seven parcel problems on day one, before there is a
+         parcel. Only the reasons that can apply to this account are offered. */
+      var ps = []; try{ ps = getCurrentClientParcels() || []; }catch(e){}
+      var anyDelivered = ps.some(function(p){ return p && p.status === "Delivered"; });
+      var allow = function(k){
+        if (k === "other") return true;
+        if (!ps.length) return false;
+        if (k === "cod" || k === "damaged") return anyDelivered;
+        return true;
+      };
+      var sig = (ps.length ? 1 : 0) + "|" + (anyDelivered ? 1 : 0);
+      if (host._nvBuilt === sig) return;
+      var nvFirst = !host._nvBuilt;
+      host._nvBuilt = sig;
+      host.innerHTML = NV_TK_REASONS.filter(function(r){ return allow(r.key); }).map(function(r){
         return '<button type="button" data-nv-tkreason="' + r.key + '" aria-pressed="false">' +
                escLabelText(r.label) + "</button>";
       }).join("");
@@ -14065,7 +14125,8 @@ Track your parcel: ${trackingUrl(p.awb)}`;
          subject still said the first one -- two half-applied reasons at once,
          which is worse than either. Subject and priority now move together or
          not at all. */
-      host.addEventListener("click", function(ev){
+      host.hidden = !ps.length;
+      if (nvFirst) host.addEventListener("click", function(ev){
         var b = ev.target.closest("[data-nv-tkreason]");
         if (!b) return;
         var key = b.getAttribute("data-nv-tkreason");
@@ -14227,7 +14288,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     // order is verified against that secret before anything is imported --
     // the link is never marked "Connected"/"Live" just because it was generated.
     function shopifyGenerateLink(){
-      if(!window.__nvSb){ toast("Cloud connection not ready yet, please try again in a moment."); return; }
+      if(!window.__nvSb){ toast("Still connecting to NovaX. Try again in a few seconds."); return; }
       toast("Generating your Shopify link...");
       window.__nvSb.rpc("client_generate_shopify_link", { p_store_domain: null }).then(function(r){
         if(r && r.error){ toast("Failed to generate link: "+r.error.message); return; }
@@ -14253,7 +14314,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       var d=(document.getElementById("shopifyDomainInput")||{}).value||"";
       d=String(d).trim();
       if(!d){ toast("Enter your Shopify store domain first."); return; }
-      if(!window.__nvSb){ toast("Cloud connection not ready yet."); return; }
+      if(!window.__nvSb){ toast("Still connecting to NovaX. Try again in a few seconds."); return; }
       window.__nvSb.rpc("client_set_shopify_domain",{ p_domain:d }).then(function(r){
         if(r&&r.error){
           /* client_shopify_bulk_state already detects a missing RPC and
@@ -14280,7 +14341,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       var t=(document.getElementById("shopifyAdminTokenInput")||{}).value||"";
       t=String(t).trim();
       if(!t){ toast("Paste your Shopify Admin API access token first."); return; }
-      if(!window.__nvSb){ toast("Cloud connection not ready yet."); return; }
+      if(!window.__nvSb){ toast("Still connecting to NovaX. Try again in a few seconds."); return; }
       window.__nvSb.rpc("client_set_shopify_admin_token",{ p_token:t }).then(function(r){
         if(r&&r.error){ toast("Could not save token: "+r.error.message); return; }
         var el=document.getElementById("shopifyAdminTokenInput"); if(el) el.value="";
@@ -14362,7 +14423,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
           var bits=[];
           if(d.bulk_total_imported) bits.push("<b>"+escLabelText(String(d.bulk_total_imported))+"</b> "+(Number(d.bulk_total_imported)===1?"order":"orders")+" imported in total");
           if(d.bulk_last_run_at){
-            var when=""; try{ when=new Date(d.bulk_last_run_at).toLocaleString(); }catch(e){}
+            var when=""; try{ when=nvFmtWhen(d.bulk_last_run_at,true); }catch(e){}
             bits.push("last run "+escLabelText(when)+" &middot; "+escLabelText(String(d.bulk_last_count||0))+" new, "+escLabelText(String(d.bulk_last_skipped||0))+" already there");
           }
           if(d.bulk_last_error) bits.push('<span style="color:#b45309">'+escLabelText(d.bulk_last_error)+"</span>");
@@ -14373,10 +14434,10 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     function shopifyBulkImport(){
       var btn=document.getElementById("shopifyBulkBtn");
       var out=document.getElementById("shopifyBulkStatus");
-      if(!window.__nvSb){ toast("Cloud connection not ready yet."); return; }
+      if(!window.__nvSb){ toast("Still connecting to NovaX. Try again in a few seconds."); return; }
       var CFGX=window.NOVAX_CONFIG||{};
       var base=String(CFGX.SB_URL||"").replace(/\/$/,"");
-      if(!base){ toast("Cloud connection not configured."); return; }
+      if(!base){ toast("Still connecting to NovaX. Try again in a few seconds."); return; }
       var old=btn?btn.textContent:"";
       if(btn){ btn.disabled=true; btn.textContent="Importing…"; }
       if(out) out.textContent="Contacting Shopify…";
@@ -14422,7 +14483,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     function shopifySaveSecret(){
       const secret=(document.getElementById("shopifySecretInput")?.value||"").trim();
       if(!secret){ toast("Paste the Shopify signing secret first."); return; }
-      if(!window.__nvSb){ toast("Cloud connection not ready yet, please try again in a moment."); return; }
+      if(!window.__nvSb){ toast("Still connecting to NovaX. Try again in a few seconds."); return; }
       window.__nvSb.rpc("client_set_shopify_secret", { p_secret: secret }).then(function(r){
         if(r && r.error){ toast("Failed to save secret: "+r.error.message); return; }
         const el=document.getElementById("shopifySecretInput"); if(el) el.value="";
@@ -14497,7 +14558,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
           if(row.disabled) detail.textContent="This integration was disabled by NovaX admin.";
           else if(row.connection_status==="Signature failed") detail.textContent="Signature failed -- the signing secret NovaX has doesn't match what Shopify is sending. Re-copy it from Shopify exactly and save it again.";
           else if(row.connection_status==="Import failed") detail.textContent="The last order's signature verified fine, but the import still failed: "+(row.last_error||"unknown error")+". Open the troubleshooting list below.";
-          else if(row.imported_count>0) detail.textContent="Live. Last order received "+new Date(row.last_order_at).toLocaleString()+". "+nvCount(row.imported_count,"order")+" imported so far.";
+          else if(row.imported_count>0) detail.textContent="Live. Last order received "+nvFmtWhen(row.last_order_at,true)+". "+nvCount(row.imported_count,"order")+" imported so far.";
           else if(row.has_secret) detail.textContent="Webhook ready / waiting for first order -- create one test order in Shopify and NovaX will import it automatically.";
           else detail.textContent="Your NovaX webhook URL is ready. Add it in Shopify, then paste the Shopify signing secret below.";
         }
@@ -14513,7 +14574,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
           if(row.imported_count>0){
             summaryBox.style.display="block";
             const cEl=document.getElementById("shopifyImportedCount"); if(cEl) cEl.textContent=row.imported_count;
-            const tEl=document.getElementById("shopifyLastOrderAt"); if(tEl) tEl.textContent=row.last_order_at?new Date(row.last_order_at).toLocaleString():"-";
+            const tEl=document.getElementById("shopifyLastOrderAt"); if(tEl) tEl.textContent=row.last_order_at?nvFmtWhen(row.last_order_at,true):"-";
             const aEl=document.getElementById("shopifyLastAwb"); if(aEl) aEl.textContent=row.last_order_awb||"-";
           } else {
             summaryBox.style.display="none";
@@ -14594,7 +14655,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       const consumerSecret=cfg.fields.secret ? (document.getElementById(cfg.fields.secret).value||"").trim() : "";
       if(platform!=="web" && !consumerKey){ toast("Enter your Consumer Key first."); return; }
       if(cfg.requireSecret && !consumerSecret){ toast("Enter your Consumer Secret first."); return; }
-      if(!window.__nvSb){ toast("Cloud connection not ready yet, please try again in a moment."); return; }
+      if(!window.__nvSb){ toast("Still connecting to NovaX. Try again in a few seconds."); return; }
       toast("Connecting to "+cfg.label+"...");
       window.__nvSb.rpc("client_set_store_credentials", {
         p_platform: platform,
@@ -14798,7 +14859,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         if(!rows.length){ box.innerHTML=""; return; }
         box.innerHTML='<div class="ops-card"><strong>Your stores</strong>'+rows.map(function(x){
           var name=String(x.shop_domain||"").replace(/[&<>"]/g,"");
-          var when=x.linked_at?new Date(x.linked_at).toLocaleDateString():"";
+          var when=x.linked_at?nvFmtWhen(x.linked_at):"";
           var live=x.status==="active";
           var st=live?"Connected":(x.status==="uninstalled"?"App removed":String(x.status||"").replace(/[&<>"]/g,""));
           return '<p class="footer-note mt-8">'+
@@ -14933,7 +14994,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     window.nvBrandRemoveLogo=nvBrandRemoveLogo;
     function nvBrandSave(){
       if(window.__NOVAX_DEMO){ try{ if(typeof window.nvDemoPrompt==="function") window.nvDemoPrompt("save"); }catch(e){} return; }
-      var sb=window.__nvSb; if(!sb||!sb.rpc){ nvBrandMsg("Cloud connection not ready yet, try again in a moment.","err"); return; }
+      var sb=window.__nvSb; if(!sb||!sb.rpc){ nvBrandMsg("Still connecting to NovaX. Try again in a few seconds.","err"); return; }
       var name=nvBrandEl("nvBrandName").value.trim();
       if(name.length<2){ nvBrandMsg("Enter your shop name (at least 2 characters).","err"); nvBrandEl("nvBrandName").focus(); return; }
       var accent=nvBrandEl("nvBrandAccent").value;
@@ -15060,7 +15121,9 @@ Track your parcel: ${trackingUrl(p.awb)}`;
                    : '<span class="nv-pf-todo-b is-flat">'+escLabelText(p[1])+' missing</span>';
       });
       if(!cnicDone) chips.push('<button type="button" class="nv-pf-todo-b" data-nv-pf-jump="nvKycPanel">'+
-        (kyc==="pending"?"CNIC is being checked":kyc==="rejected"?"Send your CNIC again":"Add the owner\u2019s CNIC")+'</button>');
+        /* #53: the server says "submitted", never "pending", so a CNIC sent at
+           signup was listed as still to add. */
+        ((kyc==="pending"||kyc==="submitted")?"CNIC is being checked":kyc==="rejected"?"Send your CNIC again":"Add the owner\u2019s CNIC")+'</button>');
       var sig=chips.join("|");
       if(host.__sig!==sig){ host.__sig=sig; host.innerHTML=chips.join(""); host.hidden=!chips.length; }
     }
@@ -15660,7 +15723,11 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       const nbSeen=window.__nvNbSeen||(window.__nvNbSeen=new Set());
       /* The queue says how long it is (4 Oct 2026). */
       try{ var qt=document.getElementById("nvLabelsQueueTitle"); if(qt) qt.textContent=items.length?(items.length+" label"+(items.length===1?"":"s")+" to print"):"Labels to print"; }catch(e){}
-      if(!items.length){ list.innerHTML=`<div class="ops-card"><strong>No new booked parcels yet</strong><p class="footer-note">Printable AWB labels appear here the moment a parcel is booked.</p><div class="inline-actions" style="margin-top:8px;flex-wrap:wrap;gap:6px"><button class="action-btn" data-nv-cock="tab" data-tab="newBooking">Book a parcel</button><button class="ghost-btn" data-nv-cock="tab" data-tab="bulkBooking">Upload bulk CSV</button><button class="ghost-btn" data-nv-cock="tab" data-tab="integrations">Sync your store</button></div></div>`; return; }
+      /* #81 (1 Dec 2026): with nothing to print, the print buttons, three
+         ways to book and an empty pickup form made one long page. One line,
+         one button; the pickup form returns with the first booked parcel. */
+      try{ var lbMod=document.getElementById("client-awbLabel"); if(lbMod) lbMod.classList.toggle("nvlb-zero", !items.length && !(typeof pickupEligibleParcels==="function" ? pickupEligibleParcels().length : 0)); }catch(e){}
+      if(!items.length){ list.innerHTML=`<div class="ops-card"><strong>No labels to print yet</strong><p class="footer-note">A label appears here the moment you book a parcel. Then request a pickup on this same page.</p><div class="inline-actions" style="margin-top:8px;flex-wrap:wrap;gap:6px"><button class="action-btn" data-nv-cock="tab" data-tab="newBooking">Book a parcel</button></div></div>`; return; }
       /* ?awb= arrived from the Shopify app's Label button. Highlight it once,
          then forget it, so a later re-render does not keep jumping the page. */
       var focusAwb=state.nvFocusAwb; if(focusAwb) state.nvFocusAwb=null;
@@ -15706,7 +15773,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       var p=(state.parcels||[]).find(function(x){ return x.awb===awb; });
       var label=p?(awb+" for "+(p.consignee||"")+(Number(p.cod)?(" · COD "+money(p.cod)):"")):awb;
       if(!(await window.nvAsk({ title:"Delete booking "+awb+"?", body:label+"\n\nThis removes the parcel completely. Only possible before a rider collects it.", ok:"Delete", cancel:"Keep it", danger:true }))) return;
-      if(!window.__nvSb||!window.__nvSb.rpc){ toast("Cloud connection not ready.","error"); return; }
+      if(!window.__nvSb||!window.__nvSb.rpc){ toast("Still connecting to NovaX. Try again in a few seconds.","error"); return; }
       window.__nvSb.rpc("delete_new_booked_parcel",{ p_awb:awb }).then(function(r){
         if(r&&r.error){ toast("Could not delete: "+r.error.message,"error"); return; }
         state.parcels=(state.parcels||[]).filter(function(x){ return x.awb!==awb; });
@@ -15729,7 +15796,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       const boxes=document.querySelectorAll(".newbooked-check");
       const allOn=boxes.length>0 && Array.prototype.every.call(boxes,function(b){ return b.checked; });
       btn.textContent=allOn?"Clear selection":"Select all";
-      /* "Print selected AWBs" looked actionable with nothing selected -- the
+      /* "Print selected labels" looked actionable with nothing selected -- the
          merchant pressed it and got a toast telling them off. A control that
          cannot do anything should not invite the tap. */
       try{
@@ -15737,7 +15804,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         var pb=document.getElementById("newBookedPrintBtn");
         if(pb){
           pb.disabled=!anyOn;
-          pb.title=anyOn?"":"Select at least one AWB";
+          pb.title=anyOn?"":"Select at least one parcel";
           if(!pb.dataset.nvLabel) pb.dataset.nvLabel=pb.textContent;
           var nOn=Array.prototype.filter.call(boxes,function(b){ return b.checked; }).length;
           pb.textContent=anyOn?("Print "+nOn+" label"+(nOn===1?"":"s")):"Print labels";
@@ -15769,7 +15836,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       if(!hit){ toast("Those parcels are not in the list on screen \u2014 clear your filters and try again.","error"); return; }
       toast(hit+" parcel"+(hit===1?"":"s")+" selected \u2014 press \u201CMessage customers\u201D to open WhatsApp.","success");
     };
-    function printNewBookedSelected(){ const awbs=Array.from(document.querySelectorAll(".newbooked-check")).filter(b=>b.checked).map(b=>b.value); if(!awbs.length){ toast("Select at least one new booked AWB."); return; } printLabels(awbs); }
+    function printNewBookedSelected(){ const awbs=Array.from(document.querySelectorAll(".newbooked-check")).filter(b=>b.checked).map(b=>b.value); if(!awbs.length){ toast("Select at least one new parcel."); return; } printLabels(awbs); }
     // NovaX (Part 4, pickup request flow): an AWB has an "active" pickup
     // request if some prior request that still includes it has not reached
     // a terminal Picked Up state yet -- used both to block duplicate
@@ -15891,7 +15958,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       var el=document.getElementById("pickupAddress"), lab=document.getElementById("nvPaQuickLabel"), btn=document.getElementById("nvPaQuickSave");
       var label=(lab&&lab.value||"").trim(), address=(el&&el.value||"").trim();
       if(!label){ toast("Give this address a short name first, like Clifton shop.","error"); if(lab) lab.focus(); return; }
-      if(!window.__nvSb||!window.__nvSb.rpc){ toast("Cloud connection not ready yet, please try again in a moment.","error"); return; }
+      if(!window.__nvSb||!window.__nvSb.rpc){ toast("Still connecting to NovaX. Try again in a few seconds.","error"); return; }
       if(btn){ btn.disabled=true; btn.textContent="Saving…"; }
       Promise.resolve(window.__nvSb.rpc("nv_pickup_address_save",{ p_id:null, p_label:label, p_address:address, p_phone:null, p_make_default:false }))
       .then(function(r){
@@ -16007,7 +16074,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       var def=document.getElementById("nvPaDefault").checked;
       if(!label){ nvPaMsg("Give the address a short name, like Clifton shop.","err"); document.getElementById("nvPaLabel").focus(); return; }
       if(address.replace(/\s+/g," ").length<8){ nvPaMsg("Enter the full pickup address.","err"); document.getElementById("nvPaAddress").focus(); return; }
-      if(!window.__nvSb||!window.__nvSb.rpc){ nvPaMsg("Cloud connection not ready yet, try again in a moment.","err"); return; }
+      if(!window.__nvSb||!window.__nvSb.rpc){ nvPaMsg("Still connecting to NovaX. Try again in a few seconds.","err"); return; }
       var btn=document.getElementById("nvPaSubmitBtn"), was=btn.textContent;
       btn.disabled=true; btn.textContent="Saving…";
       var editing=NV_PA.editingId;
@@ -16042,7 +16109,12 @@ Track your parcel: ${trackingUrl(p.awb)}`;
           return r && r.clientId===activeClientId() && String(r.pickupAddress||"").trim();
         });
         if(prev) return String(prev.pickupAddress).trim();
-        return String((state.client&&state.client.address)||"").trim();
+        var acct=String((state.client&&state.client.address)||"").trim();
+        if(acct) return acct;
+        /* #55 (1 Dec 2026): a new merchant's signup address lives in the
+           business profile, not on state.client, so the box stayed empty. */
+        var pf=document.getElementById("nvPfAddr");
+        return String(pf&&pf.value||"").trim();
       }catch(e){ return ""; }
     }
     function nvPrefillPickupAddress(){
@@ -16131,10 +16203,10 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     function requestPickup(){
       const boxes=Array.from(document.querySelectorAll(".pickup-check")).filter(b=>b.checked);
       const awbs=boxes.map(b=>b.value);
-      if(!awbs.length){ toast("Select at least one AWB before requesting pickup."); return; }
+      if(!awbs.length){ toast("Select at least one parcel before requesting pickup."); return; }
       const active=activePickupAwbs();
       const dupes=awbs.filter(a=>active.has(a));
-      if(dupes.length){ toast("These AWBs already have an active pickup request: "+dupes.join(", "),"error"); return; }
+      if(dupes.length){ toast("These parcels already have a pickup request: "+dupes.join(", "),"error"); return; }
       const address=(document.getElementById("pickupAddress")?.value||"").trim();
       if(!address){ toast("Enter a pickup address before requesting pickup."); return; }
       try{ nvPkSync(); }catch(e){}
@@ -16142,7 +16214,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       if(!requestedFor){ toast("Choose a pickup day and time.","error"); return; }
       const note=(document.getElementById("pickupNote")?.value||"").trim();
       const sb=window.__nvSb;
-      if(!sb||!sb.from){ toast("Cloud connection not ready yet, please try again in a moment.","error"); return; }
+      if(!sb||!sb.from){ toast("Still connecting to NovaX. Try again in a few seconds.","error"); return; }
       if(requestPickup._busy) return;
       requestPickup._busy=true;
       const btn=document.getElementById("requestPickupBtn");
@@ -16259,7 +16331,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       // identity isn't confirmed.
       try{ if(typeof window.nvFillBusinessName === "function") window.nvFillBusinessName(state.client && state.client.name); }catch(e){}
       const workspaceName = document.getElementById("clientWorkspaceName");
-      if (workspaceName) { const cds=clientDisplayState(); workspaceName.textContent = cds.showWorkspaceSuffix ? `${cds.label} workspace` : cds.label; }
+      if (workspaceName) { const cds=clientDisplayState(); workspaceName.textContent = cds.label; }
       try{ nvPfEnsureHeader(); }catch(e){}
       try{ nvKycEnsure(); }catch(e){}
       try{ nvQueueEnsure(); }catch(e){}
@@ -16319,7 +16391,37 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     }
 
     function showClientTab(id){ id=(typeof normalizeClientTab==="function")?normalizeClientTab(id):id; if(typeof nvCanUseTab==="function" && !nvCanUseTab(id)){ try{ toast("Your role does not have access to that section."); }catch(e){} id="dashboard"; } state.activeClientTab=id; try{ if(window.nvTrackScreen) window.nvTrackScreen(id); }catch(_t){} /* 4 Nov 2026: announcements sit on Home only; on Wallet they pushed the merchant's money below the fold. */ try{ var rnH=document.getElementById("nvRateNotice"); if(rnH) rnH.classList.toggle("nv-off-tab", id!=="dashboard"); }catch(e){} saveState(); renderClientModules(); if(id==="newBooking"){ try{ nvRestoreBookingDraft(); }catch(e){} } try{ nvRenderBottomNav(); }catch(e){} renderClientReportFull();  renderClientWallet(); renderBulkPreview(); renderIntegrations(); renderNewBookedList(); try{ renderLoadSheetList(); }catch(e){} renderPickupEligibleList(); renderPickupRequestList(); tickMeters(); try{ renderClientActionNeeded(); }catch(e){} if(id==="support"){ try{ loadClientNotificationPrefs(); }catch(e){} } if(window.innerWidth<760){ document.getElementById("clientMenu").classList.remove("open"); document.getElementById("clientMenuToggle").setAttribute("aria-expanded","false"); try{ window.nvSyncMenuScrim(); }catch(e){} } /* Switching tabs kept the previous screen's scroll: leaving Money at scrollY 2443 and tapping Home landed the merchant deep inside the parcel list, past the balance, the alerts and the whole dashboard summary. A new screen starts at its top. Deferred once as well, because a later async render can call nvKeepPlace(), which restores the page offset it captured on entry. */ try{ window.scrollTo(0,0); }catch(e){} setTimeout(function(){ try{ window.scrollTo(0,0); }catch(e){} },0); }
-    function toast(msg,type){ const el=document.getElementById("toast"); el.textContent=msg; el.classList.remove("success","error"); const kind=type||(/reject|error|fail|invalid|required|not found|denied|declined|unable to|cannot|exceeds|locked|missing|expired|wrong|incorrect/i.test(msg)?"error":/success|updated|saved|added|created|removed|deleted|sent|completed|confirmed|assigned|cleared|credited|approved|connected|synced|scheduled|logged|generated|marked|reset|unlocked|linked|merged|archived|restored|paid|printed|exported|imported|will reach/i.test(msg)?"success":""); if(kind) el.classList.add(kind); el.classList.add("show"); /* One hook here rather than at 21 call sites: every existing success and error toast now carries a haptic, and any future one does automatically. */ try{ nvHaptic(kind==="error"?"error":(kind==="success"?"success":null)); }catch(e){} clearTimeout(window.toastTimer); window.toastTimer=setTimeout(()=>el.classList.remove("show"),2800); }
+    /* #15 (1 Dec 2026): many toasts end with the server's own words, which is
+       right for a reason we wrote ("Your wallet is too low") and wrong for a
+       database or network error ("permission denied for table…", "JWT
+       expired", "Failed to fetch"). Those tails are swapped for plain words;
+       the original still goes to the console. */
+    function nvHumanToast(msg){
+      var m=String(msg==null?"":msg);
+      var RAW=/permission denied|JWT|violates|duplicate key|syntax error|relation "|does not exist|PGRST|Failed to fetch|NetworkError|Load failed|TypeError|ReferenceError|null value in column|invalid input syntax|statement timeout|fetch failed|\[object Object\]|undefined/i;
+      if(!RAW.test(m)) return m;
+      try{ console.warn("NovaX (shown to the merchant in plain words):", m); }catch(e){}
+      var net=/Failed to fetch|NetworkError|Load failed|fetch failed|statement timeout/i.test(m);
+      var head=m.split(/:\s/)[0];
+      if(head===m || head.length>60) head="That did not go through";
+      return head.replace(/[.\s]+$/,"")+(net?". Check your internet and try again.":". Please try again. If it keeps happening, message NovaX on WhatsApp 0312 3922558.");
+    }
+    window.nvHumanToast=nvHumanToast;
+    /* #28 (1 Dec 2026): a few dates used the phone's own locale, so one
+       screen said 12/1/2026 (December, US order) where the rest say 1 Dec.
+       One format for those: "1 Dec 2026", or "1 Dec 2026, 3:05 pm", in
+       Pakistan time. */
+    function nvFmtWhen(v, withTime){
+      try{
+        var d=new Date(v); if(isNaN(d)) return "";
+        var day=d.toLocaleDateString("en-GB",{ day:"numeric", month:"short", year:"numeric", timeZone:"Asia/Karachi" });
+        if(!withTime) return day;
+        var t=d.toLocaleTimeString("en-GB",{ hour:"numeric", minute:"2-digit", hour12:true, timeZone:"Asia/Karachi" }).replace(/\s?([ap])\.?m\.?/i,function(_,x){ return " "+x.toLowerCase()+"m"; });
+        return day+", "+t;
+      }catch(e){ return ""; }
+    }
+    window.nvFmtWhen=nvFmtWhen;
+    function toast(msg,type){ msg=nvHumanToast(msg); const el=document.getElementById("toast"); el.textContent=msg; el.classList.remove("success","error"); const kind=type||(/reject|error|fail|invalid|required|not found|denied|declined|unable to|cannot|exceeds|locked|missing|expired|wrong|incorrect/i.test(msg)?"error":/success|updated|saved|added|created|removed|deleted|sent|completed|confirmed|assigned|cleared|credited|approved|connected|synced|scheduled|logged|generated|marked|reset|unlocked|linked|merged|archived|restored|paid|printed|exported|imported|will reach/i.test(msg)?"success":""); if(kind) el.classList.add(kind); el.classList.add("show"); /* One hook here rather than at 21 call sites: every existing success and error toast now carries a haptic, and any future one does automatically. */ try{ nvHaptic(kind==="error"?"error":(kind==="success"?"success":null)); }catch(e){} clearTimeout(window.toastTimer); window.toastTimer=setTimeout(()=>el.classList.remove("show"),2800); }
 
     /* Events */
     /* These were bound once at startup, so anything rendered later never got a
@@ -16651,7 +16753,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     document.getElementById("newBookedPrintBtn")?.addEventListener("click",printNewBookedSelected);
     document.getElementById("newBookedPdfBtn")?.addEventListener("click",function(){
       const awbs=Array.from(document.querySelectorAll(".newbooked-check")).filter(b=>b.checked).map(b=>b.value);
-      if(!awbs.length){ toast("Select at least one new booked AWB."); return; }
+      if(!awbs.length){ toast("Select at least one new parcel."); return; }
       nvDownloadLabelsPdf(awbs,this);
     });
     document.getElementById("loadSheetSelectAllBtn")?.addEventListener("click",toggleSelectAllLoadSheet);
@@ -17172,7 +17274,9 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       if(m<60) return "Updated "+m+" min ago";
       try{ return "Updated "+new Intl.DateTimeFormat("en-GB",{hour:"numeric",minute:"2-digit",hour12:true,timeZone:"Asia/Karachi"}).format(new Date(window.__nvLastFresh)); }catch(e){ return "Updated earlier"; }
     }
-    function nvPaintUpdated(){ const el=document.getElementById("clockB"); if(el) el.textContent=nvUpdatedText(); }
+    /* #43 (1 Dec 2026): "Updated just now" sat on every screen and said
+       nothing. The stamp now appears only once the numbers are 5+ minutes old. */
+    function nvPaintUpdated(){ const el=document.getElementById("clockB"); if(!el) return; el.textContent=nvUpdatedText(); var box=el.closest(".realtime"); if(box) box.hidden=(Date.now()-window.__nvLastFresh)<300000; }
     nvPaintUpdated();
     nvInterval(nvPaintUpdated,15000);
 
@@ -17274,7 +17378,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
 
       window.__novaxBookParcel=function(o){
         o=o||{};
-        if(!sb||!MY) return Promise.reject(new Error("We're preparing your workspace. Refresh or sign in again."));
+        if(!sb||!MY) return Promise.reject(new Error("We're still setting up your portal. Refresh or sign in again."));
         var args={
           p_consignee:o.consignee||"",
           p_phone:o.phone||"",
@@ -18106,7 +18210,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
             state.identityVerified=true;
             state.clientRecordMissing=true;
             state.accountNotLinked=false;
-            state.client={ id:MY, name:"We're preparing your workspace. Refresh or sign in again.", walletBalance:0, rate:NV_ZONE_A_BASE, rateCard:defaultRateCard(NV_ZONE_A_BASE), premiumTier:"", walletTopup:0, shippingDue:0, subAccounts:0 };
+            state.client={ id:MY, name:"We're still setting up your portal. Refresh or sign in again.", walletBalance:0, rate:NV_ZONE_A_BASE, rateCard:defaultRateCard(NV_ZONE_A_BASE), premiumTier:"", walletTopup:0, shippingDue:0, subAccounts:0 };
             state.clients=[state.client];
             state.parcels=[]; state.invoices=[]; state.walletWithdrawals=[]; state.paymentLogs=[]; state.storeConnections=[]; state.walletLedger=[]; state.pickupRequests=[];
             state.clientBankDetails=null;
@@ -18466,7 +18570,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
             var gateEl=document.getElementById("nvAuthGate");
             if(gateEl){
               gateEl.innerHTML='<div style="max-width:400px;text-align:center;font-size:15px;font-weight:700;line-height:1.6;">'+
-                (msg||"We could not load your workspace.")+
+                (msg||"We could not load your portal.")+
                 '<br><span style="font-weight:500;opacity:.85">This is usually a connection problem, not your account.</span></div>'+
                 '<button type="button" onclick="location.reload()" style="margin-top:14px;background:var(--nvu-accent,#14c77b);color:var(--nvu-accent-ink,#04140d);padding:11px 20px;border-radius:12px;font-weight:700;border:0;font-size:14px;cursor:pointer;">Try again</button>';
               gateEl.style.display="flex";
@@ -18480,7 +18584,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
             state.identityVerified=true;
             var gateEl=document.getElementById("nvAuthGate");
             if(gateEl){
-              gateEl.innerHTML='<div style="max-width:380px;text-align:center;font-size:15px;font-weight:700;line-height:1.6;">Workspace not linked.<br>Please contact NovaX support.</div><a href="index.html" style="margin-top:4px;color:var(--nvu-accent);font-weight:600;text-decoration:underline;font-size:14px;">Return to homepage</a>';
+              gateEl.innerHTML='<div style="max-width:380px;text-align:center;font-size:15px;font-weight:700;line-height:1.6;">Portal not linked.<br>Please contact NovaX support.</div><a href="index.html" style="margin-top:4px;color:var(--nvu-accent);font-weight:600;text-decoration:underline;font-size:14px;">Return to homepage</a>';
               gateEl.style.display="flex";
             }
             window.__novaxClientDataReady=true;
@@ -18519,7 +18623,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
                    refusal from Postgres (which always carries a code) is a
                    genuine answer; anything without one is the network, and
                    gets a retry instead of a dead end. */
-                if(!String(err.code||"")){ nvTransientLoadFailure("We could not finish setting up your workspace just now."); return; }
+                if(!String(err.code||"")){ nvTransientLoadFailure("We could not finish setting up your portal just now."); return; }
                 showWorkspaceNotLinked();
                 return;
               }
@@ -18536,7 +18640,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
               /* A thrown/rejected call never reached a decision, so it can
                  never mean "this account cannot have a workspace". */
               console.warn("NovaX workspace recovery failed:",e);
-              nvTransientLoadFailure("We could not reach your workspace just now.");
+              nvTransientLoadFailure("We could not reach your portal just now.");
             });
           }
           function recoverOrStop(){
@@ -18553,7 +18657,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
               if(nvIsAuthError(p.error)){ nvSessionExpired("profiles"); return; }
               var code=String(p.error.code||"");
               if(code!=="PGRST116"){
-                nvTransientLoadFailure("We could not reach your workspace just now.");
+                nvTransientLoadFailure("We could not reach your portal just now.");
                 return;
               }
               recoverOrStop();
@@ -18598,26 +18702,30 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         var myInvoices=function(){ return (state.invoices||[]).filter(function(i){return i.clientId===cid()&&i.status!=='Deleted';}); };
         var myWithdrawals=function(){ return (state.walletWithdrawals||[]).filter(function(w){return w.clientId===cid();}); };
         function invLine(iv){ return 'Invoice <b>'+esc(iv.id)+'</b> - status <b>'+esc(iv.status)+'</b><br>Payable <b>Rs '+fmt(iv.payable)+'</b> (COD Rs '+fmt(iv.cod)+' - charges Rs '+fmt(iv.charges)+') · '+((iv.parcelRefs||[]).length)+' parcel'+((iv.parcelRefs||[]).length===1?'':'s'); }
-        function pLine(p){ return '<b>'+esc(p.awb)+'</b> - <b>'+esc(p.status)+'</b><br>'+esc(p.consignee||'')+(p.city?' · '+esc(p.city):'')+(p.updated?' · updated '+esc(p.updated):'')+(p.exception?'<br>⚠️ '+esc(p.exception):''); }
+        function pLine(p){ return '<b>'+esc(p.awb)+'</b> - <b>'+esc(p.status)+'</b><br>'+esc(p.consignee||'')+(p.city?' · '+esc(p.city):'')+(p.updated?' · updated '+esc(p.updated):'')+(p.exception?'<br>Problem: '+esc(p.exception):''); }
+        /* 1 Dec 2026: examples used to be a made-up sample number no merchant has.
+           Use their own latest tracking number, or none. */
+        function exAwb(){ try{ var ps=myParcels(); return ps.length&&ps[0].awb?String(ps[0].awb):''; }catch(e){ return ''; } }
+        function exEg(){ var a=exAwb(); return a?' (for example <b>'+esc(a)+'</b>)':''; }
         function engine(raw){
-          var q=String(raw||'').trim(); if(!q) return {text:'Ask me about a parcel (e.g. <b>SAMPLE-AWB-1</b>), your invoice, wallet balance, or any delivery issue.'};
+          var q=String(raw||'').trim(); if(!q) return {text:'Ask me about a parcel'+exEg()+', your invoice, your wallet balance or any delivery problem.'};
           var low=q.toLowerCase();
-          if(/^(hi|hey|hello|salam|assalam|aoa|yo)\b/.test(low)||/how are you/.test(low)) return {text:'Hi '+esc(cname())+'! I read your live NovaX data. Try: <i>where is SAMPLE-AWB-1</i>, <i>my invoice</i>, <i>wallet balance</i>, or report an issue.'};
-          if(/^(thanks|thank you|shukria|great|ok|okay|cool)\b/.test(low)) return {text:'Anytime. 🚚'};
+          if(/^(hi|hey|hello|salam|assalam|aoa|yo)\b/.test(low)||/how are you/.test(low)) return {text:'Hi '+esc(cname())+'! I read your live NovaX data. Try: <i>'+(exAwb()?'where is '+esc(exAwb()):'my parcels')+'</i>, <i>my invoice</i>, <i>wallet balance</i>, or report a problem.'};
+          if(/^(thanks|thank you|shukria|great|ok|okay|cool)\b/.test(low)) return {text:'Anytime.'};
           var awb=(q.match(/N\d{7}/i)||[])[0];
           if(awb){ var p=myParcels().find(function(x){return String(x.awb||'').toUpperCase()===awb.toUpperCase();}); if(p) return {text:pLine(p)+(p.steps&&p.steps.length?'<br><span class=nvai-dim>Journey: '+esc(p.steps.join(' to '))+'</span>':'')}; return {text:'I could not find <b>'+esc(awb.toUpperCase())+'</b> under your account.'}; }
           var invId=(q.match(/INV-\d+/i)||[])[0];
           if(invId){ var iv=myInvoices().find(function(i){return String(i.id||'').toUpperCase()===invId.toUpperCase();}); if(iv) return {text:invLine(iv)}; return {text:'I could not find invoice <b>'+esc(invId.toUpperCase())+'</b> on your account.'}; }
           if(/wallet|balance|payout|withdraw|cash ?out|money|payment/.test(low)){ var bal=walletBalance(cid()); var w=myWithdrawals(); var pend=w.filter(function(x){return /pending|process/i.test(x.status||'');}); if(/last|recent|history|withdraw/.test(low)&&w.length){ var lw=w[0]; return {text:'Your wallet balance is <b>Rs '+fmt(bal)+'</b>.<br>Last withdrawal <b>'+esc(lw.id||'')+'</b>: Rs '+fmt(lw.net||lw.amount)+' - <b>'+esc(lw.status||'')+'</b>.'+(pend.length?'<br>'+pend.length+' still in progress.':'')}; } return {text:'Your wallet balance is <b>Rs '+fmt(bal)+'</b>.'+(pend.length?' '+nvCount(pend.length,'withdrawal')+' in progress.':' No withdrawals in progress.')}; }
           if(/invoice|payable|bill|statement/.test(low)){ var ivs=myInvoices(); if(!ivs.length) return {text:'You have no invoices yet. Invoices are generated once parcels are delivered.'}; return {text:invLine(ivs[0])+(ivs.length>1?'<br><span class=nvai-dim>'+nvCount(ivs.length-1,'older invoice')+' on file.</span>':'')}; }
-          if(/exception|refus|delay|stuck|problem|fail|issue|return/.test(low)){ var ex=myParcels().filter(function(p){return p.exception||/refus|return|not available|reattempt/i.test(p.status||'')||(typeof isDelayed==='function'&&isDelayed(p));}); if(!ex.length) return {text:'Good news - no parcels with exceptions right now. ✅'}; return {text:'You have <b>'+ex.length+'</b> parcel'+(ex.length===1?'':'s')+' needing attention:<br>'+ex.slice(0,5).map(pLine).join('<br><br>')}; }
+          if(/exception|refus|delay|stuck|problem|fail|issue|return/.test(low)){ var ex=myParcels().filter(function(p){return p.exception||/refus|return|not available|reattempt/i.test(p.status||'')||(typeof isDelayed==='function'&&isDelayed(p));}); if(!ex.length) return {text:'Good news: no parcel has a problem right now.'}; return {text:'You have <b>'+ex.length+'</b> parcel'+(ex.length===1?'':'s')+' needing attention:<br>'+ex.slice(0,5).map(pLine).join('<br><br>')}; }
           if(/how many|count|summary|overview|total|delivered|status of my/.test(low)){ var ps=myParcels(); var del=ps.filter(function(p){return p.status==='Delivered';}).length; var exn=ps.filter(function(p){return p.status!=='Delivered'&&(p.exception||/refus|return|not available|reattempt/i.test(p.status||'')||(typeof isDelayed==='function'&&isDelayed(p)));}).length; var tr=Math.max(0,ps.length-del-exn); return {text:'You have <b>'+ps.length+'</b> parcels - <b>'+del+'</b> delivered, <b>'+tr+'</b> in progress, <b>'+exn+'</b> with issues.'}; }
           if(/list|show|recent|latest|all my|my parcels|my orders/.test(low)){ var ps3=myParcels(); if(!ps3.length) return {text:'You have no parcels yet.'}; return {text:'Your recent parcels:<br>'+ps3.slice(0,8).map(pLine).join('<br><br>')+(ps3.length>8?'<br><span class=nvai-dim>+'+(ps3.length-8)+' more.</span>':'')}; }
-          if(/rate|price|pricing|cost|tariff|fee|per parcel|per shipment|how much/.test(low)){ var c=clientById(cid()); var rc=normalizeRateCard(c&&c.rateCard, c&&c.rate); return {text:'Your delivery rate depends on destination: <b>Zone A (Karachi) Rs '+fmt(rc.A.overnight)+'</b> and <b>Zone B (Lahore, Islamabad, Rawalpindi and the new stations: Faisalabad, Multan, Sahiwal, Okara, Chichawatni, Harappa, Yousuf Wala, Adda Gamber) Rs '+fmt(rc.B.overnight)+'</b> per shipment (COD standard). Charges are deducted from COD before your wallet payout.'}; }
-          if(/book|create|new parcel|new order|how.*(book|ship|send)|pickup|schedule/.test(low)) return {text:'To book a parcel, tap <b>Book new parcel</b> on your dashboard, then add the consignee, city, COD and weight. Once a rider collects it I can track it live - just give me the AWB.'};
-          if(/help|what can you|capabilit|how.*(use|work)|guide|menu|options|commands|what do you do/.test(low)) return {text:'I can track parcels (give an AWB like <b>SAMPLE-AWB-1</b>), show invoices and payable, wallet balance and withdrawals, exceptions and delays, your rate, and a full summary. Ask in plain words.'};
-          if(/track|where|status|location/.test(low)) return {text:'Share the tracking ID (e.g. <b>SAMPLE-AWB-1</b>) and I will give you the exact live status.'};
-          return {text:'I want to get this right. Ask me anything about <b>your</b> account - try <i>where is SAMPLE-AWB-1</i>, <i>my invoices</i>, <i>wallet balance</i>, <i>any delays?</i>, <i>my summary</i>, or <i>my rate</i>.'};
+          if(/rate|price|pricing|cost|tariff|fee|per parcel|per shipment|how much/.test(low)){ var c=clientById(cid()); var rc=normalizeRateCard(c&&c.rateCard, c&&c.rate); return {text:'Your rate for the first kg: <b>Rs '+fmt(rc.A.overnight)+'</b> to a Karachi address and <b>Rs '+fmt(rc.B.overnight)+'</b> to every other NovaX city, plus Rs '+fmt(rc.A.additionalKg)+' for each extra kg. The charge comes off the COD before it reaches your wallet.'}; }
+          if(/book|create|new parcel|new order|how.*(book|ship|send)|pickup|schedule/.test(low)) return {text:'To book a parcel, tap <b>Book</b>, then add your customer, their city, the COD and the weight. Or paste the WhatsApp order and the form fills in for you. Once a rider collects it, give me its tracking number and I will follow it.'};
+          if(/help|what can you|capabilit|how.*(use|work)|guide|menu|options|commands|what do you do/.test(low)) return {text:'I can follow a parcel'+exEg()+', show your invoices, wallet balance and withdrawals, problems and delays, your rate, and a full summary. Ask in plain words.'};
+          if(/track|where|status|location/.test(low)) return {text:'Send me the tracking number'+exEg()+' and I will give you its live status.'};
+          return {text:'I want to get this right. Ask me anything about <b>your</b> account - try <i>'+(exAwb()?'where is '+esc(exAwb()):'my parcels')+'</i>, <i>my invoices</i>, <i>wallet balance</i>, <i>any delays?</i>, <i>my summary</i>, or <i>my rate</i>.'};
         }
         // Expose the engine to the "Full AI in Web" tab immediately, before any
         // floating-widget DOM setup below. That widget is a secondary UI --
@@ -18673,8 +18781,8 @@ Track your parcel: ${trackingUrl(p.awb)}`;
             strip.id="nvfbStrip"; strip.className="nvfb-strip";
             strip.innerHTML='<div class="nvfb-text">Let us get your first parcel booked \u2014 takes under a minute.</div>'
               +'<div class="nvfb-actions">'
-              +'<button class="nvfb-primary" id="nvfbPaste">Paste WhatsApp Order</button>'
-              +'<button class="nvfb-ghost" id="nvfbManual">Fill Manually</button>'
+              +'<button class="nvfb-primary" id="nvfbPaste">Paste WhatsApp order</button>'
+              +'<button class="nvfb-ghost" id="nvfbManual">Fill manually</button>'
               +'<button class="nvfb-ghost" id="nvfbTour">Take 30-sec Tour</button>'
               +'<button class="nvfb-x" id="nvfbClose" aria-label="Dismiss">\u00d7</button>'
               +'</div>';
@@ -18710,17 +18818,17 @@ Track your parcel: ${trackingUrl(p.awb)}`;
             localStorage.setItem(AUTOPILOT_WELCOME_KEY,"1");
             var mine=ctxD?(ctxD.hasParcels?[1]:[]):(typeof getCurrentClientParcels==="function"?getCurrentClientParcels():[]);
             if(mine.length>0){
-              if(window.novaxAutopilotSay) window.novaxAutopilotSay("Welcome back. Your workspace is ready.",[
+              if(window.novaxAutopilotSay) window.novaxAutopilotSay("Welcome back. Your portal is ready.",[
                 { label:"Review issues", kind:"local", type:"nv_review_issues" },
-                { label:"Print Pending AWBs", kind:"local", type:"go_awb_label" },
+                { label:"Print pending labels", kind:"local", type:"go_awb_label" },
                 { label:"Book orders", kind:"local", type:"go_booking" }
               ]);
               return;
             }
             if(window.novaxAutopilotSay) window.novaxAutopilotSay("Welcome to your NovaX workspace. I\u2019ll help you book your first parcel, print the AWB, track delivery, and warn you if anything gets stuck.",[
-              { label:"Paste WhatsApp Order", kind:"local", type:"paste_whatsapp_order" },
-              { label:"Start Manual Booking", kind:"local", type:"focus_manual_booking" },
-              { label:"Take 30-sec Tour", kind:"local", type:"start_tour" }
+              { label:"Paste WhatsApp order", kind:"local", type:"paste_whatsapp_order" },
+              { label:"Start manual booking", kind:"local", type:"focus_manual_booking" },
+              { label:"Take the 30-second tour", kind:"local", type:"start_tour" }
             ]);
           }
           setTimeout(decide,1600);
@@ -18763,7 +18871,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
             var loading=document.createElement("div");
             loading.id="nvfbLoadingState";
             loading.style.cssText="background:var(--nvu-neutral-bg);border:1px dashed #bfe8d7;border-radius:var(--r-xl);padding:16px;text-align:center;margin-bottom:16px;color:#3a6b5a;font-size:13px;font-weight:700";
-            loading.textContent="Loading workspace...";
+            loading.textContent="Loading your portal…";
             host0.insertBefore(loading,host0.firstChild);
           }
           return;
@@ -18774,18 +18882,18 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         }
         var loadingBox=document.getElementById("nvfbLoadingState"); if(loadingBox) loadingBox.remove();
         var host=document.getElementById("client-dashboard");
-        if(!host || document.getElementById("nvfbEmptyState")) return;
+        if(!host || document.getElementById("nvfbEmptyState") || document.getElementById("nvCockpit")) return;
         var box=document.createElement("div");
         box.id="nvfbEmptyState";
         box.style.cssText="background:var(--nvu-neutral-bg);border:1px dashed #bfe8d7;border-radius:var(--r-xl);padding:22px 18px;text-align:center;margin-bottom:16px";
         box.innerHTML='<div style="font-weight:800;color:var(--nvu-accent);margin-bottom:6px">No parcels yet</div>'
           +'<div style="font-size:13px;color:#3a6b5a;margin-bottom:14px">Book your first parcel and NovaX will track it end to end.</div>'
           +'<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">'
-          +'<button id="nvfbEmptyBtn" style="border:none;border-radius:var(--r-lg);background:var(--nvu-accent);color:var(--nvu-accent-ink);padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer">Book First Parcel</button>'
-          +'<button id="nvfbEmptyPaste" style="border:1px solid #bfe8d7;border-radius:var(--r-lg);background:var(--nvu-bg);color:var(--nvu-accent);padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer">Paste WhatsApp Order</button>'
-          +'<button id="nvfbEmptyCsv" style="border:1px solid #bfe8d7;border-radius:var(--r-lg);background:var(--nvu-bg);color:var(--nvu-accent);padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer">Upload Bulk CSV</button>'
-          +'<button id="nvfbEmptyStore" style="border:1px solid #bfe8d7;border-radius:var(--r-lg);background:var(--nvu-bg);color:var(--nvu-accent);padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer">Connect Store</button>'
-          +'<button id="nvfbEmptyAsk" style="border:1px solid #bfe8d7;border-radius:var(--r-lg);background:var(--nvu-bg);color:var(--nvu-accent);padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer">Ask NovaX AI</button>'
+          +'<button id="nvfbEmptyBtn" style="border:none;border-radius:var(--r-lg);background:var(--nvu-accent);color:var(--nvu-accent-ink);padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer">Book first parcel</button>'
+          +'<button id="nvfbEmptyPaste" hidden style="border:1px solid #bfe8d7;border-radius:var(--r-lg);background:var(--nvu-bg);color:var(--nvu-accent);padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer">Paste WhatsApp order</button>'
+          +'<button id="nvfbEmptyCsv" hidden style="border:1px solid #bfe8d7;border-radius:var(--r-lg);background:var(--nvu-bg);color:var(--nvu-accent);padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer">Upload bulk CSV</button>'
+          +'<button id="nvfbEmptyStore" hidden style="border:1px solid #bfe8d7;border-radius:var(--r-lg);background:var(--nvu-bg);color:var(--nvu-accent);padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer">Connect store</button>'
+          +'<button id="nvfbEmptyAsk" hidden style="border:1px solid #bfe8d7;border-radius:var(--r-lg);background:var(--nvu-bg);color:var(--nvu-accent);padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer">Ask NovaX AI</button>'
           +'</div>';
         host.insertBefore(box, host.firstChild);
         document.getElementById("nvfbEmptyBtn").addEventListener("click",function(){ if(window.novaxFocusFirstBookingField) window.novaxFocusFirstBookingField(); else if(typeof showClientTab==="function") showClientTab("newBooking"); });
@@ -18891,7 +18999,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
        the merchant a placeholder to save as their company name, so those are
        skipped and the field keeps syncing until a real name arrives -- but
        never while they are typing in it. */
-    var NV_BIZ_PLACEHOLDERS = ["verifying", "preparing your workspace",
+    var NV_BIZ_PLACEHOLDERS = ["verifying", "preparing your workspace", "setting up your portal", "loading your portal",
                                "loading workspace", "unknown client", "merchant"];
     window.nvFillBusinessName = function(name){
       var input = document.getElementById("clientBizName");
@@ -19105,7 +19213,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
           window.novaxAutopilotSay("Why was this refused, or what's the next step for "+awb+"?",[
             { label:"Reattempt", kind:"local", type:"request_reattempt_awb", awb:awb },
             { label:"Return to shipper", kind:"local", type:"request_return_awb", awb:awb },
-            { label:"Track Journey", kind:"local", type:"show_journey_awb", awb:awb }
+            { label:"Track journey", kind:"local", type:"show_journey_awb", awb:awb }
           ]);
         }
       }catch(e){}
@@ -19209,7 +19317,9 @@ Track your parcel: ${trackingUrl(p.awb)}`;
           }
         }
         var cp=document.getElementById("nvCsPrint"), pp=document.getElementById("nvPhPrint");
-        if(pp) pp.hidden=!(cp && cp.style.display!=="none");
+        /* #83: nothing to print with zero parcels, so no Print button either. */
+        var nvNoParcels=false; try{ nvNoParcels=(typeof getCurrentClientParcels==="function") && getCurrentClientParcels().length===0; }catch(e){}
+        if(pp) pp.hidden=nvNoParcels || !(cp && cp.style.display!=="none");
         var pb=document.getElementById("nvPhBook");
         if(pb && !pb._nvWired){ pb._nvWired=true; pb.addEventListener("click",function(){ wireCommandStripButtons(); var b=document.getElementById("nvCsBook"); if(b) b.click(); else if(typeof showClientTab==="function") showClientTab("newBooking"); }); }
         if(pp && !pp._nvWired){ pp._nvWired=true; pp.addEventListener("click",function(){ wireCommandStripButtons(); var b=document.getElementById("nvCsPrint"); if(b) b.click(); else if(typeof showClientTab==="function") showClientTab("awbLabel"); }); }
@@ -19261,7 +19371,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
 
     /* ===== "Show me around" =====
        ?onboarding=1 used to start a separate nine-step tour whose wording had
-       drifted from the portal ("Tap Create AWB", a Payments tab that no
+       drifted from the portal ("Tap Book", a Payments tab that no
        longer exists). It now opens the same cards a new signup sees, so there
        is one tutorial to keep true. */
     (function(){
@@ -19362,6 +19472,10 @@ Track your parcel: ${trackingUrl(p.awb)}`;
           +".nv-c-btn{border:1px solid #bfe8d7;background:var(--nvu-bg);color:var(--nvu-accent);border-radius:var(--r-md);font-size:11px;font-weight:700;padding:5px 9px;cursor:pointer;min-height:30px}"
           +".nv-c-btn.solid{background:var(--nvu-accent);color:var(--nvu-accent-ink);border-color:var(--nvu-accent)}"
           +".nv-c-empty{font-size:11.5px;color:var(--nvu-ink-2)}"
+          +".nv-first{padding:6px 2px}.nv-first-step{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--nvu-accent)}"
+          +".nv-first h3{margin:4px 0 6px;font-size:18px;color:var(--nvu-ink)}.nv-first p{margin:0 0 12px;font-size:13.5px;line-height:1.5;color:var(--nvu-ink-2);max-width:560px}"
+          +".nv-first .nv-c-acts{display:flex;gap:8px;flex-wrap:wrap}.nv-first .nv-c-btn{font-size:13.5px;min-height:44px;padding:10px 16px;border-radius:var(--r-lg)}"
+          +".nv-zero #clientAccountHistoryPanel,.nv-zero .nvcoach-bar,.nv-zero #clientDashboardMainGrid{display:none!important}#client-dashboard.nv-zero #nvCockpit{order:0!important}"
           /* #8/#12: the breakdown as tappable groups rather than a run-on line. */
           +".nv-attn-chips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}"
           +".nv-attn-chip{display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:4px 10px;"
@@ -19590,6 +19704,28 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         /* Same predicate the command strip uses, so the two cannot disagree.
            Falls back to the old bucket if the helper is somehow out of scope,
            which keeps a stale cached page rendering rather than blank. */
+        /* #48-#52 (1 Dec 2026): a merchant with no parcels got three empty
+           columns, a hidden "Figures" fold and four separate "book your first
+           parcel" prompts, under a Rs 0 wallet. Zero parcels is one card now,
+           placed above the wallet, with one main button. */
+        var dash=document.getElementById("client-dashboard");
+        if(!b.all.length){
+          if(dash) dash.classList.add("nv-zero");
+          var hero=document.getElementById("nvCodHero");
+          if(hero && hero.parentNode===box.parentNode && box.nextSibling!==hero) hero.parentNode.insertBefore(box,hero);
+          var oldEmpty=document.getElementById("nvfbEmptyState"); if(oldEmpty) oldEmpty.remove();
+          nvSetHtml(box,'<div class="nv-first">'
+            +'<div class="nv-first-step">Step 1</div>'
+            +'<h3>Book your first parcel</h3>'
+            +'<p>Paste a WhatsApp order and the form fills in for you. Then print the label and a rider collects it from your door.</p>'
+            +'<div class="nv-c-acts"><button class="nv-c-btn solid" data-nv-cock="tab" data-tab="newBooking">Book a parcel</button>'
+            +'<button class="nv-c-btn" data-nv-cock="tab" data-tab="bulkBooking">Upload many at once</button></div></div>');
+          return;
+        }
+        if(dash && dash.classList.contains("nv-zero")){
+          dash.classList.remove("nv-zero");
+          if(anchor.previousSibling!==box) anchor.parentNode.insertBefore(box,anchor);
+        }
         var attn=(typeof nvAttentionParcels==="function") ? nvAttentionParcels() : b.needs;
         /* needsAll is the true count; needsList is only what fits on screen.
            The subtitle below used to be built from the SLICED list, so a
@@ -19671,7 +19807,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
           nextHtml+='<div class="nv-c-item"><strong>'+b.delivered.length+' parcel'+(b.delivered.length===1?"":"s")+' delivered</strong><span>Check what you are owed in your NovaX Wallet</span><div class="nv-c-acts">'
             /* "Open Payments" and "Open Wallet" sat side by side and both opened
                the NovaX Wallet tab. One button, shown to every seat that can use it. */
-            +((typeof nvCanUseTab!=="function" || nvCanUseTab("money"))?'<button class="nv-c-btn" data-nv-cock="tab" data-tab="money">Open NovaX Wallet</button>':"")+"</div></div>";
+            +((typeof nvCanUseTab!=="function" || nvCanUseTab("money"))?'<button class="nv-c-btn" data-nv-cock="tab" data-tab="money">Open NovaX wallet</button>':"")+"</div></div>";
         }
         /* This panel counts the merchant's WHOLE book -- July, August and
            September bookings alike -- under a heading that said "Today". It is
@@ -19918,7 +20054,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         input.setAttribute("role","combobox");
         input.setAttribute("aria-autocomplete","list");
         input.setAttribute("autocomplete","off");
-        try{ input.placeholder="Search AWB, consignee, phone, order ID, city"; }catch(e){}
+        try{ input.placeholder="Search tracking number, customer, phone, order ID, city"; }catch(e){}
         input.addEventListener("input",function(){
           clearTimeout(omniTimer);
           omniTimer=setTimeout(function(){ omniItems=nvOmniSearch(input.value); omniIdx=-1; nvOmniRender(input); },170);
@@ -20752,8 +20888,8 @@ Track your parcel: ${trackingUrl(p.awb)}`;
   document.head.appendChild(style);
 
   var btn=document.createElement("button");
-  btn.className="nvauto-btn"; btn.setAttribute("aria-label","Open NovaX Autopilot");
-  btn.innerHTML='<span class="nvauto-btn-icon" aria-hidden="true"><svg viewBox="0 0 32 32" width="20" height="20" fill="none"><circle cx="16" cy="16" r="13" stroke="rgba(255,255,255,.55)" stroke-width="1.6"/><path d="M16 6.5 L20.6 20.4 L16 17.6 L11.4 20.4 Z" fill="#fff"/><circle cx="16" cy="16" r="1.7" fill="var(--nvu-accent)"/></svg></span><span class="nvauto-btn-text"><b>NovaX Autopilot</b><small>Ask anything</small></span>';
+  btn.className="nvauto-btn"; btn.setAttribute("aria-label","Open NovaX AI");
+  btn.innerHTML='<span class="nvauto-btn-icon" aria-hidden="true"><svg viewBox="0 0 32 32" width="20" height="20" fill="none"><circle cx="16" cy="16" r="13" stroke="rgba(255,255,255,.55)" stroke-width="1.6"/><path d="M16 6.5 L20.6 20.4 L16 17.6 L11.4 20.4 Z" fill="#fff"/><circle cx="16" cy="16" r="1.7" fill="var(--nvu-accent)"/></svg></span><span class="nvauto-btn-text"><b>NovaX AI</b><small>Ask anything</small></span>';
 
   /* The Autopilot button is fixed bottom-right, so on a phone it permanently
      sits on top of whatever has scrolled under it -- on the dashboard, the
@@ -20881,7 +21017,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
   var panel=document.createElement("div");
   panel.className="nvauto-panel";
   panel.innerHTML=''
-    +'<div class="nvauto-head"><div class="nvauto-avatar"><svg viewBox="0 0 32 32" width="19" height="19" fill="none"><circle cx="16" cy="16" r="13" stroke="rgba(255,255,255,.6)" stroke-width="1.6"/><path d="M16 6.5 L20.6 20.4 L16 17.6 L11.4 20.4 Z" fill="#fff"/></svg></div><div><b>NovaX Autopilot</b><small><span class="nvauto-live-dot" aria-hidden="true"></span>Live account-aware assistant</small></div><button class="nvauto-x" aria-label="Close">&times;</button></div>'
+    +'<div class="nvauto-head"><div class="nvauto-avatar"><svg viewBox="0 0 32 32" width="19" height="19" fill="none"><circle cx="16" cy="16" r="13" stroke="rgba(255,255,255,.6)" stroke-width="1.6"/><path d="M16 6.5 L20.6 20.4 L16 17.6 L11.4 20.4 Z" fill="#fff"/></svg></div><div><b>NovaX AI</b><small><span class="nvauto-live-dot" aria-hidden="true"></span>Live account-aware assistant</small></div><button class="nvauto-x" aria-label="Close">&times;</button></div>'
     +'<div class="nvauto-chips">'
       +'<button data-q="mera parcel kahan hai?"><span class="cl-full">Track Parcel</span><span class="cl-short">Track</span></button>'
       +'<button data-local="go_booking"><span class="cl-full">Book Order</span><span class="cl-short">Book</span></button>'
@@ -20900,7 +21036,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
   panel.id="nvautoDialog";
   panel.setAttribute("role","dialog");
   panel.setAttribute("aria-modal","true");
-  panel.setAttribute("aria-label","NovaX Autopilot");
+  panel.setAttribute("aria-label","NovaX AI");
   new MutationObserver(function(){
     var open=panel.classList.contains("open");
     btn.setAttribute("aria-expanded",String(open));
@@ -21103,14 +21239,14 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         return;
       }
       if(a.type==="request_return_awb"){
-        if(!a.awb){ addMsg("Which AWB should I prepare a return for?","b"); return; }
+        if(!a.awb){ addMsg("Which parcel should I prepare a return for?","b"); return; }
         var rc=buildReturnConfirm(a.awb);
         setPendingAutopilotConfirm(rc.confirmAction);
         addMsg(rc.reply,"b",rc.actions);
         return;
       }
       if(a.type==="request_reattempt_awb"){
-        if(!a.awb){ addMsg("Which AWB needs a reattempt?","b"); return; }
+        if(!a.awb){ addMsg("Which parcel needs a reattempt?","b"); return; }
         var nvRaU = window.nvReattemptUsed ? window.nvReattemptUsed(a.awb) : "";
         if(nvRaU){ addMsg(window.nvReattemptDoneMsg(a.awb, nvRaU),"b"); return; }
         var rac=buildReattemptConfirm(a.awb);
@@ -21134,7 +21270,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
             var list=(dd&&dd.delayed)||[];
             if(board) board.scrollIntoView({behavior:"smooth",block:"start"});
             if(list.length){
-              addMsg("Delayed parcels: "+list.slice(0,8).map(function(p){ return p.awb; }).join(", ")+(list.length>8?(" and "+(list.length-8)+" more."):"."),"b",[{ label:"Open First", kind:"local", type:"open_awb", awb:list[0].awb }]);
+              addMsg("Delayed parcels: "+list.slice(0,8).map(function(p){ return p.awb; }).join(", ")+(list.length>8?(" and "+(list.length-8)+" more."):"."),"b",[{ label:"Open first", kind:"local", type:"open_awb", awb:list[0].awb }]);
             } else {
               addMsg("No delayed parcels right now \u2014 everything looks on track.","b");
             }
@@ -21158,7 +21294,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         if(typeof openAwbModal==="function") openAwbModal(pvP.awb);
         else if(typeof showClientTab==="function") showClientTab("awbLabel");
         addMsg("Here's the label preview for "+pvP.awb+" \u2014 confirm it's the right parcel before printing.","b",[
-          { label:"Print This AWB", kind:"local", type:"print_awb", awb:pvP.awb },
+          { label:"Print this label", kind:"local", type:"print_awb", awb:pvP.awb },
           { label:"Open Labels and pickup", kind:"local", type:"go_awb_label" }
         ]);
         return;
@@ -21208,8 +21344,8 @@ Track your parcel: ${trackingUrl(p.awb)}`;
 
   function showIntro(force){
     addMsg("Assalam o Alaikum, I'm NovaX AI \u2014 your NovaX assistant.\n\nMain aapka NovaX assistant hoon. Aap bas normal message likhein, main tracking, COD, return aur support ka kaam handle kar dunga.\n\nI can help you:\n1. Track any parcel by AWB\n2. Check COD / wallet questions\n3. Start return or reattempt requests\n4. Explain what needs your attention today\n\nJust type like WhatsApp:\n\"mera parcel kahan hai?\"\n\"COD kab milega?\"\n\"return karwana hai\"\n\"rider ne call nahi ki\"","b",[
-      { label:"Take Quick Tour", kind:"local", type:"start_tour" },
-      { label:"Start Booking", kind:"local", type:"go_booking" }
+      { label:"Take quick tour", kind:"local", type:"start_tour" },
+      { label:"Start booking", kind:"local", type:"go_booking" }
     ]);
     if(!force){ try{ localStorage.setItem(INTRO_KEY,"1"); }catch(e){} }
   }
@@ -21220,7 +21356,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     greeted=true;
     if(PORTAL==="client" && hasClientIdentity() && !localStorage.getItem(INTRO_KEY)){ showIntro(); return; }
     if(PORTAL==="client"){ greetWithBriefing(); return; }
-    addMsg("Hi, I'm NovaX AI. I only answer from your real account data \u2014 ask me to track an AWB, start a return, check your COD/wallet, or talk to a human.","b");
+    addMsg("Hi, I'm NovaX AI. I only answer from your real account data \u2014 ask me to track a parcel, start a return, check your COD/wallet, or talk to a human.","b");
   }
 
   window.novaxOpenAutopilot=function(){ panel.classList.add("open"); openPanel(); try{ window.novaxFlushPending(); }catch(e){} };
@@ -21254,8 +21390,8 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       function briefingActions(data){
         var actions=[];
         if(data.issues.length) actions.push({ label:"Review issues", kind:"local", type:"nv_review_issues" });
-        if(data.unprinted.length) actions.push({ label:"Print Pending AWBs", kind:"local", type:"go_awb_label" });
-        if(nvLiveWalletBalance()>0) actions.push({ label:"Withdraw Wallet", kind:"local", type:"go_wallet" });
+        if(data.unprinted.length) actions.push({ label:"Print pending labels", kind:"local", type:"go_awb_label" });
+        if(nvLiveWalletBalance()>0) actions.push({ label:"Withdraw", kind:"local", type:"go_wallet" });
         actions.push({ label:"Book orders", kind:"local", type:"go_booking" });
         return actions;
       }
@@ -21307,11 +21443,11 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       });
       var out=null; try{ out=await res.json(); }catch(e){}
       loadingEl.remove();
-      if(!res.ok || !out || !out.reply){ addMsg("Hi, I'm NovaX AI. Ask me to track an AWB, start a return, check your COD/wallet, or ask for a human.","b"); return; }
+      if(!res.ok || !out || !out.reply){ addMsg("Hi, I'm NovaX AI. Ask me to track a parcel, start a return, check your COD/wallet, or ask for a human.","b"); return; }
       addMsg(out.reply,"b",out.actions);
     }catch(e){
       loadingEl.remove();
-      addMsg("Hi, I'm NovaX AI. Ask me to track an AWB, start a return, check your COD/wallet, or ask for a human.","b");
+      addMsg("Hi, I'm NovaX AI. Ask me to track a parcel, start a return, check your COD/wallet, or ask for a human.","b");
     }
   }
   btn.addEventListener("click",function(){
@@ -21346,7 +21482,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     dashboard:[["What needs my attention?","q","What needs my attention?"],["Today's summary","q","my summary"],["Stuck parcels","q","which parcels haven't moved in two days?"],["Book","local","go_booking"]],
     newBooking:[["Paste an order","local","paste_whatsapp_order"],["What are my rates?","q","what are my delivery rates?"],["Track","q","mera parcel kahan hai?"],["Human","q","Please connect me with a human agent."]],
     bulkBooking:[["How does bulk work?","q","how do I upload a bulk booking file?"],["Book one instead","local","go_booking"],["Human","q","Please connect me with a human agent."]],
-    awbLabel:[["Which need printing?","q","which parcels still need AWB labels printed?"],["Print AWBs","local","go_awb_label"],["Book","local","go_booking"]],
+    awbLabel:[["Which need printing?","q","which parcels still need labels printed?"],["Print labels","local","go_awb_label"],["Book","local","go_booking"]],
     wallet:[["When is my COD coming?","q","COD kab milega?"],["Wallet balance","q","what is my wallet balance?"],["Uninvoiced COD","q","how much COD is delivered but not yet invoiced?"],["Human","q","Please connect me with a human agent."]],
     payments:[["Explain my last invoice","q","explain my latest invoice"],["Why is my COD less?","q","why is my COD less than expected?"],["Wallet","local","go_wallet"]],
     logs:[["Explain a status","q","what does Reattempt mean?"],["Stuck parcels","q","which parcels haven't moved in two days?"],["Track","q","mera parcel kahan hai?"]],
@@ -21477,7 +21613,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     dashboard:["See what needs you today?","What needs my attention?"],
     newBooking:["Paste a WhatsApp order \u2014 I'll fill this in.","__paste"],
     wallet:["When does your COD land?","COD kab milega?"],
-    awbLabel:["Which parcels need labels?","which parcels still need AWB labels printed?"],
+    awbLabel:["Which parcels need labels?","which parcels still need labels printed?"],
     payments:["Explain your latest invoice?","explain my latest invoice"],
     support:["Look up a parcel issue?","which of my parcels have problems right now?"],
     tickets:["Open a support ticket?","how do I open a support ticket?"],
@@ -21619,8 +21755,8 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     var isGreeting=!msg || lower==="help" || lower==="start" || /(^|\s)(hi|hello|hey|salam|assalam|aoa|asalam|slam)(\s|$|[!.,])/i.test(lower);
     if(isGreeting){
       return { reply:"Hi"+(clientName?" "+clientName:"")+", I'm NovaX AI.\nI can track parcels, handle COD/wallet questions, and start returns.\nAsk me like WhatsApp \u2014 e.g. \"mera parcel kahan hai?\"", actions:[
-        { label:"Track Parcel", kind:"send", message:"track my parcel" },
-        { label:"Book Order", kind:"local", type:"go_booking" },
+        { label:"Track parcel", kind:"send", message:"track my parcel" },
+        { label:"Book order", kind:"local", type:"go_booking" },
         { label:"Talk to Human", kind:"send", message:"support se baat karni hai" }
       ] };
     }
@@ -21639,8 +21775,8 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       if(p){
         var next=NV_NEXT_STEP[p.status]||"In progress";
         return { reply:"AWB "+p.awb+": "+p.status+" ("+(p.city||"")+").\nNext step: "+next+".", actions:[
-          { label:"Track Journey", kind:"local", type:"show_journey_awb", awb:p.awb },
-          { label:"Copy Customer Message", kind:"local", type:"copy_customer_message", awb:p.awb }
+          { label:"Track journey", kind:"local", type:"show_journey_awb", awb:p.awb },
+          { label:"Copy customer message", kind:"local", type:"copy_customer_message", awb:p.awb }
         ] };
       }
       return { reply:"I couldn't find "+awb+" under this account. Please confirm the tracking ID.", actions:[
@@ -21649,33 +21785,33 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     }
 
     if(has(["how many parcel","kitne parcel","kitny parcel","total parcel","parcel count"])){
-      if(ctx) return { reply:"You have "+ctx.totalAllTime+" parcel"+(ctx.totalAllTime===1?"":"s")+" total \u2014 "+ctx.totalInRange+" in your current range, "+ctx.deliveredCount+" delivered.", actions:[{ label:"View Dashboard", kind:"local", type:"go_dashboard" }] };
+      if(ctx) return { reply:"You have "+ctx.totalAllTime+" parcel"+(ctx.totalAllTime===1?"":"s")+" total \u2014 "+ctx.totalInRange+" in your current range, "+ctx.deliveredCount+" delivered.", actions:[{ label:"Go to Home", kind:"local", type:"go_dashboard" }] };
     }
     if(has(["any issue","koi issue","masla hai","issues today","problem today","which parcels need my attention","parcels need my attention","need my attention","need attention","show action needed","action needed","action center"])){
       if(ctx && ctx.issueCount>0) return { reply:"You have "+ctx.issueCount+" parcel"+(ctx.issueCount===1?"":"s")+" needing attention. First one: "+ctx.firstIssueAwb+".", actions:[
         { label:"Review issues", kind:"local", type:"nv_review_issues" },
-        { label:"Track Journey", kind:"local", type:"show_journey_awb", awb:ctx.firstIssueAwb }
+        { label:"Track journey", kind:"local", type:"show_journey_awb", awb:ctx.firstIssueAwb }
       ] };
-      return { reply:"No open issues right now \u2014 everything looks on track.", actions:[{ label:"View Dashboard", kind:"local", type:"go_dashboard" }] };
+      return { reply:"No open issues right now \u2014 everything looks on track.", actions:[{ label:"Go to Home", kind:"local", type:"go_dashboard" }] };
     }
     if(has(["show delayed","delayed orders","delayed parcels","which parcels are delayed","delayed order"])){
       var pool2=(typeof myParcels==="function")?myParcels():((typeof state!=="undefined"&&state.parcels)||[]);
       var delayedList=pool2.filter(function(x){ try{ return typeof isDelayed==="function" && isDelayed(x) && x.status!=="Delivered"; }catch(e){ return false; } });
-      if(!delayedList.length) return { reply:"No delayed parcels right now \u2014 everything is moving on time.", actions:[{ label:"View Dashboard", kind:"local", type:"go_dashboard" }] };
+      if(!delayedList.length) return { reply:"No delayed parcels right now \u2014 everything is moving on time.", actions:[{ label:"Go to Home", kind:"local", type:"go_dashboard" }] };
       var names=delayedList.slice(0,5).map(function(x){ return x.awb; }).join(", ");
       return { reply:"You have "+delayedList.length+" delayed parcel"+(delayedList.length===1?"":"s")+": "+names+(delayedList.length>5?" and more":"")+".", actions:[
         { label:"Review issues", kind:"local", type:"nv_review_issues" },
-        { label:"Track Journey", kind:"local", type:"show_journey_awb", awb:delayedList[0].awb }
+        { label:"Track journey", kind:"local", type:"show_journey_awb", awb:delayedList[0].awb }
       ] };
     }
     if(has(["reattempt this","reattempt it","redeliver this"])){
       var reAwb=awb||(typeof state!=="undefined"&&state.selectedAwb)||(ctx&&ctx.firstIssueAwb);
-      if(!reAwb) return { reply:"Which AWB should I reattempt? Share the tracking ID and I'll prepare the request.", actions:[{ label:"Review issues", kind:"local", type:"nv_review_issues" }] };
+      if(!reAwb) return { reply:"Which parcel should I reattempt? Share the tracking number and I'll prepare the request.", actions:[{ label:"Review issues", kind:"local", type:"nv_review_issues" }] };
       return buildReattemptConfirm(reAwb);
     }
     if(has(["return this parcel","return this","return it"])){
       var rtAwb=awb||(typeof state!=="undefined"&&state.selectedAwb)||(ctx&&ctx.firstIssueAwb);
-      if(!rtAwb) return { reply:"Which AWB should I return? Share the tracking ID and I'll prepare the request.", actions:[{ label:"Review issues", kind:"local", type:"nv_review_issues" }] };
+      if(!rtAwb) return { reply:"Which parcel should I return? Share the tracking number and I'll prepare the request.", actions:[{ label:"Review issues", kind:"local", type:"nv_review_issues" }] };
       return buildReturnConfirm(rtAwb);
     }
     if(has(["why was it refused","why refused","why was this refused","reason for refusal","refuse kyun"])){
@@ -21689,7 +21825,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
           { label:"Return to Me", kind:"local", type:"request_return_awb", awb:pw.awb },
           ] };
       }
-      return { reply:"I couldn't find a refusal reason for that parcel yet \u2014 share the AWB and I'll check again." };
+      return { reply:"I couldn't find a refusal reason for that parcel yet \u2014 share the tracking number and I'll check again." };
     }
 
     if(has(NV_KW.printing)){
@@ -21706,8 +21842,8 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     }
     if(has(NV_KW.booking)){
       return { reply:"To book: open New Booking, or paste the WhatsApp order text and I'll fill the form for you.", actions:[
-        { label:"Start Booking", kind:"local", type:"go_booking" },
-        { label:"Paste Order", kind:"local", type:"paste_whatsapp_order" }
+        { label:"Start booking", kind:"local", type:"go_booking" },
+        { label:"Paste order", kind:"local", type:"paste_whatsapp_order" }
       ] };
     }
     if(has(NV_KW.refusalReturn)){
@@ -21719,39 +21855,39 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       return { reply:"I don't have live rider GPS here \u2014 the parcel journey shows the latest confirmed scan." };
     }
     if(has(NV_KW.deliveryIssues)){
-      return { reply:"Sorry about that. Share the AWB and I'll check its exact status." };
+      return { reply:"Sorry about that. Share the tracking number and I'll check its exact status." };
     }
     if(has(NV_KW.integrations)){
       return { reply:"Shopify, WooCommerce and custom API orders can sync into NovaX automatically \u2014 set this up in Store connections.", actions:[{ label:"Open Store connections", kind:"local", type:"go_integrations" }] };
     }
     if(has(NV_KW.reports)){
-      return { reply:"Full reports with CSV export are under Full Report \u2014 filter by date range or status there.", actions:[{ label:"Open Reports", kind:"local", type:"go_reports" }] };
+      return { reply:"Full reports with CSV export are under Full Report \u2014 filter by date range or status there.", actions:[{ label:"Open reports", kind:"local", type:"go_reports" }] };
     }
     if(has(NV_KW.account)){
       return { reply:"For login or account access, please contact NovaX support directly \u2014 I can't reset passwords from here." };
     }
     if(has(NV_KW.rates)){
-      return { reply:"Charges depend on city/zone and COD amount \u2014 New Booking shows the exact rate as you fill the form.", actions:[{ label:"Start Booking", kind:"local", type:"go_booking" }] };
+      return { reply:"Charges depend on city/zone and COD amount \u2014 New Booking shows the exact rate as you fill the form.", actions:[{ label:"Start booking", kind:"local", type:"go_booking" }] };
     }
     if(has(NV_KW.serviceability)){
-      return { reply:"We deliver in Karachi, Lahore, Islamabad and Rawalpindi, and to our new stations: Faisalabad, Multan, Sahiwal, Okara, Chichawatni, Harappa, Yousuf Wala and Adda Gamber. Enter the city in New Booking and it shows the exact rate.", actions:[{ label:"Start Booking", kind:"local", type:"go_booking" }] };
+      return { reply:"We deliver in Karachi, Lahore, Islamabad and Rawalpindi, and to our new stations: Faisalabad, Multan, Sahiwal, Okara, Chichawatni, Harappa, Yousuf Wala and Adda Gamber. Enter the city in New Booking and it shows the exact rate.", actions:[{ label:"Start booking", kind:"local", type:"go_booking" }] };
     }
     if(has(NV_KW.proof)){
-      return { reply:"Delivery proof is attached once a parcel is delivered \u2014 check the AWB journey to see it." };
+      return { reply:"Delivery proof is attached once a parcel is delivered \u2014 open the parcel's journey to see it." };
     }
     if(has(NV_KW.human)){
       return { reply:"A human teammate will need to look at this one \u2014 please contact NovaX support directly." };
     }
     if(has(NV_KW.tracking)){
-      return { reply:"Share the AWB / tracking ID and I'll pull its exact status, city and next step.", actions:[
-        { label:"Paste Order", kind:"local", type:"paste_whatsapp_order" },
+      return { reply:"Share the tracking number and I'll pull its exact status, city and next step.", actions:[
+        { label:"Paste order", kind:"local", type:"paste_whatsapp_order" },
         { label:"Open Labels and pickup", kind:"local", type:"go_awb_label" }
       ] };
     }
 
     return { reply:"I'm not fully sure what you mean yet \u2014 could you add a little more detail (like an AWB number)?", actions:[
-      { label:"Track Parcel", kind:"send", message:"track my parcel" },
-      { label:"Book Order", kind:"local", type:"go_booking" },
+      { label:"Track parcel", kind:"send", message:"track my parcel" },
+      { label:"Book order", kind:"local", type:"go_booking" },
       { label:"Talk to Human", kind:"send", message:"support se baat karni hai" }
     ] };
   }
@@ -21803,7 +21939,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
           { label:"Open Labels and pickup", kind:"local", type:"go_awb_label" }
         ]);
       }
-      return { ok:false, count:0, awbs:[], error:"No matching AWB found for this client." };
+      return { ok:false, count:0, awbs:[], error:"No parcel with that tracking number on your account." };
     }
     var validAwbs=resolved.valid.map(function(p){ return p.awb; });
     try{
@@ -21836,8 +21972,8 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     var already=p.awbPrinted||p.labelPrinted;
     var reply=already?("This label was already printed, but you can reprint "+p.awb+" if needed."):("I found "+p.awb+". I'll open the label preview first so you don't print the wrong parcel.");
     return { reply:reply, actions:[
-      { label:"Preview Label", kind:"local", type:"preview_awb_label", awb:p.awb },
-      { label:"Print This AWB", kind:"local", type:"print_awb", awb:p.awb },
+      { label:"Preview label", kind:"local", type:"preview_awb_label", awb:p.awb },
+      { label:"Print this label", kind:"local", type:"print_awb", awb:p.awb },
       { label:"Open Labels and pickup", kind:"local", type:"go_awb_label" }
     ] };
   }
@@ -21845,15 +21981,15 @@ Track your parcel: ${trackingUrl(p.awb)}`;
   function buildPendingLabelsReply(){
     var pool=(typeof myParcels==="function")?myParcels():[];
     var unprintedList=pool.filter(function(p){ return typeof isUnprintedLabel==="function"?isUnprintedLabel(p):false; }).map(function(p){ return p.awb; });
-    if(!unprintedList.length) return { reply:"All AWB labels are already printed.", actions:[{ label:"Open Labels and pickup", kind:"local", type:"go_awb_label" }] };
+    if(!unprintedList.length) return { reply:"All labels are already printed.", actions:[{ label:"Open Labels and pickup", kind:"local", type:"go_awb_label" }] };
     if(unprintedList.length===1) return { reply:"I found 1 pending label: "+unprintedList[0]+". I'll open the preview first so you can confirm before printing.", actions:[
-      { label:"Preview Label", kind:"local", type:"preview_awb_label", awb:unprintedList[0] },
-      { label:"Print This AWB", kind:"local", type:"print_awb", awb:unprintedList[0] }
+      { label:"Preview label", kind:"local", type:"preview_awb_label", awb:unprintedList[0] },
+      { label:"Print this label", kind:"local", type:"print_awb", awb:unprintedList[0] }
     ] };
     var shown=unprintedList.slice(0,3);
     var more=unprintedList.length-shown.length;
-    return { reply:"I found "+unprintedList.length+" printable AWBs: "+shown.join(", ")+(more>0?" and "+more+" more":"")+". I'll print only after you confirm \u2014 do you want to print all?", actions:[
-      { label:"Print All Pending", kind:"local", type:"print_pending_awbs_confirmed", awbs:unprintedList },
+    return { reply:"I found "+unprintedList.length+" labels to print: "+shown.join(", ")+(more>0?" and "+more+" more":"")+". I'll print only after you confirm \u2014 do you want to print all?", actions:[
+      { label:"Print all pending", kind:"local", type:"print_pending_awbs_confirmed", awbs:unprintedList },
       { label:"Open Labels and pickup", kind:"local", type:"go_awb_label" },
       { label:"Cancel", kind:"local", type:"cancel_confirm" }
     ] };
@@ -21861,13 +21997,13 @@ Track your parcel: ${trackingUrl(p.awb)}`;
 
   function buildReturnConfirm(awb){
     return { reply:"I can prepare a return request for "+awb+". Confirm?", actions:[
-      { label:"Confirm Return", kind:"local", type:"confirm_action" },
+      { label:"Confirm return", kind:"local", type:"confirm_action" },
       { label:"Cancel", kind:"local", type:"cancel_confirm" }
     ], needsConfirm:true, confirmAction:{ type:"request_return_awb", awb:awb, resultMsg:"Return request prepared for "+awb+". Sent to operations." } };
   }
   function buildReattemptConfirm(awb){
     return { reply:"I can prepare a reattempt request for "+awb+". Confirm?", actions:[
-      { label:"Confirm Reattempt", kind:"local", type:"confirm_action" },
+      { label:"Confirm reattempt", kind:"local", type:"confirm_action" },
       { label:"Cancel", kind:"local", type:"cancel_confirm" }
     ], needsConfirm:true, confirmAction:{ type:"request_reattempt_awb", awb:awb, resultMsg:"Reattempt request prepared for "+awb+". Sent to operations." } };
   }
@@ -21885,10 +22021,10 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         if(typeof requestReturnToOrigin==="function"){
           var retP=requestReturnToOrigin(action.awb);
           if(retP && typeof retP.then==="function"){
-            retP.then(function(){ addMsg(action.resultMsg||("Return request sent for "+action.awb+"."),"b",[{ label:"Open Journey", kind:"local", type:"open_awb", awb:action.awb }]); })
+            retP.then(function(){ addMsg(action.resultMsg||("Return request sent for "+action.awb+"."),"b",[{ label:"Open journey", kind:"local", type:"open_awb", awb:action.awb }]); })
               .catch(function(){ addMsg("I couldn't send the return request for "+action.awb+" to operations \u2014 please try again in a moment.","b"); });
           } else {
-            addMsg(action.resultMsg||("Return request sent for "+action.awb+"."),"b",[{ label:"Open Journey", kind:"local", type:"open_awb", awb:action.awb }]);
+            addMsg(action.resultMsg||("Return request sent for "+action.awb+"."),"b",[{ label:"Open journey", kind:"local", type:"open_awb", awb:action.awb }]);
           }
         }
         else addMsg("I couldn't update this locally \u2014 please use the Return button on the parcel journey.","b");
@@ -21900,10 +22036,10 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         if(typeof requestRedelivery==="function"){
           var reaP=requestRedelivery(action.awb);
           if(reaP && typeof reaP.then==="function"){
-            reaP.then(function(){ addMsg(action.resultMsg||("Reattempt request sent for "+action.awb+"."),"b",[{ label:"Open Journey", kind:"local", type:"open_awb", awb:action.awb }]); })
+            reaP.then(function(){ addMsg(action.resultMsg||("Reattempt request sent for "+action.awb+"."),"b",[{ label:"Open journey", kind:"local", type:"open_awb", awb:action.awb }]); })
               .catch(function(){ addMsg("I couldn't send the reattempt request for "+action.awb+" to operations \u2014 please try again in a moment.","b"); });
           } else {
-            addMsg(action.resultMsg||("Reattempt request sent for "+action.awb+"."),"b",[{ label:"Open Journey", kind:"local", type:"open_awb", awb:action.awb }]);
+            addMsg(action.resultMsg||("Reattempt request sent for "+action.awb+"."),"b",[{ label:"Open journey", kind:"local", type:"open_awb", awb:action.awb }]);
           }
         }
         else addMsg("I couldn't update this locally \u2014 please use the Reattempt button on the parcel journey.","b");
@@ -21939,12 +22075,12 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     var isQuestion=/\?|kaise|kyun|why|\bhow\b/i.test(lower);
 
     if(!isQuestion && (has(["return karna","return karwa","return chahiye","return this","return parcel","request return"]) || (lower.indexOf("return")!==-1 && awb))){
-      if(!targetAwbRisky) return { reply:"Which AWB would you like to return? Please share the tracking ID.", actions:[{ label:"Open Labels and pickup", kind:"local", type:"go_awb_label" }] };
+      if(!targetAwbRisky) return { reply:"Which parcel would you like to return? Please share the tracking number.", actions:[{ label:"Open Labels and pickup", kind:"local", type:"go_awb_label" }] };
       return buildReturnConfirm(targetAwbRisky);
     }
 
     if(!isQuestion && has(["reattempt","dobara deliver","dubara deliver","dobara bhejo","dubara bhejo"])){
-      if(!targetAwbRisky) return { reply:"Which AWB needs a reattempt? Please share the tracking ID.", actions:[{ label:"Open Labels and pickup", kind:"local", type:"go_awb_label" }] };
+      if(!targetAwbRisky) return { reply:"Which parcel needs a reattempt? Please share the tracking number.", actions:[{ label:"Open Labels and pickup", kind:"local", type:"go_awb_label" }] };
       return buildReattemptConfirm(targetAwbRisky);
     }
 
@@ -21993,7 +22129,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     /* Human handoff now means a real, manual ticket. */
     if(has(["open ticket","raise ticket","create ticket","ticket banao","support ticket","complaint","shikayat","talk to human","human agent","speak to someone","baat karni hai"])){
       return { reply:"I can take you to Support Tickets — open one there and a person will reply in the same thread. You'll see the reply in the portal.",
-               actions:[{ label:"Open Support Tickets", kind:"local", type:"open_tickets" }] };
+               actions:[{ label:"Open support tickets", kind:"local", type:"open_tickets" }] };
     }
     if(has(["mark delivered","mark returned","mark refused","mark as delivered","mark as returned","mark as refused"])){
       return { reply:"I can't change delivery status directly \u2014 only rider or admin scans update that." };
@@ -22002,7 +22138,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     if(has(["send customer update","message customer","update the customer","customer ko batao","customer ko message"])){
       if(!targetAwbRisky) return { reply:"Which AWB's customer should I message? Please share the tracking ID.", actions:[{ label:"Open Labels and pickup", kind:"local", type:"go_awb_label" }] };
       return { reply:"I can open a WhatsApp draft to update the customer for "+targetAwbRisky+". Confirm?", actions:[
-        { label:"Confirm Send", kind:"local", type:"confirm_action" },
+        { label:"Confirm send", kind:"local", type:"confirm_action" },
         { label:"Cancel", kind:"local", type:"cancel_confirm" }
       ], needsConfirm:true, confirmAction:{ type:"message_customer_awb", awb:targetAwbRisky, resultMsg:"Opened a WhatsApp draft for "+targetAwbRisky+"." } };
     }
@@ -22012,13 +22148,13 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       var pool=(typeof myParcels==="function")?myParcels():((typeof state!=="undefined"&&state.parcels)||[]);
       var p=pool.find(function(x){ return String(x.awb||"").toUpperCase()===String(awb).toUpperCase(); });
       if(!p) return { reply:"I couldn't find "+awb+" under this account. Please confirm the tracking ID." };
-      return { reply:"Opening "+awb+" journey \u2014 currently "+p.status+".", actions:[{ label:"Open Journey", kind:"local", type:"open_awb", awb:awb }] };
+      return { reply:"Opening "+awb+" journey \u2014 currently "+p.status+".", actions:[{ label:"Open journey", kind:"local", type:"open_awb", awb:awb }] };
     }
 
     if(has(["delayed parcel","problem parcel","issues today","show delayed","koi issue","masla hai","any issue"])){
       var issueCount=ctx?ctx.issueCount:0;
       if(issueCount>0) return { reply:"I found "+issueCount+" parcel"+(issueCount===1?"":"s")+" needing attention. Opening the first one.", actions:[{ label:"Review issues", kind:"local", type:"nv_review_issues" }] };
-      return { reply:"No delayed or problem parcels right now \u2014 everything looks on track.", actions:[{ label:"View Dashboard", kind:"local", type:"go_dashboard" }] };
+      return { reply:"No delayed or problem parcels right now \u2014 everything looks on track.", actions:[{ label:"Go to Home", kind:"local", type:"go_dashboard" }] };
     }
 
     if(has(["print label","print awb","print pending","reprint","label print","print kaise","print nahi ho raha"])){
@@ -22031,15 +22167,15 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     }
 
     if(has(["book order","create booking","book parcel","new order","booking kaise","naya order"])){
-      return { reply:"Opening New Booking for you.", actions:[{ label:"Start Booking", kind:"local", type:"go_booking" }] };
+      return { reply:"Opening New Booking for you.", actions:[{ label:"Start booking", kind:"local", type:"go_booking" }] };
     }
 
     if(has(["paste order","paste whatsapp","whatsapp order"])){
-      return { reply:"Opening Paste WhatsApp Order \u2014 paste the message and I'll fill the form.", actions:[{ label:"Paste Order", kind:"local", type:"paste_whatsapp_order" }] };
+      return { reply:"Opening Paste WhatsApp Order \u2014 paste the message and I'll fill the form.", actions:[{ label:"Paste order", kind:"local", type:"paste_whatsapp_order" }] };
     }
 
     if(has(["bulk booking","bulk book"])){
-      return { reply:"Opening Bulk Booking.", actions:[{ label:"Open Bulk Booking", kind:"local", type:"open_bulk_booking" }] };
+      return { reply:"Opening Bulk Booking.", actions:[{ label:"Open bulk booking", kind:"local", type:"open_bulk_booking" }] };
     }
 
     if(has(["wallet kholo","open wallet","show wallet"])){
@@ -22047,11 +22183,11 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     }
 
     if(has(["report dikhao","open report","show report","full report"])){
-      return { reply:"Opening Full Report.", actions:[{ label:"Open Reports", kind:"local", type:"open_reports" }] };
+      return { reply:"Opening Full Report.", actions:[{ label:"Open reports", kind:"local", type:"open_reports" }] };
     }
 
     if(has(["open payments","show payments","payments dikhao"])){
-      return { reply:"Opening your NovaX Wallet.", actions:[{ label:"Open NovaX Wallet", kind:"local", type:"open_payments" }] };
+      return { reply:"Opening your NovaX Wallet.", actions:[{ label:"Open wallet", kind:"local", type:"open_payments" }] };
     }
 
     if(has(["copy customer message","copy message"])){
@@ -22198,7 +22334,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
          the request itself failed. */
       /* The keyword engine claims an intent for anything containing "parcel",
          so "which Lahore parcels haven't moved in two days?" comes back as
-         intent:"track" with "Share the AWB and I'll look it up" — an intent
+         intent:"track" with "Share the tracking number and I'll look it up" — an intent
          label, but not an answer. Treat that dodge as NOT answered so the
          brain gets a turn. Matched two ways (the needAwb flag and the reply
          text) so it works regardless of which build of novax-ai-support is
@@ -22354,7 +22490,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
 
     if(tab==="dashboard"){
       if(total===0){
-        if(!ready) return { h:"Loading your workspace...", a:"Hang tight while we sync your account.", key:"dash_loading", go:"dashboard" };
+        if(!ready) return { h:"Loading your portal…", a:"Your parcels and wallet appear in a moment.", key:"dash_loading", go:"dashboard" };
         return { h:"Start with your first booking.", a:"Tap Book. Paste a WhatsApp order and the form fills in for you.", key:"dash_empty", go:"go_booking" };
       }
       /* WAS delayed+refused -- two SUBSETS of the attention set -- so the coach
@@ -22369,7 +22505,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     if(tab==="newBooking"){
       var pct=bookingFormPercent();
       if(total===0){
-        if(!ready) return { h:"Loading your workspace...", a:"Hang tight while we sync your account.", key:"nb_loading", go:"newBooking" };
+        if(!ready) return { h:"Loading your portal…", a:"Your parcels and wallet appear in a moment.", key:"nb_loading", go:"newBooking" };
         if(pct===0) return { h:"Create your first parcel.", a:"Fill name, phone, city, COD, product and full address, or paste an order above to fill it for you.", key:"nb_first_0", go:"newBooking" };
         if(pct<100) return { h:(pct<10?"Enter the shipment details.":"Almost there."), a:"Fill the remaining booking fields, then submit your first booking.", key:"nb_first_"+pct, go:"newBooking" };
         return { h:"Looks complete.", a:"Review the details, then submit your first booking.", key:"nb_first_100", go:"newBooking" };
@@ -22386,8 +22522,8 @@ Track your parcel: ${trackingUrl(p.awb)}`;
        2026), so the tips bar no longer repeats it. */
     if(tab==="awbLabel") return null;
     if(tab==="bulkBooking") return { h:"Upload many orders in one sheet.", a:"Download CSV format, fill it, then upload.", key:"bulk_default", go:"bulkBooking" };
-    if(tab==="integrations") return { h:"Connect your store when ready.", a:"WooCommerce and custom API can send orders automatically.", key:"int_default", go:"integrations" };
-    if(tab==="reports") return { h:"Find any parcel fast.", a:"Search by AWB, city, consignee or status.", key:"rep_default", go:"reports" };
+    if(tab==="integrations") return { h:"Connect your store when ready.", a:"Shopify, WooCommerce and your own website can send orders automatically.", key:"int_default", go:"integrations" };
+    if(tab==="reports") return { h:"Find any parcel fast.", a:"Search by tracking number, city, customer or status.", key:"rep_default", go:"reports" };
     if(tab==="payments") return { h:"Delivered parcels become payable.", a:"Check your latest invoice.", key:"pay_default", go:"payments" };
     if(tab==="wallet"){
       if(wallet>0) return { h:"Cashout available.", a:"You can withdraw Rs "+Math.round(wallet)+".", key:"wal_"+Math.round(wallet), go:"wallet" };
@@ -22536,7 +22672,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       ov.innerHTML='<div class="nvfs-card">'
         +'<button class="nvfs-x" id="nvfsClose" aria-label="Close">\u00d7</button>'
         +'<div class="nvfs-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.6l5.2 5.2L20 7"/></svg></div>'
-        +'<h3>'+(nvFirst?'Your first AWB is ready.':'AWB ready to print.')+'</h3>'
+        +'<h3>'+(nvFirst?'Your first label is ready.':'Label ready to print.')+'</h3>'
         +'<div class="nvfs-awb"><span>'+awb+'</span><button type="button" class="nvfs-copy" onclick="(function(b){try{navigator.clipboard.writeText(\''+awb+'\').then(function(){b.textContent=\'Copied\';setTimeout(function(){b.textContent=\'Copy\'},1400)},function(){b.textContent=\'Copy blocked\'})}catch(e){}})(this)">Copy</button></div>'
         /* The charge, COD and payout for THIS parcel, from the booked row. A
            success screen that hides the price is where "why was I charged
@@ -22560,9 +22696,9 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         +'</ul>')
         +'<div class="nvfs-journey">'+chips+'</div>'
         +'<div class="nvfs-actions">'
-        +'<button class="nvfs-btn primary" id="nvfsPrint">Print AWB</button>'
-        +'<button class="nvfs-btn ghost" id="nvfsTrack">Track Journey</button>'
-        +'<button class="nvfs-btn ghost" id="nvfsAgain">Book Another Parcel</button>'
+        +'<button class="nvfs-btn primary" id="nvfsPrint">Print label</button>'
+        +'<button class="nvfs-btn ghost" id="nvfsTrack">Track journey</button>'
+        +'<button class="nvfs-btn ghost" id="nvfsAgain">Book another parcel</button>'
         +'</div></div>';
       document.body.appendChild(ov);
       function close(){ var el=document.getElementById("nvfsOverlay"); if(el) el.remove(); }
@@ -22638,7 +22774,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
 (function(){
   if(window.__novaxMobileBookBarLoaded) return; window.__novaxMobileBookBarLoaded=true;
   var style=document.createElement("style");
-  style.textContent='.nv-mobile-book-bar{position:fixed;left:0;right:0;bottom:0;z-index:var(--z-bottombar);display:none;background:var(--nvu-bg);border-top:1px solid var(--nvu-line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:var(--sh-1);box-sizing:border-box}.nv-mobile-book-bar.show{display:block}.nv-mobile-book-risk{font-size:12px;font-weight:700;color:var(--nvu-warn-fg);background:var(--nvu-warn-bg);border:1px solid var(--nvu-warn-ln);border-radius:var(--r-md);padding:6px 9px;margin-bottom:8px}.nv-mobile-book-bar button{width:100%;min-height:46px;border-radius:var(--r-lg);background:var(--nvu-accent);color:var(--nvu-accent-ink);font-weight:800;font-size:14px;border:0}.nv-mobile-book-bar button[disabled]{opacity:.65}@media (min-width:761px){.nv-mobile-book-bar{right:auto;bottom:18px;width:520px;border:1px solid var(--nvu-line,#23342d);border-radius:16px;padding:10px 12px}}';
+  style.textContent='.nv-mobile-book-bar{position:fixed;left:0;right:0;bottom:0;z-index:var(--z-bottombar);display:none;background:var(--nvu-bg);border-top:1px solid var(--nvu-line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:var(--sh-1);box-sizing:border-box}.nv-mobile-book-bar.show{display:block}.nv-mobile-book-bar.show.nv-empty{display:none}.nv-mobile-book-risk{font-size:12px;font-weight:700;color:var(--nvu-warn-fg);background:var(--nvu-warn-bg);border:1px solid var(--nvu-warn-ln);border-radius:var(--r-md);padding:6px 9px;margin-bottom:8px}.nv-mobile-book-bar button{width:100%;min-height:46px;border-radius:var(--r-lg);background:var(--nvu-accent);color:var(--nvu-accent-ink);font-weight:800;font-size:14px;border:0}.nv-mobile-book-bar button[disabled]{opacity:.65}@media (min-width:761px){.nv-mobile-book-bar{right:auto;bottom:18px;width:520px;border:1px solid var(--nvu-line,#23342d);border-radius:16px;padding:10px 12px}}';
   document.head.appendChild(style);
 
   var bar=document.createElement("div");
@@ -22655,12 +22791,18 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       var pct=(typeof window.nvBookingFormPercent==="function")?window.nvBookingFormPercent():null;
       var pasteEl=document.getElementById("nvPasteInput");
       var pasteHasContent=!!(pasteEl && pasteEl.value && pasteEl.value.trim().length>0);
+      var nvBar=document.getElementById("nvMobileBookBar");
+      if(nvBar) nvBar.classList.toggle("nv-empty", pct===0 && !pasteHasContent);
       if(pct===0 && pasteHasContent){
         sticky.textContent="Fill from pasted order";
         sticky.disabled=false;
         sticky.dataset.nvMode="paste";
         return;
       }
+      /* #61/#62 (1 Dec 2026): an empty form showed a greyed "Fill booking
+         details first" bar that looked like a broken button and stacked a
+         third floating thing over the form. The bar now appears only once
+         there is something to book. */
       if(pct===0){
         sticky.textContent="Fill booking details first";
         sticky.disabled=true;
@@ -22975,7 +23117,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         id:"labels|"+nb.length+"|"+new Date().toISOString().slice(0,10),
         text:t(nb.length+" newly booked parcel"+(nb.length===1?" still needs":"s still need")+" printed labels before pickup.",
               nb.length+" naye booked parcel ke labels pickup se pehle print karne hain."),
-        actions:[ { label:t("Open AWB labels","AWB labels kholein"), kind:"local", type:"go_awb_label" } ]
+        actions:[ { label:t("Open labels","Labels kholein"), kind:"local", type:"go_awb_label" } ]
       });
     }
     var d=dismissed();
@@ -23261,7 +23403,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       '<div class="nvck-box">' +
         '<div class="nvck-top">' +
           '<span class="nvck-mag" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="7" r="4.6"/><path d="M10.5 10.5 L14 14" stroke-linecap="round"/></svg></span>' +
-          '<input type="text" autocomplete="off" spellcheck="false" aria-label="Search NovaX" role="combobox" aria-expanded="true" aria-controls="nvckList" aria-autocomplete="list" placeholder="AWB, name, phone, order">' +
+          '<input type="text" autocomplete="off" spellcheck="false" aria-label="Search NovaX" role="combobox" aria-expanded="true" aria-controls="nvckList" aria-autocomplete="list" placeholder="Tracking number, name, phone, order">' +
           '<span class="nvck-esc" aria-hidden="true">ESC</span>' +
         '</div>' +
         '<div class="nvck-list" id="nvckList" role="listbox" aria-label="Results"></div>' +
@@ -23318,7 +23460,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     var live = host && host.querySelector(".nvck-live");
     if (live) live.textContent = items.length ? (items.length + (items.length === 1 ? " result" : " results")) : "No results";
     if (!items.length) {
-      list.innerHTML = '<div class="nvck-empty">No matches yet. Try an AWB, a phone number, a customer name or an order number.</div>';
+      list.innerHTML = '<div class="nvck-empty">No matches yet. Try a tracking number, a phone number, a customer name or an order number.</div>';
       if (input) input.removeAttribute("aria-activedescendant");
       return;
     }
@@ -23449,18 +23591,18 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         }).catch(function(){});
     }
     var TABS=[
-      ["dashboard","Dashboard","Overview, alerts and today's cockpit"],
+      ["dashboard","Home","Overview, alerts and today's parcels"],
       ["newBooking","New booking","Book a single parcel"],
-      ["awbLabel","Labels and pickup","Print AWB labels, request a pickup"],
+      ["awbLabel","Labels and pickup","Print labels, request a pickup"],
       ["bulkBooking","Bulk booking","Import a CSV of orders"],
       ["swap","Nova Swap","Exchange an item: new one out, old one back"],
       ["flyers","Buy flyers","Courier flyers in packs of 100, brought by the rider"],
       ["recover","Nova Recover","We call customers who refused and sell the order again"],
       ["reports","Reports","Performance, COD and every parcel"],
       ["profile","Profile","Business name, logo, phone and address"],
-      ["money","NovaX Wallet","Balance, payments, invoices, withdrawals and ledger"],
+      ["money","Wallet","Balance, payments, invoices, withdrawals and ledger"],
       ["integrations","Store connections","Shopify, WooCommerce, API integrations"],
-      ["tickets","Support tickets","Raise and track issues"],
+      ["tickets","Support","Raise and track issues"],
       ["subAccounts","Team","Logins for your staff, sub accounts"]
     ];
     window.NovaXCmdK.init({
@@ -24205,7 +24347,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     var wrap = document.createElement("div");
     wrap.className = "nvai-turn" + (role === "me" ? " me" : "");
     wrap.innerHTML =
-      (role === "me" ? "" : '<span class="nvai-av" aria-hidden="true">NX</span>') +
+      (role === "me" ? "" : '<span class="nvai-av" aria-hidden="true"><svg viewBox="0 0 32 32" width="15" height="15" fill="none"><circle cx="16" cy="16" r="13" stroke="currentColor" stroke-opacity=".55" stroke-width="2"/><path d="M16 6.5 L20.6 20.4 L16 17.6 L11.4 20.4 Z" fill="currentColor"/></svg></span>') +
       '<div class="nvai-body"><div class="nvai-say"></div>' +
         '<div class="nvai-cards" hidden></div></div>';
     STREAM.appendChild(wrap);
@@ -24235,7 +24377,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     var wrap = document.createElement("div");
     wrap.className = "nvai-turn";
     wrap.innerHTML =
-      '<span class="nvai-av" aria-hidden="true">NX</span>' +
+      '<span class="nvai-av" aria-hidden="true"><svg viewBox="0 0 32 32" width="15" height="15" fill="none"><circle cx="16" cy="16" r="13" stroke="currentColor" stroke-opacity=".55" stroke-width="2"/><path d="M16 6.5 L20.6 20.4 L16 17.6 L11.4 20.4 Z" fill="currentColor"/></svg></span>' +
       '<div class="nvai-body"><div class="nvai-confirm">' +
         '<div class="nvai-confirm-txt">' + esc(confirmText(action)) + '</div>' +
         '<div class="nvai-confirm-row">' +
@@ -24291,7 +24433,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     var wrap = document.createElement("div");
     wrap.className = "nvai-turn";
     wrap.setAttribute("data-thinking","1");
-    wrap.innerHTML = '<span class="nvai-av" aria-hidden="true">NX</span><div class="nvai-body"></div>';
+    wrap.innerHTML = '<span class="nvai-av" aria-hidden="true"><svg viewBox="0 0 32 32" width="15" height="15" fill="none"><circle cx="16" cy="16" r="13" stroke="currentColor" stroke-opacity=".55" stroke-width="2"/><path d="M16 6.5 L20.6 20.4 L16 17.6 L11.4 20.4 Z" fill="currentColor"/></svg></span><div class="nvai-body"></div>';
     var body = wrap.lastChild, think = null;
     try{ if(window.nvThinkSteps) think = window.nvThinkSteps(body, q, { kind: q ? "portal" : "open", onStep: scroll }); }catch(e){ think = null; }
     if(!think) body.innerHTML = '<div class="nvai-think"><i></i><i></i><i></i></div>';
@@ -24339,11 +24481,12 @@ Track your parcel: ${trackingUrl(p.awb)}`;
   function quota(q){
     if(!q) return;
     if(q.cap == null){ if(QTXT) QTXT.textContent = "no limit"; setCapped(false, false); return; }
-    if(!QFILL){ if(QTXT) QTXT.textContent = Number(q.used||0) + " / " + Number(q.cap); return; }
+    /* #42 (1 Dec 2026): a bare "0 / 50" said nothing about what it counts. */
+    if(!QFILL){ if(QTXT) QTXT.textContent = Number(q.used||0) + " of " + Number(q.cap) + " messages"; return; }
     var used = Number(q.used || 0), cap = Number(q.cap || 50);
     var pct = cap > 0 ? Math.min(100, (used / cap) * 100) : 0;
     QFILL.style.width = pct + "%";
-    if(QTXT) QTXT.textContent = used + " / " + cap;
+    if(QTXT) QTXT.textContent = used + " of " + cap + " messages";
     if(QWRAP){
       QWRAP.classList.toggle("low", pct >= 80 && pct < 100);
       QWRAP.classList.toggle("out", pct >= 100);
@@ -24534,6 +24677,23 @@ Track your parcel: ${trackingUrl(p.awb)}`;
   function boot(){
     if(booted || !cache()) return;
     booted = true;
+    /* 1 Dec 2026: the opener is itself an AI call, so simply opening this tab
+       asked for consent -- on top of whatever sheet was already up -- before
+       the merchant had asked anything. Until they have allowed it, the tab
+       opens with our own greeting and the question is asked on their first
+       message. */
+    var okAlready = !!window.__NOVAX_DEMO || !window.nvAiConsent;
+    try{ okAlready = okAlready || localStorage.getItem("nvAiOk") === "1"; }catch(e){}
+    if(!okAlready){
+      turn("ai", "Ask me about a parcel, your wallet or your rates. Before your first question I will ask your OK to send it to our AI provider.");
+      var said0=document.querySelectorAll(".nvai-turn:not(.me) .nvai-say");
+      if(said0.length) said0[said0.length-1].__nvRep=1;
+      chips(["Where is my parcel?", "When is my COD paid?", "What are my rates?"]);
+      if(SUB) SUB.textContent = "Reads your live account when you ask";
+      lock(false);
+      loadQuota();
+      return;
+    }
     lock(true);
     var t = thinking();
     if(SUB) SUB.textContent = "Checking what needs your attention…";
@@ -24706,7 +24866,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
              the same number the dashboard shows -- it just never said so. */
           b.setAttribute("aria-hidden","true");
           var lbl = n + " parcel" + (n===1?"":"s") + " need attention";
-          btn.setAttribute("aria-label", "NovaX Autopilot \u2014 " + lbl);
+          btn.setAttribute("aria-label", "NovaX AI \u2014 " + lbl);
           btn.setAttribute("title", lbl);
           btn.appendChild(b);
           btn.classList.add("nv-pulse");
@@ -25119,7 +25279,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
 
   function plan(q, kind){
     var t=String(q||"").toLowerCase(), s;
-    if(kind==="open") s=["Opening your account","Checking today's parcels","Looking for anything that needs you"];
+    if(kind==="open") s=["Reading your account"];
     else if(/\b[a-z]?\d{6,}\b|\btrack|\bawb|where is|kahan hai|parcel/.test(t)) s=["Reading your question","Finding the parcel","Reading its latest scan"];
     else if(/withdraw|payout|wallet|\bcod\b|paisa|paise|paisay|payment|\bfee|\btax|\bgst/.test(t)) s=["Reading your question", kind==="portal"?"Checking your wallet":"Checking how COD payouts work","Putting the numbers together"];
     else if(/rate|price|charge|cost|\bkg\b|\d\s?kg|kitne ka|kitna/.test(t)) s=["Reading your question","Opening the NovaX rate card","Working out the price"];

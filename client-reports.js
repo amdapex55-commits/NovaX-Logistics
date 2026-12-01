@@ -25,6 +25,7 @@
     if (saved.period) S.period = saved.period;
     if (saved.from) { S.from = saved.from; S.to = saved.to || ""; }
     if (typeof saved.compare === "boolean") S.compare = saved.compare;
+    S.chosen = !!saved.period;
   }catch(e){}
   function remember(){ try{ localStorage.setItem("nvRep2", JSON.stringify({ period:S.period, from:S.from, to:S.to, compare:S.compare })); }catch(e){} }
 
@@ -172,7 +173,10 @@
   }
   async function load(force){
     var R = range(), key = S.period + "|" + R.a + "|" + R.b + "|" + (S.compare ? 1 : 0);
-    if (!force && S.key === key && S.rows && Date.now() - S.at < 60000) return;
+    /* An offline answer is never kept: the portal reopens on Reports after a
+       reload before the account has loaded, and that first "offline" result
+       used to stay for a minute (1 Dec 2026). */
+    if (!force && S.key === key && S.rows && !S.partial && Date.now() - S.at < 60000) return;
     if (!force && S.loading) return;
     var quiet = !force && S.key === key && !!S.rows;
     S.loading = true; S.err = ""; S.key = key;
@@ -386,8 +390,8 @@
     return '<div class="nvr-bar" id="nvrBar">' +
       '<div class="nvr-chips" role="group" aria-label="Report period">' + chips + '</div>' +
       '<div class="nvr-bar-r">' +
-        (S.period !== "all" ? '<label class="nvr-toggle"><input type="checkbox" id="nvrCompare"' + (S.compare ? " checked" : "") + '><span></span>Compare</label>' : "") +
-        '<div class="nvr-export"><button type="button" class="nvr-btn" id="nvrExportBtn" aria-haspopup="true" aria-expanded="' + S.exportOpen + '">Export<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"/></svg></button>' +
+        (S.period !== "all" && !S.empty ? '<label class="nvr-toggle"><input type="checkbox" id="nvrCompare"' + (S.compare ? " checked" : "") + '><span></span>Compare</label>' : "") +
+        '<div class="nvr-export"><button type="button" class="nvr-btn" id="nvrExportBtn" aria-haspopup="true" aria-expanded="' + S.exportOpen + '"' + (S.empty ? ' disabled title="Nothing to export in this period"' : '') + '>Export<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"/></svg></button>' +
           '<div class="nvr-menu" id="nvrExportMenu"' + (S.exportOpen ? "" : " hidden") + '>' +
             '<button type="button" data-export="csv"><b>Spreadsheet (CSV)</b><span>The parcels in the list below</span></button>' +
             '<button type="button" data-export="pdf"><b>PDF report</b><span>Summary, cities and parcels for this period</span></button>' +
@@ -404,7 +408,7 @@
   }
   function scopeLine(m, R){
     var s = '<b>' + esc(rangeLabel(R.a, R.b)) + '</b> · ' + num(m.total) + ' parcel' + (m.total === 1 ? "" : "s") + ' booked';
-    if (S.compare && R.pa) s += ' <span class="nvr-muted">· compared with ' + esc(rangeLabel(R.pa, R.pb)) + '</span>';
+    if (S.compare && R.pa && !S.empty) s += ' <span class="nvr-muted">· compared with ' + esc(rangeLabel(R.pa, R.pb)) + '</span>';
     var inc = incompleteNote();
     if (inc) s += ' <span class="nvr-warn">· ' + esc(inc) + '</span>';
     return '<p class="nvr-scope">' + s + '</p>';
@@ -624,6 +628,15 @@
     var caret = focusId === "nvrQ" ? document.activeElement.selectionStart : null;
     if (!S.rows) { HOST.innerHTML = bar() + '<div class="nvr-body is-loading">' + skeleton() + '</div>'; keepChip(); return; }
     var R = range(), m = metrics(S.rows), pm = S.prev ? metrics(S.prev) : null, bk = buckets(S.rows, R);
+    /* #9, #84, #85 (1 Dec 2026): with nothing in the period, Compare and Export
+       had nothing to work on. A merchant who never chose a period and has
+       nothing in the last 30 days sees all time instead (once, not saved). */
+    S.empty = m.total === 0 && !(pm && pm.total > 0);
+    if (S.empty && !S.chosen && S.period === "30d" && !S.autoAll) {
+      /* After this load has finished: starting the next one from inside it
+         made it read as offline ("only the parcels this page already had"). */
+      S.autoAll = true; S.period = "all"; updateBar(); setTimeout(function(){ load(true); }, 0); return;
+    }
     INS = insights(m, pm);
     var small = m.total < 10;
     HOST.innerHTML = bar() +
@@ -631,7 +644,9 @@
       (S.signedOut && m.total === 0
         ? '<div class="nvr-card nvr-zero"><h4>Sign in again to see this report</h4><p>This page is no longer signed in to ' + esc(B.clientName() || "this account") + ', so NovaX did not send it any parcels. Nothing is wrong with the account or its parcels.</p><div><a class="nvr-btn is-primary" href="index.html#signin">Sign in again</a> <button type="button" class="nvr-btn" id="nvrRetry">Try again</button></div></div>'
         : m.total === 0
-        ? '<div class="nvr-card nvr-zero"><h4>No parcels booked ' + (S.period === "today" ? "today" : "in this period") + '</h4><p>Pick a longer period above, or book a parcel and it shows up here straight away.</p><div><button type="button" class="nvr-btn" data-period="all">Show all time</button> <button type="button" class="nvr-btn is-primary" data-go="newBooking">Book a parcel</button></div></div>'
+        ? (S.period === "all"
+            ? '<div class="nvr-card nvr-zero"><h4>No parcels yet</h4><p>Book your first parcel and this report fills in as it moves.</p><div><button type="button" class="nvr-btn is-primary" data-go="newBooking">Book a parcel</button></div></div>'
+            : '<div class="nvr-card nvr-zero"><h4>No parcels booked ' + (S.period === "today" ? "today" : "in this period") + '</h4><p>Pick a longer period above, or book a parcel and it shows up here straight away.</p><div><button type="button" class="nvr-btn" data-period="all">Show all time</button> <button type="button" class="nvr-btn is-primary" data-go="newBooking">Book a parcel</button></div></div>')
         : kpis(m, pm, bk) + insightsHtml(INS) + '<div id="nvrRecover"></div>' +
           '<div class="nvr-grid">' + moneyFlow(m) + (small ? '<div class="nvr-card nvr-note"><h4 class="nvr-h">Charts</h4><p class="nvr-empty">Charts appear once you have 10 or more parcels in the period. You have ' + m.total + ' so far.</p></div>' : trend(bk)) + '</div>' +
           '<div class="nvr-grid">' + cities() + problems(m) + '</div>' + explorer()) +
@@ -652,7 +667,11 @@
   function keepChip(){
     var box = HOST && HOST.querySelector(".nvr-chips"), on = box && box.querySelector(".nvr-chip.is-on");
     if (!box || !on || box.scrollWidth <= box.clientWidth) return;
-    box.scrollLeft = Math.max(0, on.offsetLeft - box.offsetLeft - (box.clientWidth - on.offsetWidth) / 2);
+    /* #8: only scroll when the chosen chip is not fully in view; centring it
+       always cut "Today" in half at the left edge. */
+    var l = on.offsetLeft - box.offsetLeft, r = l + on.offsetWidth;
+    if (l >= box.scrollLeft && r <= box.scrollLeft + box.clientWidth) return;
+    box.scrollLeft = l < box.scrollLeft ? Math.max(0, l - 8) : Math.max(0, r - box.clientWidth + 28);
   }
   function markBusy(on){ var b = HOST && HOST.querySelector(".nvr-body"); if (b) b.classList.toggle("is-busy", !!on); }
   function paintExplorer(){
@@ -799,7 +818,7 @@
     '.nvr-toggle input:checked+span{background:var(--nvu-accent);border-color:var(--nvu-accent)}',
     '.nvr-toggle input:checked+span::after{transform:translateX(14px);background:var(--nvu-accent-ink)}',
     '.nvr-toggle input:focus-visible+span{outline:2px solid var(--nvu-accent);outline-offset:2px}',
-    'a.nvr-btn{text-decoration:none}' +
+    'a.nvr-btn{text-decoration:none}.nvr-btn:disabled{opacity:.45;cursor:not-allowed}' +
     '.nvr-btn{appearance:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--nvu-line-2);background:var(--nvu-bg-2);color:var(--nvu-ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}',
     '.nvr-btn:hover{border-color:var(--nvu-ink-3)}',
     '.nvr-btn.is-primary{background:var(--nvu-accent);color:var(--nvu-accent-ink);border-color:var(--nvu-accent)}',

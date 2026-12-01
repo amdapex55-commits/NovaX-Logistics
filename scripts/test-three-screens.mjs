@@ -218,7 +218,7 @@ console.log("BULK RESULTS, HOME FIGURES, WORDING, CHIPS AND AI BUTTON CHECKS PAS
 
   // Menu names
   for (const b of ['data-client-tab="awbLabel">Labels and pickup<', 'data-client-tab="subAccounts">Team<', 'data-client-tab="integrations">Store connections<', 'data-acct="subAccounts">Team<', 'data-acct="integrations">Store connections<']) assert.ok(html.includes(b), b);
-  assert.ok(app.includes('["awbLabel","Labels and pickup","Print AWB labels, request a pickup"]') && app.includes('["subAccounts","Team","Logins for your staff, sub accounts"]') && app.includes('["integrations","Store connections","Shopify, WooCommerce, API integrations"]'), "search finds them by the new and the old words");
+  assert.ok(app.includes('["awbLabel","Labels and pickup","Print labels, request a pickup"]') && app.includes('["subAccounts","Team","Logins for your staff, sub accounts"]') && app.includes('["integrations","Store connections","Shopify, WooCommerce, API integrations"]'), "search finds them by the new and the old words");
   assert.ok(!/AWB tab|AWB Label tab|Open AWB Tab|the API tab|Open Integrations/.test(app.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "")), "no message still names the old tabs");
   const mail = readFileSync(new URL("../supabase/functions/novax-email-drain/templates.ts", import.meta.url), "utf8");
   assert.ok(!mail.includes("AWB label tab") && mail.includes("from Labels and pickup, in the menu"), "the emails name the tab as the menu does");

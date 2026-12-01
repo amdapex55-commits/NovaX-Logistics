@@ -212,7 +212,10 @@
           S.parcels.forEach(function(p){ if (!p.block && hand.indexOf(p.parcel_id) > -1) S.sel[p.parcel_id] = 1; });
         }
         draw();
-        if (!S.st.accepted && !S.popAsked) { S.popAsked = true; openLaunch(); }
+        /* Only when there is something to recover (1 Dec 2026): a new merchant
+           with no refused parcel was met by "Customers refused these orders".
+           "How it works" still opens it any time. */
+        if (!S.st.accepted && !S.popAsked && S.parcels.length) { S.popAsked = true; openLaunch(); }
         else if (hand && picked().length) openConfirm();
       });
     }).catch(function(e){ S.loading = false; S.err = friendly(e); draw(); });
@@ -281,8 +284,11 @@
       (S.st.may_push ? (S.seg === "with" ? 'Add ' + (nn === 1 ? 'it' : 'them') + ' below.' : '<button type="button" class="nv-rc-link" data-rc-seg="with">Add ' + (nn === 1 ? 'the number' : 'the numbers') + '</button>')
                      : 'Ask the account owner or a warehouse login to add ' + (nn === 1 ? 'it' : 'them') + '.') + '</p>';
 
-    h += '<div class="nv-rc-segs" role="tablist" aria-label="Nova Recover">' +
-      seg("todo", "To recover", todo.length) + seg("with", "With NovaX", oc.length) + seg("won", "Recovered", won.length) + '</div>';
+    /* #95 (1 Dec 2026): three tabs reading 0, 0, 0 on a new account. With
+       nothing in any of them the tabs wait; the empty card says why. */
+    if (todo.length || oc.length || won.length || S.seg !== "todo")
+      h += '<div class="nv-rc-segs" role="tablist" aria-label="Nova Recover">' +
+        seg("todo", "To recover", todo.length) + seg("with", "With NovaX", oc.length) + seg("won", "Recovered", won.length) + '</div>';
 
     if (S.seg === "todo") h += drawTodo(todo);
     else if (S.seg === "with") h += drawWith(oc);
@@ -626,7 +632,7 @@
     '.nv-rc-lede{margin:8px 0 0;max-width:46ch;font-size:14.5px;line-height:1.5;color:var(--nvu-ink-2)}.nv-rc-lede b{color:var(--nvu-ink)}',
     '.nv-rc-price{display:grid;gap:2px;justify-items:start;padding-left:14px;border-left:3px solid var(--nvu-accent)}',
     '.nv-rc-price b{font-size:26px;line-height:1;font-variant-numeric:tabular-nums}.nv-rc-price span{font-size:12.5px;line-height:1.4;color:var(--nvu-ink-2)}',
-    '.nv-rc-link{appearance:none;border:0;background:none;padding:6px 0 0;font:inherit;font-size:13px;font-weight:750;color:var(--nvu-accent);cursor:pointer;text-decoration:underline;text-underline-offset:3px}',
+    '.nv-rc-link{appearance:none;border:0;background:none;padding:12px 0;min-height:44px;font:inherit;font-size:13.5px;font-weight:750;color:var(--nvu-accent);cursor:pointer;text-decoration:underline;text-underline-offset:3px}',
     '.nv-rc-banner{margin:0;padding:10px 12px;border-radius:10px;border:1px solid var(--nvu-warn-ln);background:var(--nvu-warn-bg);color:var(--nvu-warn-fg);font-size:13.5px;font-weight:700;line-height:1.4}',
     '.nv-rc-banner.is-demo{border-color:var(--nvu-info-ln);background:var(--nvu-info-bg);color:var(--nvu-info-fg)}',
     '.nv-rc-segs{display:flex;gap:4px;border-bottom:1px solid var(--nvu-line);overflow-x:auto;scrollbar-width:none}.nv-rc-segs::-webkit-scrollbar{display:none}',

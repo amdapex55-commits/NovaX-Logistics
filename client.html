@@ -135,8 +135,8 @@ if(A.getLaunchUrl)A.getLaunchUrl().then(function(r){var u=r&&r.url;if(!u)return;
        needs start downloading while the long page is still being read. -->
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link rel="preload" as="script" href="/assets/vendor/supabase-2.117.2.js">
-  <link rel="preload" as="script" href="client-app.min.js?v=b19f141e">
-  <title>NovaX Logistics | Seller Suite</title>
+  <link rel="preload" as="script" href="client-app.min.js?v=98a266fe">
+  <title>NovaX Logistics | Merchant portal</title>
 <link rel="icon" href="/assets/favicon.ico" sizes="32x32">
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
@@ -226,7 +226,7 @@ if(A.getLaunchUrl)A.getLaunchUrl().then(function(r){var u=r&&r.url;if(!u)return;
     .portal-title{display:flex;justify-content:space-between;gap:16px;align-items:flex-end;margin:6px 0 16px;}
     .portal-title h2{margin:0;font-size:clamp(28px,5vw,48px);line-height:1;color:var(--nvu-ink);}
     .portal-title p{margin:8px 0 0;color:var(--nvu-ink-2);max-width:760px;line-height:1.45;}
-    .realtime{display:inline-flex;align-items:center;gap:8px;color:var(--nvu-ink-2);font-size:12px;white-space:nowrap;}
+    .realtime[hidden]{display:none!important}.realtime{display:inline-flex;align-items:center;gap:8px;color:var(--nvu-ink-2);font-size:12px;white-space:nowrap;}
     .pulse{width:8px;height:8px;border-radius:var(--r-pill);background:var(--green-2);box-shadow:var(--glow-1);animation:pulse 1.6s infinite;}
     @keyframes pulse{70%{box-shadow:var(--ring);}100%{box-shadow:var(--glow-1);}}
     .client-shell{display:grid;grid-template-columns:248px minmax(0,1fr);gap:14px;align-items:start;}
@@ -271,7 +271,13 @@ if(A.getLaunchUrl)A.getLaunchUrl().then(function(r){var u=r&&r.url;if(!u)return;
     .client-tab.active{background:var(--nvu-ink);color:var(--nvu-bg);}/* was background:var(--ink);color:white -- an INK token used as a SURFACE. --ink correctly inverts to #eaf3ee in dark, so the active tab became white text on near-white: 1.13:1, invisible. The accent pair is semantically right for a selected nav item and passes in both themes (5.19:1 light, 8.59:1 dark). */
     /* Same trap as .view above: a retained transform here would capture any
        position:fixed element inside a module. */
-    .client-module{display:none;animation:fadeUp .28s ease backwards;}
+    /* #10 (1 Dec 2026): the tab used to fade in from opacity 0, so a screen
+       whose animation stalled (background tab, busy phone) sat dimmed or
+       blank. The entrance is a small slide only; the content is always fully
+       visible. */
+    @keyframes nvTabIn{from{transform:translateY(6px);}to{transform:none;}}
+    .client-module{display:none;animation:nvTabIn .22s ease;}
+    @media (prefers-reduced-motion:reduce){.client-module{animation:none;}}
     .client-module.active{display:block;}
     .grid{display:grid;gap:14px;min-width:0;max-width:100%;}
     .grid.metrics{grid-template-columns:repeat(4,minmax(0,1fr));}
@@ -3049,8 +3055,8 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
   <script src="nv-journey.js?v=77db2b46" defer></script>
   <script src="nv-cnic.js?v=29eecafb" defer></script>
   <script src="nv-track.js?v=8371ee73" defer></script>
-  <script src="nv-ai-report.js?v=fdbd5fa2" defer></script>
-  <script src="client-app.min.js?v=b19f141e" defer></script>
+  <script src="nv-ai-report.js?v=d223a090" defer></script>
+  <script src="client-app.min.js?v=98a266fe" defer></script>
 <script>
 /* Dead-shell guard.
    The portal is now markup plus one deferred bundle. If that bundle fails --
@@ -3133,12 +3139,12 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
         </div>
         <nav class="nav-tabs" aria-label="Primary">
           <a class="tab-btn" href="index.html">Home</a>
-          <a class="tab-btn active" href="client.html">Seller Suite</a>
+          <a class="tab-btn active" href="client.html">Merchant portal</a>
         </nav>
         <button type="button" class="nv-search-btn nv-search-mobile" aria-label="Search parcels" onclick="if(window.NovaXCmdK)NovaXCmdK.open()"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="m14 14 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
         <div class="auth-actions">
           <!-- Search from anywhere (29 Sep 2026): AWB, phone, customer name or order number. -->
-          <button type="button" class="nv-search-btn" id="nvSearchBtn" aria-label="Search parcels" onclick="if(window.NovaXCmdK)NovaXCmdK.open()"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="m14 14 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="nv-search-txt">Search AWB, phone, name</span><kbd>/</kbd></button>
+          <button type="button" class="nv-search-btn" id="nvSearchBtn" aria-label="Search parcels" onclick="if(window.NovaXCmdK)NovaXCmdK.open()"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="m14 14 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="nv-search-txt">Search tracking number, phone, name</span><kbd>/</kbd></button>
           <!-- 4 Oct 2026: the store name opens an account menu (Profile, team,
                store connections, theme, Log out). -->
           <div class="nv-acct">
@@ -3194,8 +3200,8 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
               <div id="nvWsId">
                 <img id="nvWsLogo" class="nv-ws-logo" alt="" hidden>
                 <div class="nv-ws-txt">
-                <strong>Client Menu</strong>
-                <div id="clientWorkspaceName" class="footer-note mt-2">Loading workspace...</div>
+                <strong>Menu</strong>
+                <div id="clientWorkspaceName" class="footer-note mt-2">Loading your portal…</div>
                 </div>
               </div>
               <button class="nv-theme-toggle" id="nvThemeToggleBtn" type="button" onclick="toggleNovaxTheme()" title="Toggle dark mode" aria-label="Toggle dark mode">🌙</button>
@@ -3214,10 +3220,10 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
                    onto the tools. Profile, Sub Accounts, API and NovaX AI are moved
                    into the "More" group by nvGroupRareTabs(), which adds the
                    Account and Help labels; Log out follows on its own row. -->
-              <button class="client-tab active nv-on-nav" data-client-tab="dashboard">Dashboard</button>
+              <button class="client-tab active nv-on-nav" data-client-tab="dashboard">Home</button>
               <button class="client-tab nv-on-nav" data-client-tab="newBooking">New booking</button>
-              <button class="client-tab nv-on-nav" data-client-tab="money">NovaX Wallet</button>
-              <button class="client-tab nv-on-nav" data-client-tab="tickets">Support tickets</button>
+              <button class="client-tab nv-on-nav" data-client-tab="money">Wallet</button>
+              <button class="client-tab nv-on-nav" data-client-tab="tickets">Support</button>
               <p class="nv-menu-h">Shipping</p>
               <button class="client-tab" data-client-tab="awbLabel">Labels and pickup</button>
               <button class="client-tab" data-client-tab="loadSheet">Load sheet</button>
@@ -3287,8 +3293,8 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
                 </div>
                 <div class="nv-cs-actions" id="nvCsActions">
                   <button class="nv-cs-ghost" id="nvCsIssues" type="button">Review issues</button>
-                  <button class="nv-cs-ghost" id="nvCsPrint" type="button">Print Pending AWBs</button>
-                  <button class="nv-cs-ghost" id="nvCsWallet" type="button">Withdraw Wallet</button>
+                  <button class="nv-cs-ghost" id="nvCsPrint" type="button">Print pending labels</button>
+                  <button class="nv-cs-ghost" id="nvCsWallet" type="button">Withdraw</button>
                   <button class="nv-cs-primary" id="nvCsBook" type="button">Book orders</button>
                 </div>
               </div>
@@ -3321,7 +3327,7 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
                          the saved email into it on open. filteredParcels() then matched
                          nothing, so a merchant with 126 parcels opened the portal to an
                          empty list and no visible reason why. -->
-                    <div class="search"><span aria-hidden="true">⌕</span><input id="clientSearch" type="search" name="nv-parcel-search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore aria-label="Search your parcels" placeholder="Track by AWB, city, status"></div>
+                    <div class="search"><span aria-hidden="true">⌕</span><input id="clientSearch" type="search" name="nv-parcel-search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore aria-label="Search your parcels" placeholder="Track by tracking number, city, status"></div>
                     <div class="inline-actions">
                       <button class="ghost-btn" id="bookParcelBtn">Book new parcel</button>
                       <button class="ghost-btn" id="askAiBtn">Ask AI</button>
@@ -3329,7 +3335,7 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
                   </div>
                   <div class="wide-scroll desktop-table">
                     <table>
-                      <thead><tr><th style="width:34px"><input type="checkbox" data-nv-selall="1" aria-label="Select all parcels"></th><th>AWB</th><th>Consignee</th><th>COD</th><th>Status</th><th>Journey</th><th>Actions</th></tr></thead>
+                      <thead><tr><th style="width:34px"><input type="checkbox" data-nv-selall="1" aria-label="Select all parcels"></th><th>Tracking no.</th><th>Customer</th><th>COD</th><th>Status</th><th>Journey</th><th>Actions</th></tr></thead>
                       <tbody id="clientParcelRows"></tbody>
                     </table>
                   </div>
@@ -3369,14 +3375,14 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
                 <div class="nvnb-g">
                   <div class="nvnb-gh"><b aria-hidden="true">1</b><div><h4>Customer</h4><p>Who gets the parcel, and where it goes.</p></div></div>
                   <div class="form-grid">
-                    <div class="field"><label for="bookingName">Consignee Name <span class="required-star">*</span></label><input id="bookingName" placeholder="Consignee full name" maxlength="120" required></div>
-                    <div class="field"><label for="bookingPhone">Phone <span class="required-star">*</span></label><input type="tel" inputmode="numeric" autocomplete="tel" id="bookingPhone" placeholder="03XX XXXXXXX" required><div id="consigneeHistoryBadge" style="display:none;margin-top:6px"></div></div>
-                    <div class="field"><label for="bookingCity">Destination City <span class="required-star">*</span></label><select id="bookingCity" class="nv-city-native" required onchange="updateZoneRateHint();nvRefreshQuote();try{nvAutoAreaFromAddress()}catch(e){};try{nvCheckBookingCity()}catch(e){}"><option value="">Select destination city…</option><optgroup label="Main cities"><option>Lahore</option><option>Karachi</option><option>Islamabad</option><option>Rawalpindi</option></optgroup><optgroup label="More cities"><option>Faisalabad</option><option>Multan</option><option>Sahiwal</option><option>Okara</option><option>Chichawatni</option><option>Harappa</option><option>Yousuf Wala</option><option>Adda Gamber</option></optgroup></select><div class="footer-note" id="bookingZoneHint"></div><!-- New stations, 17 Oct 2026: tap a town to pick it. Wired in client-app.js (nvNewStationsWire). --><!-- 21 Oct 2026: tiles instead of the long dropdown. They drive the select above (kept for the form and every script that reads it); wired in client-app.js (nvNewStationsWire). --><div class="nv-cityp" id="bookingNewStations" role="group" aria-label="Destination city"><div class="nv-cityp-main"><button type="button" data-nv-newst="Lahore"><b>Lahore</b><small>2–3 days</small></button><button type="button" data-nv-newst="Karachi"><b>Karachi</b><small>Same day</small></button><button type="button" data-nv-newst="Islamabad"><b>Islamabad</b><small>2–3 days</small></button><button type="button" data-nv-newst="Rawalpindi"><b>Rawalpindi</b><small>2–3 days</small></button></div><div class="nv-cityp-h"><b>More cities</b><span>Same rate as Lahore &middot; 2–3 days</span></div><div class="nv-cityp-new"><button type="button" data-nv-newst="Faisalabad">Faisalabad</button><button type="button" data-nv-newst="Multan">Multan</button><button type="button" data-nv-newst="Sahiwal">Sahiwal</button><button type="button" data-nv-newst="Okara">Okara</button><button type="button" data-nv-newst="Chichawatni">Chichawatni</button><button type="button" data-nv-newst="Harappa">Harappa</button><button type="button" data-nv-newst="Yousuf Wala">Yousuf Wala</button><button type="button" data-nv-newst="Adda Gamber">Adda Gamber</button></div></div></div>
+                    <div class="field"><label for="bookingName">Customer name</label><input id="bookingName" placeholder="Customer full name" maxlength="120" required></div>
+                    <div class="field"><label for="bookingPhone">Phone</label><input type="tel" inputmode="numeric" autocomplete="tel" id="bookingPhone" placeholder="e.g. 0300 1234567" required><div id="consigneeHistoryBadge" style="display:none;margin-top:6px"></div></div>
+                    <div class="field"><label for="bookingCity">Destination city</label><select id="bookingCity" class="nv-city-native" required onchange="updateZoneRateHint();nvRefreshQuote();try{nvAutoAreaFromAddress()}catch(e){};try{nvCheckBookingCity()}catch(e){}"><option value="">Select destination city…</option><optgroup label="Main cities"><option>Lahore</option><option>Karachi</option><option>Islamabad</option><option>Rawalpindi</option></optgroup><optgroup label="More cities"><option>Faisalabad</option><option>Multan</option><option>Sahiwal</option><option>Okara</option><option>Chichawatni</option><option>Harappa</option><option>Yousuf Wala</option><option>Adda Gamber</option></optgroup></select><div class="footer-note" id="bookingZoneHint"></div><!-- New stations, 17 Oct 2026: tap a town to pick it. Wired in client-app.js (nvNewStationsWire). --><!-- 21 Oct 2026: tiles instead of the long dropdown. They drive the select above (kept for the form and every script that reads it); wired in client-app.js (nvNewStationsWire). --><div class="nv-cityp" id="bookingNewStations" role="group" aria-label="Destination city"><div class="nv-cityp-main"><button type="button" data-nv-newst="Lahore"><b>Lahore</b><small>2–3 working days</small></button><button type="button" data-nv-newst="Karachi"><b>Karachi</b><small>Same day</small></button><button type="button" data-nv-newst="Islamabad"><b>Islamabad</b><small>2–3 working days</small></button><button type="button" data-nv-newst="Rawalpindi"><b>Rawalpindi</b><small>2–3 working days</small></button></div><div class="nv-cityp-h"><b>More cities</b><span>Same rate as Lahore &middot; 2–3 working days</span></div><div class="nv-cityp-new"><button type="button" data-nv-newst="Faisalabad">Faisalabad</button><button type="button" data-nv-newst="Multan">Multan</button><button type="button" data-nv-newst="Sahiwal">Sahiwal</button><button type="button" data-nv-newst="Okara">Okara</button><button type="button" data-nv-newst="Chichawatni">Chichawatni</button><button type="button" data-nv-newst="Harappa">Harappa</button><button type="button" data-nv-newst="Yousuf Wala">Yousuf Wala</button><button type="button" data-nv-newst="Adda Gamber">Adda Gamber</button></div></div></div>
                     <!-- NovaX (distance pricing): shown only for Karachi, and only
                        once the areas exist server-side. Hidden entirely otherwise,
                        so a merchant on flat pricing sees no change at all. -->
                     <div id="nvAreaAutoChip" class="nv-areachip" style="display:none;grid-column:1/-1"></div>
-                    <div class="field" id="bookingDestAreaField" style="display:none"><label for="bookingDestArea">Delivery Area <span class="required-star">*</span></label>
+                    <div class="field" id="bookingDestAreaField" style="display:none"><label for="bookingDestArea">Delivery area</label>
                     <!-- Search box FILTERS the select below; the select is the real
                          control and is always visible, so the merchant can always
                          just open it and pick. An earlier version used a custom
@@ -3385,14 +3391,14 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
                     <input type="text" id="nvAreaFilter" class="nv-area-filter" placeholder="Search area, e.g. DHA 5, Gulshan, Korangi" autocomplete="off" aria-label="Search delivery areas">
                     <select id="bookingDestArea" size="1"><option value="">Select the area...</option></select>
                     <div class="footer-note" id="nvAreaHint">Type to narrow the list, or just open it and choose.</div></div>
-                    <div class="field" style="grid-column:1/-1"><label for="bookingAddress">Delivery Address <span class="required-star">*</span></label><textarea id="bookingAddress" placeholder="Full delivery address where the parcel is going" maxlength="400" required></textarea></div>
+                    <div class="field" style="grid-column:1/-1"><label for="bookingAddress">Delivery address</label><textarea id="bookingAddress" placeholder="Full delivery address where the parcel is going" maxlength="400" required></textarea></div>
                     <div id="bookingCityWarn" style="grid-column:1/-1;display:none;background:#fff6e5;border:1px solid #f0d9a8;color:#8a5a00;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.5"></div>
                   </div>
                 </div>
                 <div class="nvnb-g">
                   <div class="nvnb-gh"><b aria-hidden="true">2</b><div><h4>Parcel</h4><p>What you are sending and the cash to collect.</p></div></div>
                   <div class="form-grid">
-                    <div class="field"><label for="bookingCod">COD Amount <span class="required-star">*</span></label><input id="bookingCod" type="number" placeholder="e.g. 2500" min="0" required oninput="nvSyncPaymentMode()"><div class="footer-note nv-paymode" id="nvPayModeNote" style="display:none"></div></div>
+                    <div class="field"><label for="bookingCod">COD amount</label><input id="bookingCod" type="number" placeholder="e.g. 2500" min="0" required oninput="nvSyncPaymentMode()"><div class="footer-note nv-paymode" id="nvPayModeNote" style="display:none"></div></div>
                     <!-- Payment Mode was a required question the merchant had already
                        answered by typing the COD amount: above 0 is COD, 0 is
                        prepaid. Asking twice invites the two to disagree, and a
@@ -3401,27 +3407,27 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
                        and the select is kept (hidden) so every existing reader of
                        #bookingPaymentMode keeps working. -->
                     <div class="field"><label>Payment</label><div id="bookingPayMode" class="nv-derived">Cash on delivery</div><div class="footer-note mt-4">Set from the COD amount above. Enter 0 for a prepaid parcel.</div><select id="bookingPaymentMode" hidden aria-hidden="true" tabindex="-1"><option>COD</option><option>Non COD Prepaid</option></select></div>
-                    <div class="field"><label for="bookingCategory">Product Details <span class="required-star">*</span></label><input id="bookingCategory" placeholder="Write exact product details" maxlength="140" required></div>
-                    <div class="field"><label for="bookingWeight">Package Weight <span class="required-star">*</span></label><input id="bookingWeight" value="0.8 kg" required oninput="updateZoneRateHint();nvRefreshQuote();nvSyncWeightChips()"><!-- One tap for the weights merchants actually use. The field still      accepts anything typed; the chips only fill it. --><div class="nv-wchips" id="nvWeightChips" role="group" aria-label="Common weights"></div></div>
-                    <div class="field"><label for="bookingFragile">Fragile <span class="required-star">*</span></label><select id="bookingFragile" required><option>No</option><option>Yes</option></select></div>
-                    <div class="field"><label for="bookingAllowOpen">Allow to Open</label><select id="bookingAllowOpen"><option value="No" selected>No &mdash; do not allow</option><option value="Yes">Yes &mdash; customer may open before paying</option></select><div class="footer-note mt-4">Off by default. If Yes, it is printed on the AWB for the rider.</div></div>
+                    <div class="field"><label for="bookingCategory">Product details</label><input id="bookingCategory" placeholder="Write exact product details" maxlength="140" required></div>
+                    <div class="field"><label for="bookingWeight">Package weight</label><input id="bookingWeight" value="0.8 kg" required oninput="updateZoneRateHint();nvRefreshQuote();nvSyncWeightChips()"><!-- One tap for the weights merchants actually use. The field still      accepts anything typed; the chips only fill it. --><div class="nv-wchips" id="nvWeightChips" role="group" aria-label="Common weights"></div></div>
+                    <div class="field"><label for="bookingFragile">Fragile</label><select id="bookingFragile" required><option>No</option><option>Yes</option></select></div>
+                    <div class="field"><label for="bookingAllowOpen">Allow to open</label><select id="bookingAllowOpen"><option value="No" selected>No &mdash; do not allow</option><option value="Yes">Yes &mdash; customer may open before paying</option></select><div class="footer-note mt-4">Off by default. If Yes, it is printed on the label for the rider.</div></div>
                   </div>
                 </div>
                 <div class="nvnb-g">
                   <div class="nvnb-gh"><b aria-hidden="true">3</b><div><h4>Pickup and notes</h4><p>Where the rider collects, and anything we should know.</p></div></div>
                   <div class="form-grid">
                     <div id="nvPickupBanner" style="grid-column:1/-1"></div>
-                    <div class="field"><label for="bookingPickupCity">Pickup City</label>
+                    <div class="field"><label for="bookingPickupCity">Pickup city</label>
                     <!-- NovaX: pickup is Karachi-only today, so this is a fixed
                          display rather than a choice. It stays an <input> with the
                          same id so every reader (quickBooking, bulk import, the
                          quote call) keeps working with no change. readonly, not
                          disabled -- disabled inputs are omitted from form data. -->
                     <input id="bookingPickupCity" class="nv-locked" value="" placeholder="Loading your pickup city…" readonly tabindex="-1" aria-readonly="true">
-                    <div class="footer-note" id="bookingPickupNote">All pickups run from our Karachi hub.</div></div>
-                    <div class="field"><label for="bookingService">Service Type</label><input id="bookingService" class="nv-fixed-field" value="COD Standard" readonly tabindex="-1" aria-readonly="true"><span class="footer-note">Every NovaX parcel ships COD Standard today.</span></div>
-                    <div class="field"><label for="bookingOrderId">Your Order ID</label><input id="bookingOrderId" placeholder="e.g. #1042 (from your website)" maxlength="40" autocomplete="off"><div class="footer-note mt-4">Optional. Printed on the AWB so you can match the parcel to your own order.</div></div>
-                    <div class="field nv-span-2"><label for="bookingComments">Comments for packing <span class="footer-note" style="text-transform:none;letter-spacing:0;font-weight:600">optional</span></label><textarea id="bookingComments" rows="2" maxlength="180" placeholder="e.g. Fragile - double wrap. Include free sample."></textarea><span class="footer-note">Printed on the AWB for whoever packs this parcel. Leave blank if not needed.</span></div>
+                    <div class="footer-note" id="bookingPickupNote">Riders collect from your pickup address.</div></div>
+                    <!-- #77: one service only, so the field is kept for the readers but not shown. --><div class="field" hidden><label for="bookingService">Service type</label><input id="bookingService" class="nv-fixed-field" value="COD Standard" readonly tabindex="-1" aria-readonly="true"><span class="footer-note">Every NovaX parcel ships COD Standard today.</span></div>
+                    <div class="field"><label for="bookingOrderId">Your order ID <span class="footer-note" style="text-transform:none;letter-spacing:0;font-weight:600">optional</span></label><input id="bookingOrderId" placeholder="e.g. #1042 (from your website)" maxlength="40" autocomplete="off"><div class="footer-note mt-4">Optional. Printed on the label so you can match the parcel to your own order.</div></div>
+                    <div class="field nv-span-2"><label for="bookingComments">Comments for packing <span class="footer-note" style="text-transform:none;letter-spacing:0;font-weight:600">optional</span></label><textarea id="bookingComments" rows="2" maxlength="180" placeholder="e.g. Fragile - double wrap. Include free sample."></textarea><span class="footer-note">Printed on the label for whoever packs this parcel. Leave blank if not needed.</span></div>
                   </div>
                 </div>
                 <div id="nvBookReview" class="nv-book-review" hidden aria-live="polite"></div>
@@ -3441,7 +3447,7 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
                    the next thing a merchant does and the step new merchants ask
                    about most. The single-label preview follows it. -->
               <div class="panel mt-14 nvpk" id="nvPickupPanel">
-                <div class="section-head"><div><h3>Request pickup</h3><p>Tick the parcels a rider should collect, confirm where from and pick a time. Riders collect between 11 am and 9 pm on working days. Pickup is free in Karachi, Lahore, Islamabad, Rawalpindi, Multan and Faisalabad.</p></div></div>
+                <div class="section-head"><div><h3>Request pickup</h3><p>Tick the parcels a rider should collect, confirm where from and pick a time. Riders collect between 11 am and 9 pm on working days. Pickup is free in Karachi, Lahore, Islamabad, Rawalpindi, Multan and Faisalabad.</p></div><!-- #82 (1 Dec 2026): the load sheet is the pickup's handover paper, so it is reached from here, not a menu entry of its own. --><button type="button" class="ghost-btn" data-client-tab="loadSheet">Print load sheet</button></div>
                 <div class="nvpk-step"><i aria-hidden="true">1</i><b>Which parcels?</b></div>
                 <div id="pickupEligibleList"></div>
                 <div class="nvpk-step"><i aria-hidden="true">2</i><b>Where from, and when?</b></div>
@@ -3468,7 +3474,7 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
                 <div class="inline-actions mt-10 nvpk-go"><button class="action-btn" id="requestPickupBtn" aria-describedby="pickupBtnHint">Request pickup</button><span class="footer-note" id="pickupBtnHint" role="status"></span></div>
                 <div class="nvpk-past"><h4>Your pickup requests</h4><div id="pickupRequestList"></div></div>
               </div>
-              <div class="panel mt-14 nvlb">
+              <div class="panel mt-14 nvlb nvlb-prev">
                 <div class="section-head"><div><h3>Label preview</h3><p>Pick a parcel to see, print or share its label. QR and barcode both carry its tracking ID.</p></div><div class="inline-actions nvlb-acts"><button class="action-btn" id="printAwbBtn">Print now</button><button class="ghost-btn" id="savePdfAwbBtn">Download PDF</button><button class="ghost-btn" id="awbJourneyBtn" onclick="nvAwbOpenJourney()">View journey</button><button class="ghost-btn is-wide" id="waAwbBtn">Send details on WhatsApp</button></div></div>
                 <div id="awbLabelPreview"></div>
               </div>
@@ -3544,7 +3550,7 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
                 </div>
               </div>
               <div class="panel" id="bulkPreviewPanel" style="display:none;margin-top:14px">
-                <div class="section-head"><div><h3>Bulk booking preview</h3><p>All AWBs created. Print them individually or all at once.</p></div><button class="action-btn" id="bulkPrintAllBtn">Print all AWBs</button></div>
+                <div class="section-head"><div><h3>Bulk booking preview</h3><p>All labels created. Print them one by one or all at once.</p></div><button class="action-btn" id="bulkPrintAllBtn">Print all labels</button></div>
                 <div id="bulkPreviewList"></div>
               </div>
             </section>
@@ -3559,7 +3565,7 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
               </div>
 
               <div class="panel mt-14 nvsc" id="nvShopifyAppPanel">
-                <div class="nvsc-hd"><span class="nvsc-mark is-shopify" aria-hidden="true">S</span><div class="nvsc-t"><h3>Shopify</h3><p>Install the <b>NovaX Logistics</b> app and paste one code into it. No webhooks, no signing secrets, and nothing of yours to paste in here.</p></div><span class="chip" id="nvShopifyChip" hidden></span></div>
+                <div class="nvsc-hd"><span class="nvsc-mark is-shopify" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none"><path d="M5 8h14l-1.2 12H6.2z" fill="#fff"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M13.6 11.6c-.5-.3-1-.4-1.6-.4-1 0-1.7.5-1.7 1.3 0 1.5 3.2 1.2 3.2 3 0 1-.9 1.7-2.1 1.7-.7 0-1.3-.2-1.8-.5" stroke="#4f7a33" stroke-width="1.4" stroke-linecap="round"/></svg></span><div class="nvsc-t"><h3>Shopify</h3><p>Install the <b>NovaX Logistics</b> app and paste one code into it. No webhooks, no signing secrets, and nothing of yours to paste in here.</p></div><span class="chip" id="nvShopifyChip" hidden></span></div>
                 <div id="nvShopifyStores" class="mt-12"></div>
                 <ol class="nvsc-steps" id="nvShopifyConnectIntro">
                   <li>Install the <b>NovaX Logistics</b> app from your Shopify admin.</li>
@@ -3572,13 +3578,13 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
               </div>
 
               <details class="panel mt-14 nvsc nvsc-fold" id="nvWooPanel">
-                <summary class="nvsc-hd"><span class="nvsc-mark is-woo" aria-hidden="true">W</span><div class="nvsc-t"><h3>WooCommerce</h3><p>An order is booked once, when it reaches Processing.</p></div><span class="chip" id="wooStatusChip">Not connected</span></summary>
+                <summary class="nvsc-hd"><span class="nvsc-mark is-woo" aria-hidden="true"><svg viewBox="0 0 28 20" width="26" height="19" fill="none"><rect x="1" y="1" width="26" height="14" rx="4" fill="#fff"/><path d="M8 19l2-4h4z" fill="#fff"/><text x="14" y="11.4" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="8" fill="#7f54b3">Woo</text></svg></span><div class="nvsc-t"><h3>WooCommerce</h3><p>An order is booked once, when it reaches Processing.</p></div><span class="chip" id="wooStatusChip">Not connected</span></summary>
                 <div class="nvsc-body">
                   <div class="nvpk-step"><i>1</i><b>Enter your store and its REST API key</b></div>
                   <p class="footer-note">Make the key in WooCommerce &rarr; Settings &rarr; Advanced &rarr; REST API, with <b>Read/Write</b> permission.</p>
                   <div class="field"><label for="wooStoreUrl">Store URL</label><input id="wooStoreUrl" placeholder="https://yourstore.com"></div>
-                  <div class="field"><label for="wooKey">Consumer Key</label><input id="wooKey" aria-label="WooCommerce key" placeholder="ck_..."></div>
-                  <div class="field"><label for="wooSecret">Consumer Secret</label><input id="wooSecret" aria-label="WooCommerce secret" type="password" autocomplete="off" spellcheck="false" placeholder="cs_..."><button type="button" class="ghost-btn" style="margin-top:6px;min-height:34px;padding:4px 10px;font-size:12px" onclick="var i=document.getElementById('wooSecret');var on=i.type==='password';i.type=on?'text':'password';this.textContent=on?'Hide secret':'Show secret'">Show secret</button></div>
+                  <div class="field"><label for="wooKey">Consumer key</label><input id="wooKey" aria-label="WooCommerce key" placeholder="ck_..."></div>
+                  <div class="field"><label for="wooSecret">Consumer secret</label><input id="wooSecret" aria-label="WooCommerce secret" type="password" autocomplete="off" spellcheck="false" placeholder="cs_..."><button type="button" class="ghost-btn" style="margin-top:6px;min-height:34px;padding:4px 10px;font-size:12px" onclick="var i=document.getElementById('wooSecret');var on=i.type==='password';i.type=on?'text':'password';this.textContent=on?'Hide secret':'Show secret'">Show secret</button></div>
                   <div class="inline-actions mt-10"><button class="action-btn" onclick="connectStore('woocommerce')">Save connection</button></div>
                   <div class="field" id="wooWebhookResult" style="display:none;margin-top:10px">
                     <div class="nvpk-step"><i>2</i><b>Add two webhooks in WooCommerce</b></div>
@@ -3603,9 +3609,9 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
                 <div class="field" id="webWebhookResult" style="display:none;margin-top:10px">
                   <div class="nvpk-step"><i>2</i><b>Give these to your developer</b></div>
                   <p class="footer-note">Your site should POST new orders as JSON to the URL below, with header <b>X-NovaX-Signature</b> set to the hex HMAC-SHA256 of the raw JSON body using the secret below.</p>
-                  <label class="mt-8">Order Push URL</label>
+                  <label class="mt-8">Order push URL</label>
                   <div class="inline-actions"><input id="webIntakeUrlOut" readonly style="flex:1" aria-label="Order intake URL for your website"><button class="ghost-btn" onclick="copyFieldValue('webIntakeUrlOut')">Copy</button></div>
-                  <label class="mt-8">Signing Secret</label>
+                  <label class="mt-8">Signing secret</label>
                   <div class="inline-actions"><input id="webSecretOut" aria-label="Generated web signing secret" type="password" readonly autocomplete="off" style="flex:1"><button class="ghost-btn" onclick="copyFieldValue('webSecretOut')">Copy</button></div>
                 </div>
                 </div>
@@ -3625,7 +3631,7 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
               <div class="panel mt-14">
                 <div class="section-head"><div><h3>All parcels</h3><p>Filter the full parcel list by search, status, and date range.</p></div></div>
                 <div class="filter-bar">
-                  <div class="field"><label for="repSearch">Search</label><input id="repSearch" placeholder="AWB, consignee, city, status"></div>
+                  <div class="field"><label for="repSearch">Search</label><input id="repSearch" placeholder="Tracking number, customer, city, status"></div>
                   <div class="field"><label for="repStatus">Status</label><select id="repStatus"></select></div>
                   <div class="field"><label for="repFrom">Booking date from</label><input type="date" id="repFrom"></div>
                   <div class="field"><label for="repTo">Booking date to</label><input type="date" id="repTo"></div>
@@ -3633,7 +3639,7 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
                 </div>
                 <div class="wide-scroll">
                   <table id="clientReportFullTable">
-                    <thead><tr><th>AWB</th><th>Date</th><th>Consignee</th><th>Status</th><th>COD</th><th>Fee</th><th>Time<br><span class="footer-note" style="font-weight:600">waiting, or time taken</span></th></tr></thead>
+                    <thead><tr><th>Tracking no.</th><th>Date</th><th>Customer</th><th>Status</th><th>COD</th><th>Fee</th><th>Time<br><span class="footer-note" style="font-weight:600">waiting, or time taken</span></th></tr></thead>
                     <tbody id="clientReportFullRows"></tbody>
                   </table>
                 </div>
@@ -3706,7 +3712,7 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
                 <ol class="nv-w2-rail" id="nvWalletRail" aria-label="Where your money is">
                   <li data-stage="transit"><span>In transit</span><strong id="nvRailTransit">Rs 0</strong><em>rider still collecting</em></li>
                   <li data-stage="clearing"><span>Clearing</span><strong id="nvMhCounting">Rs 0</strong><em>delivered, being invoiced</em></li>
-                  <li data-stage="available" class="is-now"><span>Available</span><strong class="nv-w2-here">&#8593;</strong><em>the figure above</em></li>
+                  <li data-stage="available" class="is-now"><span>Available</span><strong class="nv-w2-here">&#8593;</strong><em>yours to withdraw</em></li>
                   <li data-stage="requested"><span>Requested</span><strong id="nvRailReq">Rs 0</strong><em>being paid to your bank</em></li>
                   <li data-stage="paid"><span>Paid</span><strong id="nvMhPaid">Rs 0</strong><em id="nvRailPaidSub">lifetime, into your bank</em></li>
                 </ol>
@@ -3897,7 +3903,7 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
                   <details class="panel nv-pf-sec" data-nv-fold="phone" open>
                     <summary class="section-head"><div><h3>Preview</h3><p>How your name, logo and colour appear.</p></div></summary>
                     <div class="footer-note nv-pf-plabel">Your dashboard</div>
-                    <div class="nv-pf-dash"><div class="nv-pf-av" id="nvPfPvDash"></div><div><b id="nvPfPvDashName">Your shop</b><span>workspace</span></div></div>
+                    <div class="nv-pf-dash"><div class="nv-pf-av" id="nvPfPvDash"></div><div><b id="nvPfPvDashName">Your shop</b><span>NovaX portal</span></div></div>
                     <div class="footer-note nv-pf-plabel">Your customer's tracking link</div>
                     <div class="nv-brand-preview nv-pf-track" id="nvPfPvTrack">
                       <div class="nv-bp-bar" id="nvPfPvBar"><div class="nv-bp-logo" id="nvPfPvLogo"></div><div class="nv-bp-t"><strong id="nvPfPvName">Your shop</strong><span>Your order &middot; delivered by NovaX Logistics</span></div></div>
@@ -3944,8 +3950,9 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
                 <div class="section-head"><div><h3>Team</h3><p>Give each person their own login instead of sharing your password. Their role decides what they can open.</p></div><button class="action-btn" id="inviteUserBtn">Add a team member</button></div>
                 <div class="ops-list" id="subAccountList"></div>
               </div>
-              <div class="panel mt-14">
-                <div class="section-head"><div><h3>What each role can do</h3><p>You pick the role when you add someone.</p></div></div>
+              <!-- #92 (1 Dec 2026): folded; open it when choosing a role. -->
+              <details class="panel mt-14 nvtm-roles-d">
+                <summary class="section-head"><div><h3>What each role can do</h3><p>You pick the role when you add someone.</p></div><span class="nvtm-roles-more" aria-hidden="true">Show</span></summary>
                 <div class="nvtm-roles">
                   <div><b>Owner</b><span>Everything, including the Wallet, withdrawals and the team.</span></div>
                   <div><b>Finance</b><span>Wallet, invoices and reports. Cannot book parcels or withdraw.</span></div>
@@ -3953,7 +3960,7 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
                   <div><b>Support</b><span>Follows parcels and answers support tickets. No booking, no Wallet.</span></div>
                 </div>
                 <p class="footer-note mt-12">Only an Owner can withdraw money, change the bank account, or add and remove team members.</p>
-              </div>
+              </details>
             </section>
             <!-- AI SUPPORT -->
             <section class="client-module" id="client-tickets">
@@ -3974,7 +3981,7 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
                 <div class="form-grid">
                   <div class="field" style="grid-column:1/-1"><label for="nvTkSubject">What is the issue?</label><input id="nvTkSubject" maxlength="150" placeholder="e.g. COD not received"></div>
                   <div class="field"><label for="nvTkAwb">Tracking number (optional)</label><input id="nvTkAwb" maxlength="20" placeholder="N5990018" autocapitalize="characters"></div>
-                  <div class="field"><label for="nvTkPriority">Priority</label><select id="nvTkPriority"><option value="low">Low</option><option value="normal" selected>Normal</option><option value="high">High</option></select></div>
+                  <!-- #86: everyone picks High, so the reason sets the priority and the field is not shown. --><div class="field" hidden><label for="nvTkPriority">Priority</label><select id="nvTkPriority"><option value="low">Low</option><option value="normal" selected>Normal</option><option value="high">High</option></select></div>
                   <div class="field" style="grid-column:1/-1"><label for="nvTkBody">Details</label><textarea id="nvTkBody" rows="3" maxlength="4000" placeholder="What happened, what you need, and any reference numbers."></textarea></div>
                 </div>
                 <div class="inline-actions mt-12"><button class="action-btn" id="nvTkSubmit">Open ticket</button></div>
@@ -4093,22 +4100,22 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
         <button class="modal-close" type="button" onclick="nvCloseEditParcel()" aria-label="Close">&times;</button>
       </div>
       <div class="form-grid">
-        <div class="field"><label for="nvEdName">Consignee Name <span class="required-star">*</span></label><input id="nvEdName" maxlength="120"></div>
-        <div class="field"><label for="nvEdPhone">Phone <span class="required-star">*</span></label><input type="tel" inputmode="numeric" autocomplete="tel" id="nvEdPhone"></div>
-        <div class="field"><label for="nvEdCity">Destination City <span class="required-star">*</span></label>
+        <div class="field"><label for="nvEdName">Customer name</label><input id="nvEdName" maxlength="120"></div>
+        <div class="field"><label for="nvEdPhone">Phone</label><input type="tel" inputmode="numeric" autocomplete="tel" id="nvEdPhone"></div>
+        <div class="field"><label for="nvEdCity">Destination city</label>
           <select id="nvEdCity" class="nv-city-native"><option value="">Select destination city…</option><optgroup label="Main cities"><option>Lahore</option><option>Karachi</option><option>Islamabad</option><option>Rawalpindi</option></optgroup><optgroup label="More cities"><option>Faisalabad</option><option>Multan</option><option>Sahiwal</option><option>Okara</option><option>Chichawatni</option><option>Harappa</option><option>Yousuf Wala</option><option>Adda Gamber</option></optgroup></select><div class="nv-cityp" id="nvEdCityTiles" role="group" aria-label="Destination city"></div></div>
-        <div class="field"><label for="nvEdCod">COD Amount <span class="required-star">*</span></label><input id="nvEdCod" type="number" min="0" inputmode="numeric"></div>
-        <div class="field"><label for="nvEdCategory">Product Details <span class="required-star">*</span></label><input id="nvEdCategory" maxlength="140"></div>
-        <div class="field"><label for="nvEdWeight">Package Weight</label><input id="nvEdWeight" maxlength="20" placeholder="0.8 kg"></div>
-        <div class="field"><label for="nvEdService">Service Type</label><input id="nvEdService" class="nv-fixed-field" value="COD Standard" readonly tabindex="-1" aria-readonly="true"></div>
-        <div class="field"><label for="nvEdPaymentMode">Payment Mode</label><select id="nvEdPaymentMode"><option>COD</option><option>Non COD Prepaid</option></select></div>
+        <div class="field"><label for="nvEdCod">COD amount</label><input id="nvEdCod" type="number" min="0" inputmode="numeric"></div>
+        <div class="field"><label for="nvEdCategory">Product details</label><input id="nvEdCategory" maxlength="140"></div>
+        <div class="field"><label for="nvEdWeight">Package weight</label><input id="nvEdWeight" maxlength="20" placeholder="0.8 kg"></div>
+        <div class="field"><label for="nvEdService">Service type</label><input id="nvEdService" class="nv-fixed-field" value="COD Standard" readonly tabindex="-1" aria-readonly="true"></div>
+        <div class="field"><label for="nvEdPaymentMode">Payment mode</label><select id="nvEdPaymentMode"><option>COD</option><option>Non COD Prepaid</option></select></div>
         <div class="field"><label for="nvEdFragile">Fragile</label><select id="nvEdFragile"><option>No</option><option>Yes</option></select></div>
-        <div class="field"><label for="nvEdAllowOpen">Allow to Open</label><select id="nvEdAllowOpen"><option value="No">No &mdash; do not allow</option><option value="Yes">Yes &mdash; customer may open before paying</option></select></div>
-        <div class="field"><label for="nvEdOrderId">Your Order ID</label><input id="nvEdOrderId" maxlength="40"></div>
-        <div class="field"><label for="nvEdFee">Delivery Charge</label>
+        <div class="field"><label for="nvEdAllowOpen">Allow to open</label><select id="nvEdAllowOpen"><option value="No">No &mdash; do not allow</option><option value="Yes">Yes &mdash; customer may open before paying</option></select></div>
+        <div class="field"><label for="nvEdOrderId">Your order ID <span class="footer-note" style="text-transform:none;letter-spacing:0;font-weight:600">optional</span></label><input id="nvEdOrderId" maxlength="40"></div>
+        <div class="field"><label for="nvEdFee">Delivery charge</label>
           <input id="nvEdFee" class="nv-locked" readonly tabindex="-1" aria-readonly="true">
           <div class="footer-note mt-4">Fixed at booking. If this looks wrong, open a support ticket and we will correct it.</div></div>
-        <div class="field" style="grid-column:1/-1"><label for="nvEdAddress">Delivery Address <span class="required-star">*</span></label><textarea id="nvEdAddress" rows="3" maxlength="400"></textarea></div>
+        <div class="field" style="grid-column:1/-1"><label for="nvEdAddress">Delivery address</label><textarea id="nvEdAddress" rows="3" maxlength="400"></textarea></div>
       </div>
       <div class="footer-note nv-notice-warm" id="nvEditParcelError" style="display:none;border-radius:10px;padding:10px 12px;margin-top:12px"></div>
       <div class="inline-actions mt-14" style="flex-wrap:wrap;gap:8px">
@@ -4164,11 +4171,11 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
 
   <div class="modal-overlay" id="awbModal" role="dialog" aria-modal="true" aria-label="AWB created">
     <div class="modal-card">
-      <div class="modal-head"><h3>AWB created</h3><button class="modal-close" aria-label="Close" onclick="closeAwbModal()">&times;</button></div>
+      <div class="modal-head"><h3>Label ready</h3><button class="modal-close" aria-label="Close" onclick="closeAwbModal()">&times;</button></div>
       <div id="awbModalBody"></div>
       <div id="awbPrintModeToggle" class="inline-actions mt-12"></div>
       <div id="awbShareActions" class="inline-actions" style="margin-top:10px;flex-wrap:wrap;gap:6px"></div>
-      <div class="inline-actions mt-14"><button class="action-btn" id="awbModalPrint">Print Air Way Bill</button><button class="ghost-btn" onclick="closeAwbModal()">Close</button></div>
+      <div class="inline-actions mt-14"><button class="action-btn" id="awbModalPrint">Print air way bill</button><button class="ghost-btn" onclick="closeAwbModal()">Close</button></div>
     </div>
   </div>
 
@@ -4836,6 +4843,18 @@ html[data-theme="dark"] .nv-ls td.idx{ color:#666 !important; }
 .nvw-act:active:not(:disabled) i{transform:scale(.95)}
 .nvw-act:focus-visible{outline:2px solid var(--nvu-accent);outline-offset:2px}
 .nvw-act:disabled{cursor:not-allowed;opacity:.45}
+/* #71-73: a wallet that has never moved shows the card and one line. */
+/* #63 (1 Dec 2026): on a phone the round NovaX AI button sat on top of the
+   booking form's fields. On New booking it steps aside; AI stays in More.
+   #68: with no parcels there is nothing to search, so the header search
+   icon waits for the first parcel. */
+@media (max-width:760px){body:has(#client-newBooking.active) .nvauto-btn{display:none!important}}
+body:has(#client-dashboard.nv-zero) #nvSearchBtn,body:has(#client-dashboard.nv-zero) .nv-search-mobile{display:none!important}
+#nvPhPrint[hidden],.realtime[hidden],#nvTkReasons[hidden]{display:none!important}
+#clientMenu .client-tab[data-client-tab="loadSheet"],#client-awbLabel.nvlb-zero .nvlb .section-head .inline-actions,#client-awbLabel.nvlb-zero #nvPickupPanel,#client-awbLabel.nvlb-zero .nvlb-prev{display:none!important}
+.field[hidden]{display:none!important}
+@media (min-width:761px){#nvPasteInput{min-height:84px}}
+#client-money.nvw-new .nv-w2-rail,#client-money.nvw-new #nvwFilters,#client-money.nvw-new #nvInvoicePanel,#client-money.nvw-new #walletIncomingPanel,#client-money.nvw-new #nvwActStatement,#client-money.nvw-new #nvwActReceipts,#client-money.nvw-new #nvwId,#client-money.nvw-new .nvw-last{display:none!important}
 .nvw-act span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .nvw-act[hidden]{display:none}
 #nvMhWithdrawBtn i{background:var(--nvu-accent);border-color:var(--nvu-accent);color:var(--nvu-accent-ink)}
@@ -6265,18 +6284,18 @@ body:has(#nvStaleBanner) #nvOfflineBanner{ display:none !important; }
 .nv-fly-head h3{margin:0;font-size:22px;letter-spacing:-.01em}
 .nv-fly-head p{margin:4px 0 0;color:var(--nvu-ink-2);font-size:13.5px;line-height:1.45}
 .nv-fly-wal{flex:none;display:grid;text-align:right;padding:8px 12px;border-radius:12px;background:var(--nvu-bg-2);border:1px solid var(--nvu-line)}
-.nv-fly-wal span{font-size:11px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--nvu-ink-2)}
+.nv-fly-wal span{font-size:12px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--nvu-ink-2)}
 .nv-fly-wal b{font-size:15px;font-variant-numeric:tabular-nums;color:var(--nvu-ink)}
 .nv-fly-how{list-style:none;display:flex;gap:6px 18px;flex-wrap:wrap;margin:14px 0 16px;padding:0;font-size:12.5px;font-weight:700;color:var(--nvu-ink-2)}
 .nv-fly-how li{display:flex;align-items:center;gap:7px}
-.nv-fly-how b{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;background:var(--nvu-bg-2);border:1px solid var(--nvu-line-2);color:var(--nvu-ink)}
+.nv-fly-how b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:var(--nvu-bg-2);border:1px solid var(--nvu-line-2);color:var(--nvu-ink)}
 .nv-fly-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
 .nv-fly-card{position:relative;display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--nvu-line);border-radius:16px;background:var(--nvu-bg);transition:border-color .15s,background .15s,transform .15s}
 .nv-fly-card:hover{border-color:var(--nvu-line-2)}
 .nv-fly-card.on{border-color:var(--nvu-accent);background:var(--nvu-bg-2);box-shadow:inset 0 0 0 1px var(--nvu-accent)}
 .nv-fly-card.is-skel{min-height:190px;background:var(--nvu-bg-2);animation:nvFlyPulse 1.2s ease-in-out infinite alternate}
 @keyframes nvFlyPulse{to{opacity:.55}}
-.nv-fly-pop{position:absolute;top:10px;right:10px;padding:3px 8px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.03em;background:var(--nvu-accent);color:var(--nvu-accent-ink,#fff)}
+.nv-fly-pop{position:absolute;top:10px;right:10px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.03em;background:var(--nvu-accent);color:var(--nvu-accent-ink,#fff)}
 .nv-fly-ill{width:52px;height:56px;display:grid;place-items:center;border-radius:12px;background:var(--nvu-bg-2)}
 .nv-fly-card.on .nv-fly-ill{background:var(--nvu-bg)}
 .nv-fly-bag{width:40px;height:48px;fill:none;stroke:var(--nvu-ink-2);stroke-width:1.6;stroke-linecap:round}
@@ -6329,7 +6348,7 @@ body:has(#nvStaleBanner) #nvOfflineBanner{ display:none !important; }
 .nv-fly .nv-sw-cancel{background:transparent!important;border:1px solid var(--nvu-line-2)!important;color:var(--nvu-bad-fg,#b3261e)!important;min-height:40px;box-shadow:none!important}
 .nv-fly .nv-fly-again{background:transparent!important;border:1px solid var(--nvu-line-2)!important;color:var(--nvu-ink)!important;min-height:40px;box-shadow:none!important}
 .nv-fly-done{text-align:center;animation:nvSwIn .25s ease-out}
-body.nv-fly-new #clientMenu .client-tab[data-client-tab="flyers"]::after{content:"";flex:none;width:8px;height:8px;margin-left:8px;border-radius:50%;background:var(--nvu-accent)}
+body.nv-fly-new #clientMenu .client-tab[data-client-tab="flyers"]::after{content:"New";flex:none;margin-left:auto;padding:2px 7px;border-radius:999px;background:var(--nvu-accent);color:var(--nvu-accent-ink);font-size:11px;font-weight:800;line-height:1.3}
 @media (max-width:700px){
   .nv-fly-head h3{font-size:19px}
   .nv-fly-grid{grid-template-columns:1fr;gap:8px}
@@ -6871,7 +6890,7 @@ tr.nv-rc-hl>td:first-child{box-shadow:inset 3px 0 0 var(--nvu-good-fg)}
    Shipped without it on 8 Oct 2026: the entry showed for every merchant while the feature was off. */
 body:not(.nv-rc-on) #clientMenu .client-tab[data-client-tab="recover"],
 body:not(.nv-rc-on) .client-tab[data-client-tab="recover"]{display:none!important}
-body.nv-rc-new #clientMenu .client-tab[data-client-tab="recover"]::after{content:"";flex:none;width:8px;height:8px;margin-left:8px;border-radius:50%;background:var(--nvu-accent)}
+body.nv-rc-new #clientMenu .client-tab[data-client-tab="recover"]::after{content:"New";flex:none;margin-left:auto;padding:2px 7px;border-radius:999px;background:var(--nvu-accent);color:var(--nvu-accent-ink);font-size:11px;font-weight:800;line-height:1.3}
 #clientMenu .client-tab[data-client-tab="reports"]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2020V10M10%2020V4M16%2020v-7M21%2020H3%22%2F%3E%3C%2Fsvg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2020V10M10%2020V4M16%2020v-7M21%2020H3%22%2F%3E%3C%2Fsvg%3E")}
 #clientMenu .client-tab[data-client-tab="profile"]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%228%22%20r%3D%224%22%2F%3E%3Cpath%20d%3D%22M4%2021a8%208%200%200%201%2016%200%22%2F%3E%3C%2Fsvg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%228%22%20r%3D%224%22%2F%3E%3Cpath%20d%3D%22M4%2021a8%208%200%200%201%2016%200%22%2F%3E%3C%2Fsvg%3E")}
 #clientMenu .client-tab[data-client-tab="subAccounts"]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%228%22%20r%3D%223.5%22%2F%3E%3Cpath%20d%3D%22M2.5%2020a6.5%206.5%200%200%201%2013%200M16%204.5a3.5%203.5%200%200%201%200%207M18%2014a6.5%206.5%200%200%201%203.5%206%22%2F%3E%3C%2Fsvg%3E");mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%229%22%20cy%3D%228%22%20r%3D%223.5%22%2F%3E%3Cpath%20d%3D%22M2.5%2020a6.5%206.5%200%200%201%2013%200M16%204.5a3.5%203.5%200%200%201%200%207M18%2014a6.5%206.5%200%200%201%203.5%206%22%2F%3E%3C%2Fsvg%3E")}
@@ -7218,6 +7237,7 @@ body:not(.nv-rc-fresh) #clientMenu .nv-recover-promo,
    status, then numbered steps. WooCommerce and "your own website" are
    <details>, folded until used. The step bubbles reuse .nvpk-step. */
 .nvsc-hd{display:flex;align-items:flex-start;gap:12px}
+.nvtm-roles-d>summary{list-style:none;cursor:pointer;margin-bottom:0}.nvtm-roles-d>summary::-webkit-details-marker{display:none}.nvtm-roles-d[open]>summary{margin-bottom:12px}.nvtm-roles-more{font-size:12.5px;font-weight:700;color:var(--nvu-accent);white-space:nowrap}.nvtm-roles-d[open] .nvtm-roles-more{visibility:hidden}
 .nvsc-mark{flex:none;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-weight:850;font-size:16px;color:#fff;background:#33414f}
 .nvsc-mark.is-shopify{background:#4f7a33}
 .nvsc-mark.is-woo{background:#7f54b3}

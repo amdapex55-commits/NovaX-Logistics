@@ -34,7 +34,7 @@ function page({ demo=false, reduce=true } = {}){
 // 1. The cards and their order.
 {
   const p = page(); const cards = p.w.__cards();
-  assert.deepEqual(plain(cards.map(c => c.t)), ["Your workspace is live","Book it","Print the label","Request pickup","Follow every parcel",
+  assert.deepEqual(plain(cards.map(c => c.t)), ["Your portal is open","Book it","Print the label","Request pickup","Follow every parcel",
     "If a customer refuses","COD in your wallet the day it lands","Withdraw to your bank","It is all in the menu"]);
   assert.deepEqual(plain(cards.slice(1,4).map(c => c.k)), ["Step 1 of 3","Step 2 of 3","Step 3 of 3"]);
   for (const c of cards) { assert.ok(c.t && c.b && c.v && c.k, "every card has a label, title, text and picture"); }
@@ -56,7 +56,7 @@ function page({ demo=false, reduce=true } = {}){
   ok("the three payout speeds come from the wallet's own names and fees");
   assert.ok(!/instant|2-3 hours|15 minutes|Create AWB/i.test(all), "no stale wording");
   assert.ok(!/[<]script|undefined|NaN/.test(cards.map(c => c.v).join("")));
-  for (const s of ["Paste order","Labels and pickup","Request pickup","Bulk booking","Shopify","WooCommerce","Team","Reports","Nova Swap","API","NovaX Autopilot","0312 3922558","tracking link"]) assert.ok(all.includes(s), "mentions " + s);
+  for (const s of ["Paste order","Labels and pickup","Request pickup","Bulk booking","Shopify","WooCommerce","Team","Reports","Nova Swap","API","NovaX AI","0312 3922558","tracking link"]) assert.ok(all.includes(s), "mentions " + s);
   ok("covers paste order, labels, pickup, tracking link, refusals, wallet, withdrawal, bulk, stores, team, reports, swap and help");
 }
 
@@ -68,14 +68,14 @@ function page({ demo=false, reduce=true } = {}){
   assert.equal(p.w.document.querySelectorAll(".nvob-dot").length, 9);
   assert.equal(p.text(p.$("#nvObCount")), "1 / 9");
   assert.equal(p.$("#nvObPrev").disabled, true);
-  assert.equal(p.text(p.$("#nvObCard h3")), "Your workspace is live");
+  assert.equal(p.text(p.$("#nvObCard h3")), "Your portal is open");
   assert.ok(p.w.document.body.classList.contains("nvob-lock"));
   const seen = [];
   for (let k = 0; k < 8; k++) { seen.push(p.text(p.$("#nvObCard h3"))); p.$("#nvObNext").click(); await wait(); }
   assert.equal(p.text(p.$("#nvObCount")), "9 / 9");
   assert.equal(p.text(p.$("#nvObNext")), "Book your first parcel");
   assert.equal(p.w.document.querySelectorAll(".nvob-dot.on").length, 9);
-  assert.ok(p.text(p.$(".nvob-where")).startsWith("NovaX Autopilot is on every screen"));
+  assert.ok(p.text(p.$(".nvob-where")).startsWith("NovaX AI is on every screen"));
   p.$("#nvObPrev").click(); await wait();
   assert.equal(p.text(p.$("#nvObCount")), "8 / 9");
   assert.ok(p.$(".nvob-w-i.on") && p.text(p.$(".nvob-w-i.on")).includes("Wallet"), "the withdrawal card lights the Wallet tab");
