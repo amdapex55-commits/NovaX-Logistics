@@ -699,6 +699,10 @@
   }
 
   /* ---------------------------------------------------------- exports */
+  function rangeText(R){
+    var f = function(d){ return new Date(d + "T12:00:00+05:00").toLocaleDateString("en-GB", { day:"numeric", month:"short", year:"numeric", timeZone:TZ }); };
+    return R.a ? (R.a === R.b ? f(R.a) : f(R.a) + " \u2013 " + f(R.b)) : "All time to " + f(R.b);
+  }
   function exportCsv(){
     var list = filtered();
     var head = ["AWB","Booked","Customer","Phone","City","Status","COD","Delivery charge","Delivered at","Time"];
@@ -706,7 +710,11 @@
       return [p.awb, p.date, p.consignee, p.phone, p.city, B.statusLabel(p.status), p.cod, p.fee,
               p.deliveredAt ? new Date(p.deliveredAt).toLocaleString("en-GB", { timeZone:TZ }) : "", B.ageText(p)].map(B.csvCell).join(",");
     }));
-    var R = range(), name = "novax-report-" + (R.a || "all") + "-to-" + R.b + ".csv";
+    /* 1 Dec 2026: the shop, the range and PKT in the name, and a last line
+       saying when (Pakistan time) and for which range it was made. */
+    var R = range(), gen = new Date().toLocaleString("en-GB", { day:"numeric", month:"short", year:"numeric", hour:"numeric", minute:"2-digit", hour12:true, timeZone:TZ });
+    var name = window.__nvExportName ? window.__nvExportName("report", R.a || "start", R.b, "csv") : ("novax-report-" + (R.a || "all") + "-to-" + R.b + ".csv");
+    lines.push("", B.csvCell("Generated " + gen + " in Pakistan time (PKT, UTC+5) \u00b7 Range: " + rangeText(R)));
     var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\n")], { type:"text/csv" })); a.download = name; a.click();
     setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
     var inc = incompleteNote();
@@ -726,7 +734,7 @@
       '<h3 style="margin:16px 0 6px">Parcels (' + list.length + ')</h3><table style="width:100%;border-collapse:collapse;font-size:12px" border="1" cellpadding="5"><thead><tr><th align="left">AWB</th><th>Booked</th><th align="left">Customer</th><th align="left">City</th><th align="left">Status</th><th align="right">COD</th><th align="right">Fee</th></tr></thead>' +
         list.map(function(p){ return '<tr><td>' + esc(p.awb) + '</td><td>' + esc(dLabel(p.date)) + '</td><td>' + esc(p.consignee) + '</td><td>' + esc(p.city) + '</td><td>' + esc(B.statusLabel(p.status)) + '</td><td align="right">' + rs(p.cod) + '</td><td align="right">' + rs(p.fee) + '</td></tr>'; }).join("") +
         '<tr><td colspan="5"><b>Total</b></td><td align="right"><b>' + rs(list.reduce(function(s, p){ return s + p.cod; }, 0)) + '</b></td><td align="right"><b>' + rs(list.reduce(function(s, p){ return s + p.fee; }, 0)) + '</b></td></tr></table>' +
-      '<p style="color:#666;font-size:11px;margin-top:14px">Generated ' + esc(new Date().toLocaleString("en-GB", { timeZone:TZ })) + ' (Pakistan time). Figures cover parcels booked in the period shown.</p></div>';
+      '<p style="color:#666;font-size:11px;margin-top:14px">Generated ' + esc(new Date().toLocaleString("en-GB", { day:"numeric", month:"short", year:"numeric", hour:"numeric", minute:"2-digit", hour12:true, timeZone:TZ })) + ' in Pakistan time (PKT). Range: ' + esc(rangeText(R)) + '. Figures cover parcels booked in this range.</p></div>';
     if (!B.printHtml(html)) B.toast("Could not open the print view.", "error");
   }
 

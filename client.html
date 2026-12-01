@@ -135,7 +135,7 @@ if(A.getLaunchUrl)A.getLaunchUrl().then(function(r){var u=r&&r.url;if(!u)return;
        needs start downloading while the long page is still being read. -->
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link rel="preload" as="script" href="/assets/vendor/supabase-2.117.2.js">
-  <link rel="preload" as="script" href="client-app.min.js?v=98a266fe">
+  <link rel="preload" as="script" href="client-app.min.js?v=a7d5539c">
   <title>NovaX Logistics | Merchant portal</title>
 <link rel="icon" href="/assets/favicon.ico" sizes="32x32">
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
@@ -3056,7 +3056,7 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
   <script src="nv-cnic.js?v=29eecafb" defer></script>
   <script src="nv-track.js?v=8371ee73" defer></script>
   <script src="nv-ai-report.js?v=d223a090" defer></script>
-  <script src="client-app.min.js?v=98a266fe" defer></script>
+  <script src="client-app.min.js?v=a7d5539c" defer></script>
 <script>
 /* Dead-shell guard.
    The portal is now markup plus one deferred bundle. If that bundle fails --
@@ -3327,7 +3327,7 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
                          the saved email into it on open. filteredParcels() then matched
                          nothing, so a merchant with 126 parcels opened the portal to an
                          empty list and no visible reason why. -->
-                    <div class="search"><span aria-hidden="true">⌕</span><input id="clientSearch" type="search" name="nv-parcel-search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore aria-label="Search your parcels" placeholder="Track by tracking number, city, status"></div>
+                    <div class="search"><span aria-hidden="true">⌕</span><input id="clientSearch" type="search" name="nv-parcel-search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore aria-label="Search your parcels" placeholder="Name, phone, AWB or order ID"></div>
                     <div class="inline-actions">
                       <button class="ghost-btn" id="bookParcelBtn">Book new parcel</button>
                       <button class="ghost-btn" id="askAiBtn">Ask AI</button>
@@ -3358,6 +3358,8 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
               <div class="panel">
                 <div class="section-head"><div><h3>New booking</h3><p>One parcel at a time. When you book it, the label opens ready to print.</p></div><button class="action-btn" id="quickBookingBtn" type="submit" form="nvBookingForm">Create booking</button></div>
                 <form id="nvBookingForm">
+                <!-- #31 (1 Dec 2026): say the rule once, up top, instead of a star on every field. -->
+                <p class="nvnb-req" id="nvBookReqNote">Fields not marked <em>optional</em> are required.</p>
                 <div id="nvPasteBox" style="background:var(--panel-soft);border:1px solid #d8ece3;border-radius:var(--radius);padding:12px 14px;margin-bottom:14px">
                   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
                     <div><strong style="font-size:13.5px;color:var(--green-ink)">Paste an order to book</strong><div class="footer-note mt-2 nv-paste-sub">Paste a WhatsApp or Instagram order and the form fills itself.</div></div>
@@ -3398,7 +3400,7 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
                 <div class="nvnb-g">
                   <div class="nvnb-gh"><b aria-hidden="true">2</b><div><h4>Parcel</h4><p>What you are sending and the cash to collect.</p></div></div>
                   <div class="form-grid">
-                    <div class="field"><label for="bookingCod">COD amount</label><input id="bookingCod" type="number" placeholder="e.g. 2500" min="0" required oninput="nvSyncPaymentMode()"><div class="footer-note nv-paymode" id="nvPayModeNote" style="display:none"></div></div>
+                    <div class="field"><label for="bookingCod">COD amount</label><div class="nv-rs"><span aria-hidden="true">Rs</span><input id="bookingCod" type="number" inputmode="numeric" placeholder="e.g. 2500" min="0" required oninput="nvSyncPaymentMode()" aria-describedby="nvCodPreview"></div><div class="nv-fpreview" id="nvCodPreview" aria-live="polite" hidden></div><div class="footer-note nv-paymode" id="nvPayModeNote" style="display:none"></div></div>
                     <!-- Payment Mode was a required question the merchant had already
                        answered by typing the COD amount: above 0 is COD, 0 is
                        prepaid. Asking twice invites the two to disagree, and a
@@ -3408,7 +3410,7 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
                        #bookingPaymentMode keeps working. -->
                     <div class="field"><label>Payment</label><div id="bookingPayMode" class="nv-derived">Cash on delivery</div><div class="footer-note mt-4">Set from the COD amount above. Enter 0 for a prepaid parcel.</div><select id="bookingPaymentMode" hidden aria-hidden="true" tabindex="-1"><option>COD</option><option>Non COD Prepaid</option></select></div>
                     <div class="field"><label for="bookingCategory">Product details</label><input id="bookingCategory" placeholder="Write exact product details" maxlength="140" required></div>
-                    <div class="field"><label for="bookingWeight">Package weight</label><input id="bookingWeight" value="0.8 kg" required oninput="updateZoneRateHint();nvRefreshQuote();nvSyncWeightChips()"><!-- One tap for the weights merchants actually use. The field still      accepts anything typed; the chips only fill it. --><div class="nv-wchips" id="nvWeightChips" role="group" aria-label="Common weights"></div></div>
+                    <div class="field"><label for="bookingWeight">Package weight</label><input id="bookingWeight" value="0.8 kg" required oninput="updateZoneRateHint();nvRefreshQuote();nvSyncWeightChips()" aria-describedby="nvWeightPreview"><div class="nv-fpreview" id="nvWeightPreview" aria-live="polite" hidden></div><!-- One tap for the weights merchants actually use. The field still      accepts anything typed; the chips only fill it. --><div class="nv-wchips" id="nvWeightChips" role="group" aria-label="Common weights"></div></div>
                     <div class="field"><label for="bookingFragile">Fragile</label><select id="bookingFragile" required><option>No</option><option>Yes</option></select></div>
                     <div class="field"><label for="bookingAllowOpen">Allow to open</label><select id="bookingAllowOpen"><option value="No" selected>No &mdash; do not allow</option><option value="Yes">Yes &mdash; customer may open before paying</option></select><div class="footer-note mt-4">Off by default. If Yes, it is printed on the label for the rider.</div></div>
                   </div>
@@ -3469,6 +3471,7 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
                        which is what the request sends. -->
                   <div class="field nv-pk-when"><label for="pickupDay">Pickup day</label><select id="pickupDay"></select></div>
                   <div class="field nv-pk-when"><label for="pickupSlot">Pickup time (Pakistan time)</label><select id="pickupSlot"></select><input type="hidden" id="pickupRequestedFor"></div>
+                  <div class="nv-pk-whenline" id="nvPkWhen" aria-live="polite" style="grid-column:1/-1"></div>
                   <div class="field"><label for="pickupNote">Note for the rider (optional)</label><input id="pickupNote" placeholder="Optional instructions for the rider"></div>
                 </div>
                 <div class="inline-actions mt-10 nvpk-go"><button class="action-btn" id="requestPickupBtn" aria-describedby="pickupBtnHint">Request pickup</button><span class="footer-note" id="pickupBtnHint" role="status"></span></div>
@@ -3887,9 +3890,17 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
                        fact about the account, and Profile is where those live. -->
                   <details class="panel mt-14 nv-pf-sec" id="nvPfSecNotify" data-nv-fold="phone" open>
                     <summary class="section-head"><div><h3>What NovaX sends you</h3><p>So you know exactly what to expect.</p></div></summary>
+                    <!-- #61 (1 Dec 2026): what works today and what is only planned
+                         are two groups now, so "Not yet" can never be read as
+                         applying to phone notifications. -->
+                    <h4 class="nv-notif-h">Live now</h4>
                     <div class="nv-notif-facts">
+                      <div id="nvNotifPush"><span class="chip" data-nv-push-chip>App only</span><div><b>Phone notifications</b><p class="footer-note" data-nv-push-text>In the NovaX phone app: when a parcel is delivered, refused or returned, and when a payout reaches your bank. No offers or ads.</p></div></div>
                       <div><span class="chip good">On</span><div><b>Account emails</b><p class="footer-note">To your login email: when your account is ready, when your first parcel is booked, when your CNIC is checked, and when a payout is sent to your bank. If you haven't booked a parcel yet, up to three reminders in your first week, each with a link to stop them.</p></div></div>
-                      <div><span class="chip">Not yet</span><div><b>Parcel-by-parcel updates by WhatsApp, SMS or email</b><p class="footer-note">Not available yet. Your dashboard shows every parcel's status live, and each parcel's tracking link shows the same to your customer.</p></div></div>
+                    </div>
+                    <h4 class="nv-notif-h nv-notif-soon">Coming soon</h4>
+                    <div class="nv-notif-facts nv-notif-later">
+                      <div><span class="chip">Coming soon</span><div><b>Parcel-by-parcel updates by WhatsApp, SMS or email</b><p class="footer-note">Not available yet. Your dashboard shows every parcel's status live, and each parcel's tracking link shows the same to your customer.</p></div></div>
                     </div>
                   </details>
 
@@ -3929,7 +3940,7 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
                   <div class="inline-actions" style="margin-top:10px"><button type="button" class="action-btn danger" id="nvDelAcctBtn">Ask to delete my account</button></div>
                 </div>
                 <div id="nvDelAcctPending" hidden>
-                  <p class="footer-note" id="nvDelAcctPendingMsg" role="status"></p>
+                  <div class="footer-note" id="nvDelAcctPendingMsg" role="status"></div>
                   <div class="inline-actions" style="margin-top:10px"><button type="button" class="ghost-btn" id="nvDelAcctCancel">Keep my account</button></div>
                 </div>
                 <p class="footer-note" id="nvDelAcctMsg" role="status" aria-live="polite"></p>
@@ -4104,18 +4115,20 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
         <div class="field"><label for="nvEdPhone">Phone</label><input type="tel" inputmode="numeric" autocomplete="tel" id="nvEdPhone"></div>
         <div class="field"><label for="nvEdCity">Destination city</label>
           <select id="nvEdCity" class="nv-city-native"><option value="">Select destination city…</option><optgroup label="Main cities"><option>Lahore</option><option>Karachi</option><option>Islamabad</option><option>Rawalpindi</option></optgroup><optgroup label="More cities"><option>Faisalabad</option><option>Multan</option><option>Sahiwal</option><option>Okara</option><option>Chichawatni</option><option>Harappa</option><option>Yousuf Wala</option><option>Adda Gamber</option></optgroup></select><div class="nv-cityp" id="nvEdCityTiles" role="group" aria-label="Destination city"></div></div>
-        <div class="field"><label for="nvEdCod">COD amount</label><input id="nvEdCod" type="number" min="0" inputmode="numeric"></div>
+        <div class="field"><label for="nvEdCod">COD amount</label><div class="nv-rs"><span aria-hidden="true">Rs</span><input id="nvEdCod" type="number" min="0" inputmode="numeric" aria-describedby="nvEdCodPreview"></div><div class="nv-fpreview" id="nvEdCodPreview" aria-live="polite" hidden></div></div>
         <div class="field"><label for="nvEdCategory">Product details</label><input id="nvEdCategory" maxlength="140"></div>
-        <div class="field"><label for="nvEdWeight">Package weight</label><input id="nvEdWeight" maxlength="20" placeholder="0.8 kg"></div>
+        <div class="field"><label for="nvEdWeight">Package weight</label><input id="nvEdWeight" maxlength="20" placeholder="0.8 kg" aria-describedby="nvEdWeightPreview"><div class="nv-fpreview" id="nvEdWeightPreview" aria-live="polite" hidden></div></div>
         <div class="field"><label for="nvEdService">Service type</label><input id="nvEdService" class="nv-fixed-field" value="COD Standard" readonly tabindex="-1" aria-readonly="true"></div>
         <div class="field"><label for="nvEdPaymentMode">Payment mode</label><select id="nvEdPaymentMode"><option>COD</option><option>Non COD Prepaid</option></select></div>
         <div class="field"><label for="nvEdFragile">Fragile</label><select id="nvEdFragile"><option>No</option><option>Yes</option></select></div>
         <div class="field"><label for="nvEdAllowOpen">Allow to open</label><select id="nvEdAllowOpen"><option value="No">No &mdash; do not allow</option><option value="Yes">Yes &mdash; customer may open before paying</option></select></div>
-        <div class="field"><label for="nvEdOrderId">Your order ID <span class="footer-note" style="text-transform:none;letter-spacing:0;font-weight:600">optional</span></label><input id="nvEdOrderId" maxlength="40"></div>
+        <div class="field"><label for="nvEdOrderId">Your order ID&nbsp;<span class="footer-note" style="text-transform:none;letter-spacing:0;font-weight:600">optional</span></label><input id="nvEdOrderId" maxlength="40"></div>
         <div class="field"><label for="nvEdFee">Delivery charge</label>
           <input id="nvEdFee" class="nv-locked" readonly tabindex="-1" aria-readonly="true">
           <div class="footer-note mt-4">Fixed at booking. If this looks wrong, open a support ticket and we will correct it.</div></div>
         <div class="field" style="grid-column:1/-1"><label for="nvEdAddress">Delivery address</label><textarea id="nvEdAddress" rows="3" maxlength="400"></textarea></div>
+        <!-- #35: the same "this address looks like another city" check the booking form has. -->
+        <div id="nvEdCityWarn" class="nv-city-warn" role="status" style="grid-column:1/-1;display:none"></div>
       </div>
       <div class="footer-note nv-notice-warm" id="nvEditParcelError" style="display:none;border-radius:10px;padding:10px 12px;margin-top:12px"></div>
       <div class="inline-actions mt-14" style="flex-wrap:wrap;gap:8px">
@@ -7449,6 +7462,77 @@ html.nvq-on body>*:not(#nvQueue):not(script):not(style){filter:blur(7px) saturat
 
 /* 4 Nov 2026: contact cells still being fetched (nvContactCell). */
 .nvdr-load{color:var(--nvu-ink-3,#667380);font-style:italic}
+
+/* ═══ Portal polish 31-62 (1 Dec 2026) ═══════════════════════════════════
+   Every colour is a theme token, foreground and background together, so
+   dark mode never gets a themed panel with a hard-coded ink. */
+.nvnb-req{margin:0 0 12px;font-size:12.5px;color:var(--nvu-ink-2)}
+.nvnb-req em{font-style:normal;font-weight:700;color:var(--nvu-ink)}
+.nv-rs{position:relative;display:block}
+.nv-rs>span{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-weight:700;font-size:13px;color:var(--nvu-ink-3);pointer-events:none}
+.nv-rs>input{padding-left:38px!important;width:100%;box-sizing:border-box}
+.nv-fpreview{margin-top:6px;font-size:12px;line-height:1.4;color:var(--nvu-ink-2);font-variant-numeric:tabular-nums}
+.nv-fpreview[data-tone="warn"]{color:var(--nvu-warn-fg);font-weight:700}
+.nv-fpreview[data-tone="bad"]{color:var(--nvu-bad-fg);font-weight:700}
+.nv-fpreview[data-tone]::before{content:"\26A0\FE0E  "}
+.nv-city-warn{background:var(--nvu-warn-bg);border:1px solid var(--nvu-warn-ln);color:var(--nvu-warn-fg);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.5}
+.nv-draft-note{padding:8px 10px;border-radius:10px;background:var(--nvu-info-bg);color:var(--nvu-info-fg);border:1px solid var(--nvu-info-ln);margin-bottom:10px}
+.nv-th-note{width:100%;margin-top:8px;padding:9px 11px;border-radius:10px;background:var(--nvu-neutral-bg);color:var(--nvu-neutral-fg);border:1px solid var(--nvu-neutral-ln);font-size:12px;line-height:1.45}
+.nv-th-note b{display:block;margin-bottom:2px;color:inherit}
+.nv-th-note.warn{background:var(--nvu-warn-bg);color:var(--nvu-warn-fg);border-color:var(--nvu-warn-ln)}
+.nv-pdf-prog{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex-basis:100%;margin-top:8px;font-size:12px;color:var(--nvu-ink-2)}
+.nv-pdf-prog i{flex:1 1 120px;height:6px;border-radius:99px;background:var(--nvu-track,var(--nvu-line));overflow:hidden;display:block}
+.nv-pdf-prog i b{display:block;height:100%;background:var(--nvu-accent);transition:width .25s}
+.nv-pdf-prog .ghost-btn{padding:4px 12px;font-size:12px;min-height:32px}
+.nv-pdf-prog.is-float{position:fixed;left:12px;right:12px;bottom:calc(var(--nv-stack-2,16px) + 12px);z-index:2147481000;margin:0;padding:10px 12px;border-radius:12px;background:var(--nvu-panel);border:1px solid var(--nvu-line);box-shadow:var(--nvu-shadow);max-width:520px;margin-inline:auto}
+.nv-bulk-cities{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.nv-bulk-cities span{padding:3px 9px;border-radius:99px;background:var(--nvu-neutral-bg);color:var(--nvu-neutral-fg);border:1px solid var(--nvu-neutral-ln);font-size:12px}
+.nv-bulk-vsum{margin-top:10px}
+.nv-bulk-vsum .bad b,.nv-bulk-vsum .bad{color:var(--nvu-bad-fg)}
+.nv-bulk-seen{background:var(--nvu-warn-bg);border-color:var(--nvu-warn-ln);color:var(--nvu-warn-fg);margin-bottom:10px}
+.nv-bulk-seen .footer-note{color:inherit}
+.nv-pk-whenline{display:flex;flex-direction:column;gap:3px;font-size:12.5px;line-height:1.45;color:var(--nvu-ink-2)}
+.nv-pk-whenline b{color:var(--nvu-ink)}
+.nv-pk-same{margin-top:4px;padding:7px 10px;border-radius:9px;background:var(--nvu-warn-bg);color:var(--nvu-warn-fg);border:1px solid var(--nvu-warn-ln)}
+mark.nv-hl{background:var(--nvu-warn-bg);color:var(--nvu-warn-fg);border-radius:3px;padding:0 1px;box-shadow:0 0 0 1px var(--nvu-warn-ln)}
+.nv-hl-extra{display:block;margin-top:2px;font-size:11.5px;color:var(--nvu-ink-3);font-variant-numeric:tabular-nums}
+.nv-pc-who .nv-hl-extra{display:block}
+.nv-cod-spark-cap{display:flex;justify-content:space-between;gap:8px;margin-top:2px;font-size:10.5px;opacity:.78;font-variant-numeric:tabular-nums}
+.nv-cod-spark-peak{margin-top:2px;font-size:11px;opacity:.85;line-height:1.35}
+.nvw-wd-sumlist{margin:10px 0 12px;padding:4px 12px;border:1px solid var(--nvu-line);border-radius:12px;background:var(--nvu-bg-2)}
+.nvw-wd-sumlist>div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:13px}
+.nvw-wd-sumlist>div+div{border-top:1px solid var(--nvu-line)}
+.nvw-wd-sumlist dt{color:var(--nvu-ink-2)}
+.nvw-wd-sumlist dd{margin:0;text-align:right;font-weight:700;color:var(--nvu-ink);font-variant-numeric:tabular-nums}
+.nvw-link{display:block;width:100%;margin-top:6px;min-height:44px;background:none;border:0;color:var(--nvu-accent);font:inherit;font-weight:700;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.nvw-link[hidden],.nvw-tapbox[hidden]{display:none}
+.nvw-tapbox{margin-top:8px;padding:12px;border-radius:12px;border:1px solid var(--nvu-line);background:var(--nvu-bg-2);display:grid;gap:8px}
+.nvw-tapbox p{margin:0;font-size:12.5px;color:var(--nvu-ink-2)}
+.nvw-tapbox button{min-height:48px;border-radius:14px;font:inherit;font-size:14.5px;font-weight:800;cursor:pointer}
+.nvw-tapbox button:focus-visible{outline:2px solid var(--nvu-accent);outline-offset:2px}
+.nvw-tapbox button:disabled{opacity:.6;cursor:progress}
+.nvw-copy{margin-left:6px;padding:2px 9px;min-height:28px;border-radius:99px;border:1px solid var(--nvu-line);background:var(--nvu-panel);color:var(--nvu-ink);font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;vertical-align:middle}
+.nvw-copy.is-done{background:var(--nvu-good-bg);color:var(--nvu-good-fg);border-color:var(--nvu-good-ln)}
+.nvw-stmt-err{display:flex;flex-direction:column;gap:4px;margin:12px 0;padding:12px;border-radius:12px;background:var(--nvu-bad-bg);color:var(--nvu-bad-fg);border:1px solid var(--nvu-bad-ln);font-size:13px;line-height:1.45}
+.nv-notif-h{margin:4px 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--nvu-ink-3)}
+.nv-notif-h.nv-notif-soon{margin-top:16px;padding-top:12px;border-top:1px dashed var(--nvu-line)}
+.nv-notif-later{opacity:.85}
+.nv-city-warn .nv-city-use{display:inline-flex;margin-top:8px;min-height:36px;padding:6px 12px;font-size:13px}
+/* One column for the chips, so the three descriptions start at the same x. */
+#client-profile .nv-notif-facts .chip{min-width:6.9em;justify-content:center;text-align:center}
+.nv-del-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 8px}
+.nv-del-facts>div{padding:8px 10px;border-radius:10px;border:1px solid var(--nvu-line);background:var(--nvu-bg-2)}
+.nv-del-facts dt{font-size:11px;color:var(--nvu-ink-3)}
+.nv-del-facts dd{margin:2px 0 0;font-weight:700;color:var(--nvu-ink)}
+@media (max-width:420px){.nv-del-facts{grid-template-columns:1fr}}
+/* #50: the AI button sat over the right-hand amounts of the wallet feed on
+   a phone (and on any screen once text is enlarged). The Money tab hides it,
+   as New booking already does; NovaX AI is still in the menu. */
+@media (max-width:760px),(max-width:47.5em){
+  body:has(#client-money.active) .nvauto-btn,
+  body:has(#client-money.active) #nvAiLauncher,
+  body:has(#client-money.active) .nvai-launcher{display:none!important}
+}
 </style>
 
 <script>

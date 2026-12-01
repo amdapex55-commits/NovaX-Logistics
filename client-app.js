@@ -3768,8 +3768,67 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       }catch(e){}
     };
     window.nvClearAttnFilter=function(){ try{ state.nvAttnFilter=""; saveState(); renderClientParcels(); if(window.__novaxPhase3&&window.__novaxPhase3.cockpit) window.__novaxPhase3.cockpit(); nvRenderAttnFilterBar(); }catch(e){} };
+    /* #47 (1 Dec 2026). Search matched AWB, name, city and status, but not
+       the two things a merchant most often has in hand -- the customer's
+       phone (as "0300 1234567", "+92 300..." or a tail like "4567") and their
+       own order ID -- and it never showed WHY a row matched. Matching is on
+       digits for the phone, so spacing and +92 do not matter, and the matched
+       fragment is marked in the list. */
+    var NV_SEARCH={ q:"", digits:"", cid:null };
+    function nvSearchDigits(q){
+      var d=String(q||"").replace(/\D/g,"");
+      if(/^\s*\+?92/.test(String(q||"")) && d.indexOf("92")===0 && d.length>4) d="0"+d.slice(2);
+      return d;
+    }
+    function nvSearchMatch(p, t, d){
+      if(!t) return "";
+      if(`${p.awb} ${p.consignee} ${p.city} ${p.status}`.toLowerCase().includes(t)) return "text";
+      if(p.orderId && String(p.orderId).toLowerCase().includes(t)) return "order";
+      if(d.length>=4 && /^[\d\s+()\-.]+$/.test(t)){
+        var ph=nvNormPkPhone(p.phone||"");
+        if(ph && ph.indexOf(d)>=0) return "phone";
+      }
+      return "";
+    }
+    function nvHlHtml(text, needle){
+      var s=String(text==null?"":text);
+      if(!needle) return escLabelText(s);
+      var i=s.toLowerCase().indexOf(String(needle).toLowerCase());
+      if(i<0) return escLabelText(s);
+      return escLabelText(s.slice(0,i))+'<mark class="nv-hl">'+escLabelText(s.slice(i,i+needle.length))+'</mark>'+escLabelText(s.slice(i+needle.length));
+    }
+    function nvHl(text){ return nvHlHtml(text, NV_SEARCH.q); }
+    /* When the hit is in a field the list does not show, show that field. */
+    function nvHlExtra(p){
+      var t=NV_SEARCH.q; if(!t) return "";
+      var why=nvSearchMatch(p, t, NV_SEARCH.digits);
+      if(why==="order") return '<span class="nv-hl-extra">Order '+nvHlHtml(p.orderId,t)+'</span>';
+      if(why==="phone"){
+        var ph=nvNormPkPhone(p.phone||""), d=NV_SEARCH.digits, i=ph.indexOf(d);
+        var shown=nvFmtPkPhone(ph), out="", k=0;
+        /* Mark the same digits in the spaced number. */
+        for(var j=0;j<shown.length;j++){
+          var c=shown.charAt(j), isD=/\d/.test(c), inHit=isD && k>=i && k<i+d.length;
+          out+=inHit?'<mark class="nv-hl">'+c+'</mark>':escLabelText(c);
+          if(isD) k++;
+        }
+        return '<span class="nv-hl-extra">Phone '+out.replace(/<\/mark><mark class="nv-hl">/g,"")+'</span>';
+      }
+      return "";
+    }
     function filteredParcels(){
+      /* A different account signed in on this tab: the last one's search and
+         attention filter belong to them, not to this list. */
+      try{
+        var nvCid=state.client&&state.client.id;
+        if(nvCid && NV_SEARCH.cid && String(nvCid)!==String(NV_SEARCH.cid)){
+          var sb0=document.getElementById("clientSearch"); if(sb0){ sb0.value=""; window.__nvSearchOwned=false; }
+          if(state.nvAttnFilter){ state.nvAttnFilter=""; try{ saveState(); }catch(e){} }
+        }
+        if(nvCid) NV_SEARCH.cid=nvCid;
+      }catch(e){}
       const t=(document.getElementById("clientSearch")?.value||"").trim().toLowerCase();
+      NV_SEARCH.q=t; NV_SEARCH.digits=nvSearchDigits(t);
       const reason=nvAttnFilterActive();
       /* nvAttentionReason() ends in a catch-all -- anything it cannot name is
          "Not moved in 24h+" -- which is correct INSIDE the attention set and
@@ -3786,7 +3845,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
          open a list of 2 whenever the range was shorter than the backlog. */
       const base=reason ? ((typeof getCurrentClientParcels==="function")?getCurrentClientParcels():clientScopedParcels()) : clientScopedParcels();
       return base.filter(p=>{
-        if(!`${p.awb} ${p.consignee} ${p.city} ${p.status}`.toLowerCase().includes(t)) return false;
+        if(t && !nvSearchMatch(p, t, NV_SEARCH.digits)) return false;
         if(reason){
           if(!attnSet || !attnSet.has(p.awb)) return false;
           if(typeof nvAttentionReason!=="function" || nvAttentionReason(p)!==reason) return false;
@@ -4474,7 +4533,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
          checkbox and action buttons, and a screen reader read the whole row as
          one "Open journey" button with controls inside it. The AWB is the
          real, focusable button; its click bubbles to the row. */
-      if(rowsHost) rowsHost.innerHTML = cardsOnScreen ? "" : (parcels.map(p=>{ const pr=nvProgressPct(p.status,p); return `<tr data-awb="${escLabelText(p.awb)}" class="clickable-row ${p.awb===state.selectedAwb?"selected":""}${nvRcIs(p)?" nv-rc-hl":""}" onclick="openClientParcelJourney('${p.awb}')"><td style="width:34px" onclick="event.stopPropagation()"><input type="checkbox" data-nv-sel="${escLabelText(p.awb)}" aria-label="Select ${escLabelText(p.awb)}"${(window.__nvSel&&window.__nvSel[p.awb])?" checked":""}></td><td><button type="button" class="nv-awb-open" aria-label="Open journey for ${escLabelText(p.awb)}">${escLabelText(p.awb)}</button> ${nvPaidPill(p)}<br><span class="footer-note" title="Last status update">${p.updated?"Updated "+escLabelText(p.updated):""}</span></td><td>${escLabelText(p.consignee)}<br><span class="footer-note">${escLabelText(p.city)}</span></td><td>${nvCodCell(p)}${nvPayConflictChip(p)}</td><td><span class="status ${statusClass(p)}"><span class="mini-dot"></span>${escLabelText(nvStatusLabel(p.status))}</span>${nvRcTag(p)}${pickupNotice(p)}</td><td>${nvJourneyCell(p,pr)}</td><td onclick="event.stopPropagation()">${nvPickupChipHtml(p)}${nvParcelCardActions(p)||''}${(!nvPickupChipHtml(p)&&!nvParcelCardActions(p))?'<span class="footer-note">&mdash;</span>':''}</td></tr>`; }).join("")||`<tr><td colspan="7">${nvParcelEmptyStateHtml()}</td></tr>`);
+      if(rowsHost) rowsHost.innerHTML = cardsOnScreen ? "" : (parcels.map(p=>{ const pr=nvProgressPct(p.status,p); return `<tr data-awb="${escLabelText(p.awb)}" class="clickable-row ${p.awb===state.selectedAwb?"selected":""}${nvRcIs(p)?" nv-rc-hl":""}" onclick="openClientParcelJourney('${p.awb}')"><td style="width:34px" onclick="event.stopPropagation()"><input type="checkbox" data-nv-sel="${escLabelText(p.awb)}" aria-label="Select ${escLabelText(p.awb)}"${(window.__nvSel&&window.__nvSel[p.awb])?" checked":""}></td><td><button type="button" class="nv-awb-open" aria-label="Open journey for ${escLabelText(p.awb)}">${nvHl(p.awb)}</button> ${nvPaidPill(p)}<br><span class="footer-note" title="Last status update">${p.updated?"Updated "+escLabelText(p.updated):""}</span></td><td>${nvHl(p.consignee)}${nvHlExtra(p)}<br><span class="footer-note">${nvHl(p.city)}</span></td><td>${nvCodCell(p)}${nvPayConflictChip(p)}</td><td><span class="status ${statusClass(p)}"><span class="mini-dot"></span>${escLabelText(nvStatusLabel(p.status))}</span>${nvRcTag(p)}${pickupNotice(p)}</td><td>${nvJourneyCell(p,pr)}</td><td onclick="event.stopPropagation()">${nvPickupChipHtml(p)}${nvParcelCardActions(p)||''}${(!nvPickupChipHtml(p)&&!nvParcelCardActions(p))?'<span class="footer-note">&mdash;</span>':''}</td></tr>`; }).join("")||`<tr><td colspan="7">${nvParcelEmptyStateHtml()}</td></tr>`);
       /* 4 Oct 2026: phone cards are two lines now. Each was ~240px tall --
          checkbox, a centred AWB, a four-cell grid, a progress bar and a
          full-width "Report an issue" on every card -- so five parcels made a
@@ -4482,7 +4541,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
          city, COD. A slim bar and the ETA follow; only buttons that need the
          merchant (confirm re-delivery, change address) stay on the card.
          Edit, Cancel booking and Report an issue live in the drawer a tap away. */
-      if(cardsHost) cardsHost.innerHTML = cardsOnScreen ? (parcels.map(p=>{ const pr=nvProgressPct(p.status,p); return `<article data-awb="${escLabelText(p.awb)}" class="parcel-card nv-pc ${p.awb===state.selectedAwb?"selected":""}${nvRcIs(p)?" nv-rc-hl":""}" onclick="openClientParcelJourney('${p.awb}')"><div class="nv-pc-l1"><label class="nv-pc-sel" onclick="event.stopPropagation()"><input type="checkbox" data-nv-sel="${escLabelText(p.awb)}" aria-label="Select ${escLabelText(p.awb)}"${(window.__nvSel&&window.__nvSel[p.awb])?" checked":""}></label><strong class="nv-pc-awb">${escLabelText(p.awb)}</strong>${nvPaidPill(p)}<span class="status ${statusClass(p)}"><span class="mini-dot"></span>${escLabelText(nvStatusLabel(p.status))}</span></div>${nvRcIs(p)?'<div class="nv-pc-rc">'+nvRcTag(p)+'<span>'+escLabelText(nvRcLine(p))+'</span></div>':""}<div class="nv-pc-l2"><span class="nv-pc-who">${escLabelText(p.consignee)} &middot; ${escLabelText(p.city)}</span><span class="nv-pc-cod">${nvCodCell(p)}</span></div>${nvPayConflictChip(p)}${pickupNotice(p)}<div class="nv-pc-l3">${nvCardJourney(p,pr)}</div>${nvPickupChipHtml(p)}${nvParcelCardActions(p,{ decisionsOnly:true })}</article>`; }).join("")) : "";
+      if(cardsHost) cardsHost.innerHTML = cardsOnScreen ? (parcels.map(p=>{ const pr=nvProgressPct(p.status,p); return `<article data-awb="${escLabelText(p.awb)}" class="parcel-card nv-pc ${p.awb===state.selectedAwb?"selected":""}${nvRcIs(p)?" nv-rc-hl":""}" onclick="openClientParcelJourney('${p.awb}')"><div class="nv-pc-l1"><label class="nv-pc-sel" onclick="event.stopPropagation()"><input type="checkbox" data-nv-sel="${escLabelText(p.awb)}" aria-label="Select ${escLabelText(p.awb)}"${(window.__nvSel&&window.__nvSel[p.awb])?" checked":""}></label><strong class="nv-pc-awb">${nvHl(p.awb)}</strong>${nvPaidPill(p)}<span class="status ${statusClass(p)}"><span class="mini-dot"></span>${escLabelText(nvStatusLabel(p.status))}</span></div>${nvRcIs(p)?'<div class="nv-pc-rc">'+nvRcTag(p)+'<span>'+escLabelText(nvRcLine(p))+'</span></div>':""}<div class="nv-pc-l2"><span class="nv-pc-who">${nvHl(p.consignee)} &middot; ${nvHl(p.city)}${nvHlExtra(p)}</span><span class="nv-pc-cod">${nvCodCell(p)}</span></div>${nvPayConflictChip(p)}${pickupNotice(p)}<div class="nv-pc-l3">${nvCardJourney(p,pr)}</div>${nvPickupChipHtml(p)}${nvParcelCardActions(p,{ decisionsOnly:true })}</article>`; }).join("")) : "";
       /* "Showing 25 of 189" with one control to load more. Without this the
          merchant cannot tell whether the list ended or was truncated. */
       (function(){
@@ -5979,15 +6038,23 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         var host = document.getElementById("bookingName");
         host = host && host.closest(".form-grid");
         if(host && !document.getElementById("nvDraftNote")){
+          /* #36 (1 Dec 2026): "started 40 min ago" left the merchant doing
+             sums, and "Start fresh" did not say it throws the draft away. The
+             exact saved time (Pakistan time, "yesterday" when it was) and a
+             plainly named one-tap Discard. */
           var mins = Math.max(1, Math.round((Date.now() - d.__savedAt)/60000));
-          var when = mins < 60 ? (mins + " min ago") : (Math.round(mins/60) + "h ago");
+          var ago = mins < 60 ? (mins + " min ago") : (Math.round(mins/60) + "h ago");
+          var pk = function(t){ return new Date(t).toLocaleDateString("en-CA",{ timeZone:"Asia/Karachi" }); };
+          var at = new Date(d.__savedAt).toLocaleTimeString("en-GB",{ hour:"numeric", minute:"2-digit", hour12:true, timeZone:"Asia/Karachi" });
+          var dayWord = pk(d.__savedAt) === pk(Date.now()) ? "today" : "yesterday";
           var note = document.createElement("div");
           note.id = "nvDraftNote";
-          note.className = "footer-note";
+          note.className = "footer-note nv-draft-note";
+          note.setAttribute("role","status");
           note.style.cssText = "grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap";
-          note.innerHTML = '<span>Restored the booking you started ' + when + '.</span>' +
-            '<button type="button" class="ghost-btn" style="padding:4px 10px;font-size:12px" ' +
-            'onclick="nvDiscardBookingDraft()">Start fresh</button>';
+          note.innerHTML = '<span>Draft restored \u00b7 saved ' + dayWord + ' at ' + escLabelText(at) + ' PKT (' + ago + ').</span>' +
+            '<button type="button" class="ghost-btn" style="padding:4px 10px;font-size:12px;min-height:32px" ' +
+            'onclick="nvDiscardBookingDraft()" aria-label="Discard the restored draft and empty the form">Discard draft</button>';
           host.insertBefore(note, host.firstChild);
         }
       }catch(e){}
@@ -6012,7 +6079,9 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       nvClearBookingDraft();
       var note = document.getElementById("nvDraftNote");
       if(note && note.parentNode) note.parentNode.removeChild(note);
-      try{ toast("Cleared. Starting fresh."); }catch(e){}
+      try{ toast("Draft discarded. The form is empty."); }catch(e){}
+      /* The button that had focus is gone; put the merchant back at the top. */
+      try{ var f=document.getElementById("bookingName"); if(f) f.focus({ preventScroll:true }); }catch(e){}
     }
     window.nvDiscardBookingDraft = nvDiscardBookingDraft;
 
@@ -6300,7 +6369,46 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         (mode==="a4"
           ? "For a normal office / laser printer. Three labels per A4 sheet, cut along the dashed lines."
           : "For a thermal label printer only. On an office printer this wastes a whole sheet per label.")+
-        '</span>';
+        '</span>'+
+        (mode==="thermal" ? nvThermalNoteHtml() : "");
+    }
+    /* #40 (1 Dec 2026). Thermal is a fixed 100 x 150 mm box: the address
+       keeps 4 lines and the product and packing note 2 each, even after the
+       print path shrinks the type. Two things can spoil a 4x6 label: a
+       printer driver adding its own margins or "fit to page" scaling (the
+       label shifts and is cut at one edge), and long text cut on paper with
+       nothing on screen to say so. Say both before the merchant prints,
+       naming the parcels. The
+       limits were measured on 1 Dec 2026 by laying real labels out with the
+       thermal print sheet and the same shrink-to-fit the print path uses:
+       the address is cut above ~230 characters, the product above ~125 and
+       the packing note above ~110. Line breaks print as spaces. */
+    var NV_THERMAL_MAX={ address:230, product:125, note:110 };
+    function nvThermalLen(t){ return String(t||"").replace(/\s+/g," ").trim().length; }
+    function nvThermalRisk(list){
+      var out=[];
+      (list||[]).forEach(function(p){
+        if(!p) return;
+        var why=[];
+        if(nvThermalLen(p.address)>NV_THERMAL_MAX.address) why.push("address");
+        if(nvThermalLen(p.category)>NV_THERMAL_MAX.product) why.push("product");
+        if(nvThermalLen(p.comments)>NV_THERMAL_MAX.note) why.push("packing note");
+        if(why.length) out.push({ awb:p.awb, why:why });
+      });
+      return out;
+    }
+    function nvThermalNoteHtml(){
+      var cid=state.client&&state.client.id;
+      var queue=(state.parcels||[]).filter(function(p){ return p && p.clientId===cid && /^new booked$/i.test(String(p.status||"")); });
+      var risk=nvThermalRisk(queue);
+      var h='<div class="nv-th-note" role="note"><b>Printer settings for 4\u00d76\u2033 labels</b>'+
+        '<span>Paper size 100 \u00d7 150 mm (4 \u00d7 6 in), margins <i>None</i>, scale 100% (not \u201cFit to page\u201d). The label keeps its own 3 mm safe edge, so nothing important sits at the cut.</span></div>';
+      if(risk.length){
+        var names=risk.slice(0,4).map(function(r){ return escLabelText(r.awb)+" ("+escLabelText(r.why.join(", "))+")"; }).join(", ");
+        h+='<div class="nv-th-note warn" role="alert"><b>'+nvCount(risk.length,"label","labels")+' may be cut short on a 4\u00d76\u2033 label</b>'+
+          '<span>'+names+(risk.length>4?" and "+(risk.length-4)+" more":"")+'. Shorten the text in Edit booking, or print these on A4, which has room for it.</span></div>';
+      }
+      return h;
     }
     /* ── Label PDF download ─────────────────────────────────────────────
        Libraries load only when a merchant asks for a PDF (from jsDelivr, the
@@ -6332,12 +6440,31 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       var label=btn?btn.textContent:"";
       if(btn){ btn.disabled=true; btn.textContent="Preparing PDF…"; }
       var host=null;
+      /* #41 (1 Dec 2026): fifty labels take a while on a phone, and all the
+         merchant saw was a greyed-out button. Say which label is being drawn,
+         and let them stop. The progress line sits right after the button
+         (or at the bottom of the screen when there is none). */
+      var cancelled=false, prog=document.createElement("div");
+      prog.className="nv-pdf-prog"+(btn?"":" is-float"); prog.setAttribute("role","status");
+      prog.innerHTML='<span class="nv-pdf-prog-t">Loading the PDF tools\u2026</span><i aria-hidden="true"><b style="width:4%"></b></i>'+
+        '<button type="button" class="ghost-btn nv-pdf-cancel">Cancel</button>';
+      prog.querySelector(".nv-pdf-cancel").addEventListener("click",function(){ cancelled=true; this.disabled=true; this.textContent="Stopping\u2026"; });
+      try{ if(btn && btn.parentNode) btn.insertAdjacentElement("afterend",prog); else document.body.appendChild(prog); }catch(e){}
+      function step(i,n){
+        var t=prog.querySelector(".nv-pdf-prog-t"), b=prog.querySelector("i b");
+        if(t) t.textContent=n>1?("Drawing label "+i+" of "+n+"\u2026"):"Drawing the label\u2026";
+        if(b) b.style.width=Math.max(4,Math.round((i-1)/n*100))+"%";
+        if(btn) btn.textContent=n>1?("PDF "+i+" of "+n+"\u2026"):"Preparing PDF…";
+      }
+      function stopIfCancelled(){ if(cancelled){ var e=new Error("cancelled"); e.nvCancelled=true; throw e; } }
       function done(){
         nvDownloadLabelsPdf._busy=false;
         if(host&&host.parentNode) host.parentNode.removeChild(host);
+        if(prog&&prog.parentNode) prog.parentNode.removeChild(prog);
         if(btn){ btn.disabled=false; btn.textContent=label; }
       }
       return nvPdfLibs().then(function(){
+        stopIfCancelled();
         /* Off-screen, fixed width, and forced LIGHT: the label takes its
            background from the theme, so in dark mode it would render dark. */
         host=document.createElement("div");
@@ -6366,8 +6493,9 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         var blocks=Array.from(host.querySelectorAll(".nv-pdf-label"));
         /* One label at a time, so a 50-label download does not hold 50
            canvases in a phone's memory at once. */
-        return blocks.reduce(function(chain,block){
+        return blocks.reduce(function(chain,block,bi){
           return chain.then(function(){
+            stopIfCancelled(); step(bi+1,blocks.length);
             return window.html2canvas(block,{ scale:2, backgroundColor:"#ffffff", useCORS:true, logging:false })
               .then(function(canvas){
                 var w=usableW, h=canvas.height*usableW/canvas.width, maxH=pageH-margin*2;
@@ -6379,8 +6507,10 @@ Track your parcel: ${trackingUrl(p.awb)}`;
                 canvas.width=canvas.height=0;
               });
           });
-        },Promise.resolve()).then(function(){ return doc; });
+        },Promise.resolve()).then(function(){ stopIfCancelled(); return doc; });
       }).then(function(doc){
+        try{ var pt=prog.querySelector(".nv-pdf-prog-t"), pb=prog.querySelector("i b"), pc=prog.querySelector(".nv-pdf-cancel");
+             if(pt) pt.textContent="PDF ready."; if(pb) pb.style.width="100%"; if(pc) pc.hidden=true; }catch(e){}
         var name=(parcels.length===1?("NovaX-AWB-"+parcels[0].awb):("NovaX-AWBs-"+parcels.length))+".pdf";
         var blob=doc.output("blob");
         var file=null;
@@ -6424,6 +6554,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         download(); markPrinted();
       }).then(function(){ done(); return true; }).catch(function(e){
         done();
+        if(e && e.nvCancelled){ toast("PDF cancelled. Nothing was downloaded."); return false; }
         toast("Could not create the PDF: "+String((e&&e.message)||e)+". Try again, or use Print Now.","error");
         return false;
       });
@@ -7396,6 +7527,31 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       setTimeout(function nvLate(){ if(window.nvNativePrintOpen){ setTimeout(nvLate,1000); return; } restore(); },8000);
     }
 
+    /* #56/#57 (1 Dec 2026): every export used to download as "novax-report.csv"
+       or "NovaX-wallet-statement-2026-11.csv", so two shops (or two ranges)
+       overwrote each other in Downloads and nothing in the file said which
+       time zone its dates were in. Names now carry the shop, the range and
+       PKT; files end with when they were made, in Pakistan time, and the
+       range they cover. */
+    function nvFileSlug(){
+      var n=String((state.client&&state.client.name)||"merchant").normalize?String((state.client&&state.client.name)||"merchant").normalize("NFKD"):String((state.client&&state.client.name)||"merchant");
+      n=n.replace(/[\u0300-\u036f]/g,"").replace(/&/g," and ").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,32);
+      return n||"merchant";
+    }
+    function nvFileStamp(){ return new Date().toLocaleDateString("en-CA",{ timeZone:"Asia/Karachi" }); }
+    function nvExportName(what, from, to, ext){
+      var r=from&&to?(from===to?from:from+"_to_"+to):(to?"to_"+to:nvFileStamp());
+      return "NovaX-"+nvFileSlug()+"-"+what+"-"+r+"-PKT."+ext;
+    }
+    function nvPkGenerated(){
+      return new Date().toLocaleString("en-GB",{ day:"numeric", month:"short", year:"numeric", hour:"numeric", minute:"2-digit", hour12:true, timeZone:"Asia/Karachi" });
+    }
+    /* Two trailing rows: a blank, then the provenance line. Spreadsheet
+       tools read it as a note under the table. */
+    function nvCsvFooterRows(rangeText){
+      return [[""],["Generated "+nvPkGenerated()+" in Pakistan time (PKT, UTC+5)"+(rangeText?" \u00b7 Range: "+rangeText:"")]];
+    }
+    window.__nvExportName=nvExportName; window.__nvPkGenerated=nvPkGenerated;
     function nvDocHead(title,sub,metaLines){
       var c=(state.client&&state.client.name)||"Merchant";
       return '<div class="nv-doc"><div class="nv-doc-head">'+
@@ -8379,7 +8535,10 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       const rows=res.rows;
       const head=["AWB","Date","Consignee","City","Status","COD","Fee","DestinationAgingHours"];
       const csv=[head.map(csvCell).join(",")].concat(rows.map(p=>[p.awb,p.date,p.consignee,p.city,p.status,p.cod,p.fee,(p._ageH!=null?Math.round(p._ageH):(agingHours(p)!=null?Math.round(agingHours(p)):""))].map(csvCell).join(","))).join("\n");
-      const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download="novax-report.csv"; a.click();
+      const nvRows=rows.map(p=>String(p.date||"").slice(0,10)).filter(Boolean).sort();
+      const nvFrom=nvRows[0]||"", nvTo=nvRows[nvRows.length-1]||"";
+      const csvOut=csv+"\n"+nvCsvFooterRows(nvFrom?nvFrom+" to "+nvTo:"all parcels").map(r=>r.map(csvCell).join(",")).join("\n");
+      const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["\ufeff"+csvOut],{type:"text/csv"})); a.download=nvExportName("parcels",nvFrom,nvTo,"csv"); a.click();
       /* One toast, not two: #toast is a single element, so the old pair meant
          the scope note was overwritten before anyone could read it. */
       toast(nvReportScopeNote(rows.length,res.complete), res.complete?"success":"error");
@@ -8402,7 +8561,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         #printStage thead{display:table-header-group}
         #printStage tfoot{display:table-footer-group}
         #printStage tr{break-inside:avoid;page-break-inside:avoid}
-      </style><div style="font-family:sans-serif;color:#000;background:var(--nvu-bg);padding:24px"><h2>NovaX Full Report — ${escLabelText(state.client.name)}</h2><table style="width:100%;border-collapse:collapse" border="1" cellpadding="6"><tr><th>AWB</th><th>Date</th><th>Consignee</th><th>Status</th><th>COD</th><th>Fee</th></tr>${rows.map(p=>`<tr><td>${escLabelText(p.awb)}</td><td>${escLabelText(p.date)}</td><td>${escLabelText(p.consignee)}</td><td>${escLabelText(nvStatusLabel(p.status))}</td><td>${money(p.cod)}</td><td>${money(p.fee)}</td></tr>`).join("")}<tr><td colspan="4"><strong>Total &mdash; ${rows.length} parcel${rows.length===1?"":"s"}</strong></td><td><strong>${money(rows.reduce((a,p)=>a+Number(p.cod||0),0))}</strong></td><td><strong>${money(rows.reduce((a,p)=>a+Number(p.fee||0),0))}</strong></td></tr></table></div>`;
+      </style><div style="font-family:sans-serif;color:#000;background:var(--nvu-bg);padding:24px"><h2>NovaX Full Report — ${escLabelText(state.client.name)}</h2><table style="width:100%;border-collapse:collapse" border="1" cellpadding="6"><tr><th>AWB</th><th>Date</th><th>Consignee</th><th>Status</th><th>COD</th><th>Fee</th></tr>${rows.map(p=>`<tr><td>${escLabelText(p.awb)}</td><td>${escLabelText(p.date)}</td><td>${escLabelText(p.consignee)}</td><td>${escLabelText(nvStatusLabel(p.status))}</td><td>${money(p.cod)}</td><td>${money(p.fee)}</td></tr>`).join("")}<tr><td colspan="4"><strong>Total &mdash; ${rows.length} parcel${rows.length===1?"":"s"}</strong></td><td><strong>${money(rows.reduce((a,p)=>a+Number(p.cod||0),0))}</strong></td><td><strong>${money(rows.reduce((a,p)=>a+Number(p.fee||0),0))}</strong></td></tr></table><p style="color:#555;font-size:11px;margin-top:12px">Generated ${escLabelText(nvPkGenerated())} in Pakistan time (PKT). Range: ${(function(){ const d=rows.map(p=>String(p.date||"").slice(0,10)).filter(Boolean).sort(); return d.length?escLabelText(d[0]+" to "+d[d.length-1]):"all parcels"; })()}.</p></div>`;
       toast(nvReportScopeNote(rows.length,res.complete), res.complete?"success":"error");
       nvPrintStageNow();
     }
@@ -8412,7 +8571,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
        the portal through this bridge, so "delivered", "settled" and "rated"
        mean exactly what they mean on every other screen. Read-only. If the
        file cannot load, the classic report underneath is shown instead. */
-    var NV_REPORTS_SRC="client-reports.js?v=5b8164ab";
+    var NV_REPORTS_SRC="client-reports.js?v=d4d894e7";
     window.__nvRepBridge={
       clientId:function(){ return state.client&&state.client.id; },
       clientName:function(){ return (state.client&&state.client.name)||""; },
@@ -8795,11 +8954,20 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       if(!nvIbanChecksumOk(s)) return "This IBAN has a typo: its check digits don't match. Copy it from your bank app.";
       return "";
     }
+    /* #53 (1 Dec 2026): one mask everywhere. The wallet showed the same
+       account as "PK36****1234", "Bank ••1234" and "PK36 MEZN •••• •••• 1234"
+       depending on the screen, so a merchant could not tell at a glance that
+       three screens meant one account. Now always the bank (when the IBAN
+       names one) and the last four: "Meezan •••• 1234". */
+    function nvIbanTail(iban){
+      const s=String(iban||"").replace(/\s+/g,"").toUpperCase();
+      return s?"\u2022\u2022\u2022\u2022 "+s.slice(-4):"";
+    }
     function maskIban(iban){
       const s=String(iban||"").replace(/\s+/g,"").toUpperCase();
       if(!s) return "No IBAN saved";
-      if(s.length<=8) return s.slice(0,2)+"****";
-      return s.slice(0,4)+"****"+s.slice(-4);
+      var bank=null; try{ bank=(typeof NV_W3_BANKS!=="undefined"&&NV_W3_BANKS)?NV_W3_BANKS[s.slice(4,8)]:null; }catch(e){}
+      return (bank?bank+" ":"")+nvIbanTail(s);
     }
     function editBankDetails(){ state.bankDetailsEditing=true; saveState(); renderBankDetailsSection(); }
     function cancelBankDetailsEdit(){ state.bankDetailsEditing=false; saveState(); renderBankDetailsSection(); }
@@ -8836,7 +9004,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       const el=document.getElementById("bankDetailsSection"); if(!el) return;
       const bd=state.clientBankDetails;
       if(bd && !state.bankDetailsEditing){
-        el.innerHTML=`<div class="ops-card bank-saved-pulse"><div class="ops-card-head"><strong>${escLabelText(bd.holderName||"Saved bank account")}</strong><span class="chip good">&#10003; Bank details saved</span></div><p>${escLabelText(maskIban(bd.iban))}${bd.bankName?(" &middot; "+escLabelText(bd.bankName)):""}</p><button class="action-btn" style="margin-top:10px" onclick="editBankDetails()">Edit bank details</button></div>`;
+        el.innerHTML=`<div class="ops-card bank-saved-pulse"><div class="ops-card-head"><strong>${escLabelText(bd.holderName||"Saved bank account")}</strong><span class="chip good">&#10003; Bank details saved</span></div><p>${escLabelText(bd.bankName?nvIbanTail(bd.iban):maskIban(bd.iban))}${bd.bankName?(" &middot; "+escLabelText(bd.bankName)):""}</p><button class="action-btn" style="margin-top:10px" onclick="editBankDetails()">Edit bank details</button></div>`;
         return;
       }
       el.innerHTML=`<div class="field" style="max-width:380px"><label>Account holder name</label><input id="bankHolderName" value="${bd?escLabelText(bd.holderName||""):""}"></div>
@@ -8968,7 +9136,22 @@ Track your parcel: ${trackingUrl(p.awb)}`;
           (state.parcels||[]).filter(p=>p&&p.clientId===state.client.id&&isDeliveredLedgerParcel(p))
             .forEach(p=>{ const d=String(p.date||"").slice(0,10); if(d) days[d]=(days[d]||0)+Number(p.cod||0); });
           const keys=Object.keys(days).sort().slice(-10);
-          return keys.map(k=>days[k]);
+          const out=keys.map(k=>days[k]); out.keys=keys;
+          return out;
+        })();
+        /* #49 (1 Dec 2026): a line with no dates or values said nothing. It
+           now names its first and last day and its peak, on screen and to a
+           screen reader. Days are the parcels' booking dates. */
+        const sparkHtml=(function(){
+          if(spark.length<2) return "";
+          const d=k=>nvDate(k), ks=spark.keys||[];
+          let hi=0; spark.forEach((v,i)=>{ if(v>spark[hi]) hi=i; });
+          const last=spark.length-1;
+          const aria="Delivered COD on the last "+spark.length+" days with deliveries, "+d(ks[0])+" to "+d(ks[last])+
+            ". Highest "+money(spark[hi])+" on "+d(ks[hi])+". Latest "+money(spark[last])+" on "+d(ks[last])+".";
+          return '<div class="nv-cod-spark" role="img" aria-label="'+escLabelText(aria)+'">'+U.sparkline(spark,{w:220,h:30})+
+            '<div class="nv-cod-spark-cap" aria-hidden="true"><span>'+escLabelText(d(ks[0]))+'</span><span>'+escLabelText(d(ks[last]))+'</span></div>'+
+            '<div class="nv-cod-spark-peak" aria-hidden="true">Delivered COD \u00b7 peak '+escLabelText(money(spark[hi]))+' on '+escLabelText(d(ks[hi]))+'</div></div>';
         })();
         /* When no payout is pending the headline and the "Available" box are
            the same number, so the CSS collapses the box and folds its label
@@ -8986,10 +9169,11 @@ Track your parcel: ${trackingUrl(p.awb)}`;
                  it that invites a merchant to read it as cash collected on
                  their parcels and to chase the difference. It is what they can
                  withdraw right now, so it says that. */
-              '<span class="nv-cod-l">Wallet balance</span>'+
+              /* #58: owing was shown by an amber card and a minus sign. Say it. */
+              '<span class="nv-cod-l">'+(Number(balance||0)<0?'You owe NovaX':'Wallet balance')+'</span>'+
               nvwEyeButton("nv-cod-eye")+
-              '<div class="nv-cod-v">'+escLabelText(money(balance))+'</div>'+
-              (spark.length>1?'<div class="nv-cod-spark">'+U.sparkline(spark,{w:220,h:30})+'</div>':'')+
+              '<div class="nv-cod-v">'+escLabelText(money(Number(balance||0)<0?Math.abs(Number(balance)):balance))+'</div>'+
+              sparkHtml+
             '</div>'+
             '<div class="nv-cod-grid">'+
               '<div class="nv-cod-b nv-cod-avail"><span>Available</span><strong>'+escLabelText(money(available))+'</strong></div>'+
@@ -9147,7 +9331,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     function nvwBankLine(iban){
       var s=String(iban||"").replace(/\s+/g,"").toUpperCase();
       if(!s) return "your bank";
-      return (NV_W3_BANKS[s.slice(4,8)]||"Bank")+" ••"+s.slice(-4);
+      return maskIban(s);
     }
     function nvwWalletId(){
       var id=String((state.client&&state.client.id)||"");
@@ -9368,11 +9552,52 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       var first=sh.querySelector("button:not([hidden])"); if(first){ try{ first.focus({ preventScroll:true }); }catch(e){} }
       return { close:close, sheet:sh, back:back };
     }
+    /* #54 (1 Dec 2026): a reference is something the merchant pastes into a
+       WhatsApp to NovaX or their bank, so those rows get Copy, and the
+       button itself says "Copied" (a toast can be under the sheet). */
+    var NVW_COPY_ROWS=["Reference","Receipt no.","Bank reference","Transaction ID","Wallet ID"];
     function nvwRowsHtml(rows){
       return '<dl class="nvw-rc-rows">'+rows.filter(Boolean).map(function(r){
-        return '<div><dt>'+escLabelText(r[0])+'</dt><dd>'+escLabelText(r[1])+'</dd></div>';
+        var copy=NVW_COPY_ROWS.indexOf(r[0])>=0 && String(r[1]||"").trim();
+        return '<div><dt>'+escLabelText(r[0])+'</dt><dd>'+escLabelText(r[1])+
+          (copy?' <button type="button" class="nvw-copy" data-nvw-copy="'+escLabelText(String(r[1]))+'" aria-label="Copy '+escLabelText(r[0])+' '+escLabelText(String(r[1]))+'">Copy</button>':'')+
+          '</dd></div>';
       }).join("")+'</dl>';
     }
+    function nvCopyText(text){
+      return new Promise(function(done){
+        var fallback=function(){
+          try{
+            var ta=document.createElement("textarea"); ta.value=text; ta.setAttribute("readonly","");
+            ta.style.cssText="position:fixed;top:0;left:0;opacity:0;pointer-events:none";
+            document.body.appendChild(ta); ta.select(); var ok=document.execCommand("copy"); ta.remove(); done(!!ok);
+          }catch(e){ done(false); }
+        };
+        try{
+          if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function(){ done(true); }, fallback);
+          else fallback();
+        }catch(e){ fallback(); }
+      });
+    }
+    document.addEventListener("click",function(e){
+      var b=e.target && e.target.closest && e.target.closest("[data-nvw-copy]");
+      if(!b) return;
+      e.preventDefault(); e.stopPropagation();
+      var v=b.getAttribute("data-nvw-copy")||"";
+      nvCopyText(v).then(function(ok){
+        var label=b.getAttribute("aria-label");
+        b.textContent=ok?"Copied \u2713":"Selected";
+        b.setAttribute("aria-label", ok?("Copied "+v):"Copy was blocked. The value is selected; copy it from your phone or browser menu.");
+        b.classList.toggle("is-done",!!ok);
+        /* Blocked (an old WebView, a locked-down browser): select the value
+           so a long-press or Ctrl+C copies it. */
+        if(!ok) try{
+          var dd=b.parentNode, tn=dd&&dd.firstChild;
+          if(tn && tn.nodeType===3){ var rg=document.createRange(); rg.setStart(tn,0); rg.setEnd(tn,tn.nodeValue.replace(/\s+$/,"").length); var sel=window.getSelection(); sel.removeAllRanges(); sel.addRange(rg); }
+        }catch(e2){}
+        setTimeout(function(){ b.textContent="Copy"; b.classList.remove("is-done"); if(label) b.setAttribute("aria-label",label); },1600);
+      });
+    },true);
     function nvwOpenReceipt(x){
       var ico=x.kind==="payout"?"out":(x.kind==="info"?"":x.kind);
       var inner='<div class="nvw-rc-head"><span class="nvw-ico '+ico+'">'+(NV_W3_ICONS[x.icon]||NV_W3_ICONS.adjust)+'</span>'+
@@ -9563,8 +9788,8 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     function nvwFloor2(n){ return Math.floor((Number(n)||0)*100+1e-6)/100; }
     function nvwIbanPretty(iban){
       var s=String(iban||"").replace(/\s+/g,"").toUpperCase();
-      if(s.length<12) return s||"—";
-      return s.slice(0,4)+" "+s.slice(4,8)+" •••• •••• "+s.slice(-4);
+      if(!s) return "—";
+      return nvIbanTail(s);
     }
     function nvwBankName(bd){
       var s=String((bd&&bd.iban)||"").replace(/\s+/g,"").toUpperCase();
@@ -9651,11 +9876,15 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     }
 
     /* ── Withdraw, like a transfer ─────────────────────────────────────── */
-    function nvwEta(speed){
+    function nvwFeeText(amt, speed){ var f=nvPayoutFee(amt,speed); return f>0?moneyExact(f):"Free"; }
+    /* The latest the money should land, rounded UP to the hour: "by Fri
+       4 Dec, 4:59 pm" read like a promise to the minute. */
+    function nvwEtaBy(speed){
       var hours=speed==="instant"?12:speed==="12h"?24:72;
-      var by=new Date(Date.now()+hours*3600e3).toLocaleString("en-GB",{ weekday:"short", day:"numeric", month:"short", hour:"numeric", minute:"2-digit", hour12:true, timeZone:"Asia/Karachi" });
-      return walletSpeedEta(speed)+" (by "+by+")";
+      var t=Math.ceil((Date.now()+hours*3600e3)/3600e3)*3600e3;
+      return new Date(t).toLocaleString("en-GB",{ weekday:"short", day:"numeric", month:"short", hour:"numeric", hour12:true, timeZone:"Asia/Karachi" }).replace(/\s?(am|pm)$/i," $1");
     }
+    function nvwEta(speed){ return walletSpeedEta(speed)+" (by "+nvwEtaBy(speed)+")"; }
     function nvwPktNow(){
       var d=new Date();
       return d.toLocaleDateString("en-CA",{ timeZone:"Asia/Karachi" })+" "+d.toLocaleTimeString("en-GB",{ timeZone:"Asia/Karachi", hour:"2-digit", minute:"2-digit", hourCycle:"h23" });
@@ -9860,12 +10089,24 @@ Track your parcel: ${trackingUrl(p.awb)}`;
                     : 'Withdraw '+escLabelText(moneyExact(walletSpeedMin(sp)))+' or more to use this')+'</em></span></button>';
           }).join("")+'</div>'+
           '<div class="nvw-receive"><span>You will receive</span><b data-wd-net>'+escLabelText(moneyExact(amt-nvPayoutFee(amt,S.speed)))+'</b></div>'+
+          /* #52 (1 Dec 2026): everything the money depends on, in one place,
+             right above the button that sends it. The amount and what lands
+             are the two lines just above; this adds the flat fee, where
+             (masked the same way as everywhere else) and by when. */
+          '<dl class="nvw-wd-sumlist" aria-label="Payout summary">'+
+            '<div><dt>Payout fee (flat)</dt><dd data-wd-fee>'+escLabelText(nvwFeeText(amt,S.speed))+'</dd></div>'+
+            (iban?'<div><dt>Paid to</dt><dd>'+escLabelText(nvwBankLine(iban))+'</dd></div>':'')+
+            '<div><dt>Arrives by</dt><dd data-wd-eta>'+escLabelText(nvwEtaBy(S.speed))+'</dd></div>'+
+          '</dl>'+
           '<div class="nvw-wd-to"><span>To</span>'+nvwBankCardHtml(bd)+'</div>'+
           (iban
             ? '<button type="button" class="nvw-hold" data-wd-hold aria-label="Press and hold to withdraw '+escLabelText(moneyExact(amt))+'">'+
                 '<span class="nvw-hold-fill" aria-hidden="true"></span><span class="nvw-hold-t" data-wd-hold-t>Hold to withdraw '+escLabelText(moneyExact(amt))+'</span></button>'+
               '<div class="nvw-wd-err" data-wd-err2 role="alert"></div>'+
-              '<p class="nvw-rc-note nvw-center">Press and hold for a second to confirm. Money goes only to the account above.</p>'
+              '<p class="nvw-rc-note nvw-center" id="nvwHoldNote">Press and hold for a second to confirm. Money goes only to the account above.</p>'+
+              /* #51: holding is hard with a tremor, a switch control or a
+                 screen reader. The same payout, confirmed in a dialog instead. */
+              '<button type="button" class="nvw-link nvw-center" data-wd-tap>Can\u2019t press and hold? Confirm with a tap instead</button>'
             : '<button type="button" class="nvw-primary" data-nvw="wd-bank">Add bank account</button>'+
               '<p class="nvw-rc-note nvw-center">Add where your payouts should go, then withdraw.</p>');
         if(!iban) return;
@@ -9875,6 +10116,28 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         hold.addEventListener("keydown",function(e){ if((e.key==="Enter"||e.key===" ") && !e.repeat){ e.preventDefault(); startHold(); } });
         hold.addEventListener("keyup",function(e){ if(e.key==="Enter"||e.key===" ") cancelHold(); });
         hold.addEventListener("contextmenu",function(e){ e.preventDefault(); });
+        hold.setAttribute("aria-describedby","nvwHoldNote");
+        /* The tap path is a second, ordinary button inside this sheet (a
+           dialog on top of a dialog fought this sheet's focus trap). The
+           summary above it is what they confirm. */
+        var tap=$("[data-wd-tap]");
+        if(tap) tap.addEventListener("click",function(){
+          if(S.busy || S.step!=="speed") return;
+          var box=$("[data-wd-tapbox]");
+          if(!box){
+            box=document.createElement("div"); box.className="nvw-tapbox"; box.setAttribute("data-wd-tapbox","");
+            tap.insertAdjacentElement("afterend",box);
+          }
+          var a=value();
+          box.innerHTML='<p>Check the summary above, then confirm. Money goes only to '+escLabelText(nvwBankLine(iban))+'.</p>'+
+            '<button type="button" class="nvw-primary" data-wd-tapgo>Withdraw '+escLabelText(moneyExact(a))+' now</button>'+
+            '<button type="button" class="nvw-sec" data-wd-tapno>Cancel</button>';
+          tap.hidden=true;
+          var go2=box.querySelector("[data-wd-tapgo]"), no=box.querySelector("[data-wd-tapno]");
+          try{ go2.focus({ preventScroll:true }); no.scrollIntoView({ block:"nearest" }); }catch(e){}
+          go2.addEventListener("click",function(){ if(S.busy||S.step!=="speed") return; go2.disabled=true; go2.textContent="Sending\u2026"; submit(); });
+          no.addEventListener("click",function(){ box.remove(); tap.hidden=false; try{ tap.focus(); }catch(e){} });
+        });
         hold.addEventListener("click",function(e){
           e.preventDefault();
           if(!S.busy && !S.hold){ var t=$("[data-wd-err2]"); if(t) t.textContent="Keep holding the button for a second."; }
@@ -9898,6 +10161,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       function resetHold(label){
         var btn=$("[data-wd-hold]"); if(btn){ btn.classList.remove("is-holding","is-done","is-busy"); btn.disabled=false; }
         setHoldText(label||("Hold to withdraw "+moneyExact(value())));
+        var tg=$("[data-wd-tapgo]"); if(tg){ tg.disabled=false; tg.textContent="Withdraw "+moneyExact(value())+" now"; }
       }
       function fail(msg){ var t=$("[data-wd-err2]"); if(t) t.textContent=msg; nvwBuzz(40); }
       function submit(){
@@ -9969,6 +10233,12 @@ Track your parcel: ${trackingUrl(p.awb)}`;
           var on=b.getAttribute("data-wd-speed")===sp; b.classList.toggle("is-on",on); b.setAttribute("aria-checked",on?"true":"false");
         });
         nvwTween($("[data-wd-net]"),was,amt-nvPayoutFee(amt,sp));
+        try{
+          var f=$("[data-wd-fee]"), n2=$("[data-wd-net2]"), et=$("[data-wd-eta]");
+          if(f) f.textContent=nvwFeeText(amt,sp);
+          if(n2) n2.textContent=moneyExact(amt-nvPayoutFee(amt,sp));
+          if(et) et.textContent=nvwEtaBy(sp);
+        }catch(e){}
         nvwBuzz(8);
       });
       paintAmount(false);
@@ -10060,12 +10330,35 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         return Promise.resolve();
       }
       var sb=window.__nvSb;
-      if(!sb || typeof sb.rpc!=="function"){ toast("Couldn't make your statement. Reload the page and try again.","error"); return Promise.resolve(); }
+      if(!sb || typeof sb.rpc!=="function"){ nvwStatementFailed(key,"We are still connecting to NovaX."); return Promise.resolve(); }
       toast("Preparing your statement\u2026");
       return Promise.resolve().then(function(){ return sb.rpc("client_wallet_statement",{ p_period:key }); }).then(function(r){
         if(!r || r.error || !r.data || !Array.isArray(r.data.lines)) throw new Error("statement");
-        nvwShowStatement(key, nvwStatementFromServer(r.data));
-      }).catch(function(){ toast("Couldn't make your statement. Check your connection and try again.","error"); });
+        var D=nvwStatementFromServer(r.data);
+        NVW_LAST_STMT={ key:key, D:D, at:Date.now(), cid:state.client&&state.client.id };
+        nvwShowStatement(key, D);
+      }).catch(function(){ nvwStatementFailed(key,"We couldn\u2019t reach NovaX to make it."); });
+    }
+    /* #55 (1 Dec 2026): a failed statement was a toast that vanished, with no
+       way to try again except starting over. It now stays on screen with
+       Retry, and the last statement that DID load this session (it is kept
+       in memory only, never saved on the phone) can still be opened. */
+    var NVW_LAST_STMT=null;
+    function nvwStmtLabel(k){
+      return k==="all"?"All time":new Date(k+"-15T12:00:00+05:00").toLocaleDateString("en-GB",{ month:"long", year:"numeric", timeZone:"Asia/Karachi" });
+    }
+    function nvwStatementFailed(key, why){
+      var last=NVW_LAST_STMT && NVW_LAST_STMT.cid===(state.client&&state.client.id) ? NVW_LAST_STMT : null;
+      var made=last?new Date(last.at).toLocaleTimeString("en-GB",{ hour:"numeric", minute:"2-digit", hour12:true, timeZone:"Asia/Karachi" }).replace(/^0(?=\d:)/,""):"";
+      var inner='<div class="nvw-rc-head"><span class="nvw-ico charge">'+NV_W3_ICONS.doc+'</span><div class="nvw-rc-title">Statement not ready</div></div>'+
+        '<div class="nvw-stmt-err" role="alert"><b>'+escLabelText(nvwStmtLabel(key))+' could not be made.</b><span>'+escLabelText(why)+' Your wallet and money are not affected. Check your connection and try again.</span></div>'+
+        '<div class="nvw-rc-acts"><button type="button" class="nvw-primary" data-nvw="stmt-retry">Try again</button>'+
+        (last?'<button type="button" class="nvw-sec" data-nvw="stmt-last">Open '+escLabelText(nvwStmtLabel(last.key))+' (made '+escLabelText(made)+')</button>':'')+
+        '<button type="button" class="nvw-sec" data-nvw="close">Close</button></div>';
+      nvwOpenSheet(inner,function(a,close){
+        if(a==="stmt-retry"){ close(); setTimeout(function(){ nvwBuildStatement(key); },200); return; }
+        if(a==="stmt-last" && last){ close(); setTimeout(function(){ nvwShowStatement(last.key, last.D); },200); }
+      });
     }
     function nvwShowStatement(key, D){
       var all=key==="all";
@@ -10095,11 +10388,13 @@ Track your parcel: ${trackingUrl(p.awb)}`;
           '<tr><td>'+escLabelText(fmtDay(endKey))+'</td><td colspan="4"><strong>Closing balance</strong></td><td class="num"><strong>'+escLabelText(moneyExact(D.closing))+'</strong></td></tr>'+
         '</tbody></table>'+
         '<div class="nv-doc-total"><span>Closing balance</span><span>'+escLabelText(moneyExact(D.closing))+'</span></div>'+
-        nvDocFoot("Balances are worked back from your wallet balance at the time this statement was made, so the latest closing balance is your balance then. Dates and months are Pakistan time. Payout fees are included in each payout.");
+        nvDocFoot("Generated "+made+" in Pakistan time (PKT). Range: "+startLabel+" \u2013 "+fmtDay(endKey)+". Balances are worked back from your wallet balance at the time this statement was made, so the latest closing balance is your balance then. Dates and months are Pakistan time. Payout fees are included in each payout.");
       var csv=[["date","description","reference","money_in","money_out","balance"],[startLabel,"Opening balance","","","",D.opening]]
         .concat(D.lines.map(function(x){ var l=x.l, a=Number(l.amount||0), d=desc(l); return [l.createdAt||"",d.t,d.ref,a>0?a:"",a<0?-a:"",x.balance]; }))
-        .concat([[fmtDay(endKey),"Closing balance","","","",D.closing]]);
-      nvOpenDoc("Wallet statement · "+period, html, csv, "NovaX-wallet-statement-"+(all?"all-time":key)+".csv");
+        .concat([[fmtDay(endKey),"Closing balance","","","",D.closing]])
+        .concat(nvCsvFooterRows(startLabel+" \u2013 "+fmtDay(endKey)));
+      var stmtFrom=all?(D.firstDay||"start"):key+"-01", stmtTo=(D.lastDay||endKey);
+      nvOpenDoc("Wallet statement · "+period, html, csv, nvExportName("wallet-statement", String(stmtFrom).slice(0,10), String(stmtTo).slice(0,10), "csv"));
     }
 
     function renderClientWallet(){
@@ -10530,7 +10825,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
             gross: amt, fee: res.fee, net: res.net,
             pct: walletSpeedName(speed),
             speedLabel: walletSpeedLabel(speed),
-            iban: (typeof maskIban==="function" ? maskIban(iban) : String(iban||"").slice(-6).padStart(10,"•")),
+            iban: maskIban(iban),
             eta: walletSpeedEta(speed)
           });
         }catch(e){ console.warn("NovaX withdraw drawer", e); }
@@ -10614,6 +10909,147 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         warn.style.display="none"; warn.innerHTML="";
       }
     }
+
+    /* ═══ Booking form, live feedback (1 Dec 2026, #32-#35) ═══════════════
+       Phone, COD and weight answered only when Book was pressed, and the
+       edit-booking popup never checked the city against the address. Each
+       now answers as the merchant types, in the same words in both forms.
+       What is SENT does not change: digits for the phone, a plain number for
+       COD, the weight text exactly as typed (the server parses it the same
+       way parseWeightKg() does). */
+    /* One rule for mobiles (nvNormalizePkPhone: +92 / 0092 / 3xx all become
+       03xxxxxxxxx); anything else keeps its digits so the existing checks
+       can name the problem. */
+    function nvNormPkPhone(raw){
+      var m=nvNormalizePkPhone(raw);
+      return m || String(raw==null?"":raw).replace(/\D/g,"");
+    }
+    window.nvNormPkPhone=nvNormPkPhone;
+    /* "0300 1234567" / "+92 300 1234567". Anything else (a landline, a typo
+       with letters) is left exactly as typed: never hide what they entered,
+       and never drop a digit -- an extra one must stay visible to be fixed. */
+    function nvFmtPkPhone(raw){
+      var s=String(raw==null?"":raw);
+      if(/[^\d\s+()\-.]/.test(s)) return s;
+      var d=s.replace(/\D/g,""), plus=/^\s*\+/.test(s);
+      if(!d) return plus?"+":"";
+      if(plus || d.indexOf("0092")===0 || (d.indexOf("92")===0 && d.length>2)){
+        var r=d.indexOf("0092")===0?d.slice(4):(d.indexOf("92")===0?d.slice(2):null);
+        if(r===null) return s;
+        return "+92"+(r?" "+r.slice(0,3):"")+(r.length>3?" "+r.slice(3):"");
+      }
+      if(d.indexOf("03")===0) return d.length>4?d.slice(0,4)+" "+d.slice(4):d;
+      if(d.charAt(0)==="3") return d.length>3?d.slice(0,3)+" "+d.slice(3):d;
+      return s;
+    }
+    function nvPhoneLive(el, force){
+      if(!el) return;
+      var v=String(el.value||"");
+      /* Reformat only with the caret at the end (normal typing or a paste).
+         Mid-number edits keep the caret where the merchant put it. */
+      var atEnd=force || el.selectionStart==null || (el.selectionStart===v.length && el.selectionEnd===v.length);
+      if(!atEnd) return;
+      var f=nvFmtPkPhone(v);
+      if(f!==v) el.value=f;
+    }
+    function nvCodTypical(){
+      var cid=state.client&&state.client.id;
+      var v=(state.parcels||[]).filter(function(p){ return p && p.clientId===cid && Number(p.cod)>0; })
+        .slice(0,200).map(function(p){ return Number(p.cod); }).sort(function(a,b){ return a-b; });
+      return v.length>=5 ? v[Math.floor(v.length/2)] : 0;
+    }
+    function nvPreviewSet(out, text, tone){
+      if(!out) return;
+      if(!text){ out.hidden=true; out.textContent=""; out.removeAttribute("data-tone"); return; }
+      out.hidden=false; out.textContent=text;
+      if(tone) out.setAttribute("data-tone",tone); else out.removeAttribute("data-tone");
+    }
+    function nvCodVerdict(raw, badInput){
+      raw=String(raw==null?"":raw).trim();
+      if(raw==="") return badInput?["Numbers only, without commas: 2500, not 2,500.","bad"]:["",""];
+      var n=Number(raw);
+      if(!isFinite(n)||n<0) return ["Enter the cash to collect in rupees, for example 2500.","bad"];
+      if(n===0) return ["Rs 0 \u2014 prepaid. The rider collects nothing.",""];
+      if(Math.abs(n-Math.round(n))>0.001) return ["Riders collect whole rupees. Round it to "+money(Math.round(n))+".","warn"];
+      var t="Rider collects "+money(n)+".", typ=nvCodTypical();
+      if(n>50000) return [t+" That is far more than a usual parcel \u2014 check for an extra zero.","warn"];
+      if(typ && n>=Math.max(10000,typ*5)) return [t+" About "+Math.round(n/typ)+"\u00d7 your usual "+money(typ)+" \u2014 check for an extra zero.","warn"];
+      if(n<50) return [t+" That is very little cash \u2014 check the amount.","warn"];
+      return [t,""];
+    }
+    function nvCodLive(inputId, outId, quiet){
+      var el=document.getElementById(inputId), out=document.getElementById(outId);
+      if(!el||!out) return;
+      var v=nvCodVerdict(el.value, el.validity&&el.validity.badInput);
+      /* quiet: the booking form already says "Cash on delivery -- we collect
+         Rs 2,500" under the field (nvSyncPaymentMode), so there this line only
+         speaks when something looks wrong. The edit popup has no such line. */
+      nvPreviewSet(out, quiet ? (v[1] ? v[0].replace(/^Rider collects [^.]*\.\s*/,"") : "") : v[0], v[1]);
+    }
+    function nvFmtKg(kg){ return String(Math.round(kg*1000)/1000)+" kg"; }
+    function nvWeightLive(inputId, outId){
+      var el=document.getElementById(inputId), out=document.getElementById(outId);
+      if(!el||!out) return;
+      var raw=String(el.value||"").trim();
+      if(!raw){ nvPreviewSet(out,"",""); return; }
+      var bare=/^\d+(?:[.,]\d+)?$/.test(raw);
+      var prob=nvWeightProblem(raw);
+      if(prob){
+        var num=parseFloat(raw.replace(",","."));
+        if(bare && num>70) prob="With no unit this reads as "+raw+" kg. For grams, type “"+raw+" g”.";
+        nvPreviewSet(out,prob,"bad"); return;
+      }
+      var kg=parseWeightKg(raw);
+      nvPreviewSet(out,"= "+nvFmtKg(kg)+(bare?" (no unit, so kg)":""), "");
+    }
+    function nvCheckEditCity(){
+      var warn=document.getElementById("nvEdCityWarn"), sel=document.getElementById("nvEdCity"), addr=document.getElementById("nvEdAddress");
+      if(!warn||!sel||!addr) return;
+      var chosen=String(sel.value||"").trim(), looks=nvCityFromAddressC(addr.value);
+      if(looks && chosen && looks.toLowerCase()!==chosen.toLowerCase()){
+        warn.style.display="";
+        /* The server never re-prices an edit (nv_edit_parcel_core leaves the
+           fee alone), so this is about which station delivers, not money. */
+        var canUse=[].some.call(sel.options||[],function(o){ return String(o.value).toLowerCase()===looks.toLowerCase(); });
+        warn.innerHTML="<b>This address looks like "+escLabelText(looks)+", not "+escLabelText(chosen)+".</b> "+
+          "The city decides which station delivers the parcel. The delivery charge stays as booked. Saving is not blocked."+
+          (canUse?' <button type="button" class="ghost-btn nv-city-use" data-nv-ed-city="'+escLabelText(looks)+'">Use '+escLabelText(looks)+'</button>':'');
+        var ub=warn.querySelector("[data-nv-ed-city]");
+        if(ub) ub.addEventListener("click",function(){
+          var v=ub.getAttribute("data-nv-ed-city"), o=[].filter.call(sel.options,function(x){ return String(x.value).toLowerCase()===v.toLowerCase(); })[0];
+          if(!o) return;
+          sel.value=o.value; sel.dispatchEvent(new Event("change",{bubbles:true}));
+          nvCheckEditCity();
+          try{ toast("City set to "+o.value+"."); }catch(e){}
+        });
+      } else { warn.style.display="none"; warn.innerHTML=""; }
+    }
+    /* Run every check for the edit popup at once: after it is filled from the
+       server, and on each keystroke. */
+    function nvEditLiveAll(){
+      try{ nvPhoneLive(document.getElementById("nvEdPhone"), true); }catch(e){}
+      try{ nvCodLive("nvEdCod","nvEdCodPreview"); }catch(e){}
+      try{ nvPreviewSet(document.getElementById("nvEdWeightPreview"),"",""); }catch(e){}
+      try{ nvCheckEditCity(); }catch(e){}
+    }
+    document.addEventListener("input", function(e){
+      var t=e&&e.target, id=t&&t.id; if(!id) return;
+      if(id==="bookingPhone"||id==="nvEdPhone") nvPhoneLive(t);
+      else if(id==="bookingCod") nvCodLive("bookingCod","nvCodPreview",true);
+      else if(id==="nvEdCod") nvCodLive("nvEdCod","nvEdCodPreview");
+      else if(id==="bookingWeight") nvWeightLive("bookingWeight","nvWeightPreview");
+      else if(id==="nvEdWeight") nvWeightLive("nvEdWeight","nvEdWeightPreview");
+      else if(id==="nvEdAddress") nvCheckEditCity();
+    });
+    document.addEventListener("change", function(e){
+      var id=e&&e.target&&e.target.id;
+      if(id==="nvEdCity") nvCheckEditCity();
+    });
+    /* A value set by paste-fill, a restored draft or the AI assistant fires no
+       input event; tidy the phone when the merchant leaves the field. */
+    document.addEventListener("focusout", function(e){
+      var t=e&&e.target; if(t && (t.id==="bookingPhone"||t.id==="nvEdPhone")) nvPhoneLive(t, true);
+    });
 
     /* New-station chips under the destination field: a tap picks the town
        through the select's own onchange, so the rate hint, quote, area and
@@ -11156,6 +11592,9 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       var f=document.getElementById("bookingWeight");
       if(!host||!f) return;
       var cur=nvWeightNorm(f.value);
+      /* A chip or a restored draft sets the value without an input event;
+         keep a preview that is already showing in step with it. */
+      try{ var wp=document.getElementById("nvWeightPreview"); if(wp && !wp.hidden) nvWeightLive("bookingWeight","nvWeightPreview"); }catch(e){}
       [].forEach.call(host.children,function(b){
         b.classList.toggle("on", cur!==null && nvWeightNorm(b.dataset.w)===cur);
       });
@@ -11638,8 +12077,9 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         nvFlagField("bookingWeight");
         return;
       }
-      let phone=document.getElementById("bookingPhone").value.replace(/\D/g,"");
-      if(phone.length===10&&phone.startsWith("3")) phone="0"+phone;
+      /* #32: the field shows "0300 1234567" or "+92 300 1234567"; the
+         server gets 03001234567 either way. */
+      let phone=nvNormPkPhone(document.getElementById("bookingPhone").value);
       const consignee=document.getElementById("bookingName").value.trim();
       const cod=Number(document.getElementById("bookingCod").value || 0);
       /* Rs 0 COD IS a prepaid parcel, but the form never said so -- the merchant
@@ -11833,6 +12273,8 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       // anything; hide it and re-sync the weight chips to the reset value.
       try{
         const pn=document.getElementById("nvPayModeNote"); if(pn) pn.style.display="none";
+        nvPreviewSet(document.getElementById("nvCodPreview"),"","");
+        nvPreviewSet(document.getElementById("nvWeightPreview"),"","");
         nvSyncWeightChips();
       }catch(e){}
       // Clear the detected area with the form, otherwise parcel two is priced
@@ -12520,7 +12962,9 @@ Track your parcel: ${trackingUrl(p.awb)}`;
             <div class="inline-actions" style="margin-top:10px"><button class="ghost-btn" onclick="nvRecheckBulkRow(${r.line})">Re-check row ${r.line}</button></div>
           </div>`;
         }).join("");
-        html+=`<div class="inline-actions" style="margin-top:10px;flex-wrap:wrap;gap:8px"><button class="action-btn" onclick="nvRecheckAllBulk()">Re-check all rows</button>${validRows.length?`<button class="ghost-btn" id="importValidOnlyBtn" onclick="importValidBulkRowsOnly()">Import the ${nvCount(validRows.length,"valid row")} only</button>`:`<span class="footer-note">No valid rows to import yet.</span>`}</div>`;
+        html+=`<div class="inline-actions" style="margin-top:10px;flex-wrap:wrap;gap:8px"><button class="action-btn" onclick="nvRecheckAllBulk()">Re-check all rows</button>${validRows.length?`<button class="ghost-btn" id="importValidOnlyBtn" onclick="importValidBulkRowsOnly()">Import the ${nvCount(validRows.length,"valid row")} only</button>`:`<span class="footer-note">No valid rows to import yet.</span>`}<button class="ghost-btn" type="button" onclick="nvDownloadBulkProblems()">Download rows that need a fix (CSV)</button></div>`;
+        /* #43: what "Import the valid rows only" would actually book. */
+        if(validRows.length) html+=nvBulkSummaryHtml(validRows.map(r=>r.record||{}), invalidRows.length);
       } else if(results.length){
         /* Import button matters here now: after fixing rows in place the
            user needs a way to book them, since the auto-import only runs on
@@ -12531,13 +12975,66 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         const nvPrepaid=nvRecs.filter(r=>r.paymentMode==="Non COD Prepaid").length;
         html+=`<div class="ops-card" id="nvBulkConfirm"><strong>Ready to book ${validRows.length} parcel${validRows.length===1?"":"s"}</strong>`+
           `<p class="footer-note">Nothing is booked yet. Check this is the right file.</p>`+
-          `<div class="nv-bulk-sum"><span><b>${validRows.length}</b> rows</span><span><b>${escLabelText(money(nvCodTotal))}</b> COD to collect</span><span><b>${escLabelText((Math.round(nvKgTotal*10)/10).toLocaleString("en-PK"))} kg</b> total</span>${nvPrepaid?`<span><b>${nvPrepaid}</b> prepaid</span>`:""}</div>`+
+          `<div class="nv-bulk-sum"><span><b>${validRows.length}</b> rows</span><span><b>${escLabelText(money(nvCodTotal))}</b> COD to collect</span><span><b>${escLabelText((Math.round(nvKgTotal*10)/10).toLocaleString("en-PK"))} kg</b> total</span>${nvPrepaid?`<span><b>${nvPrepaid}</b> prepaid</span>`:""}</div>`+nvBulkCitiesHtml(nvRecs)+
           `<div class="nv-bulk-sample">${nvRecs.slice(0,3).map(r=>`<div><b>${escLabelText(r.consignee||"")}</b> · ${escLabelText(r.city||"")} · ${escLabelText(money(Number(r.cod||0)))} · ${escLabelText(r.weight||"")}${r.orderId?` · ${escLabelText(r.orderId)}`:""}</div>`).join("")}${nvRecs.length>3?`<div class="footer-note">and ${nvRecs.length-3} more</div>`:""}</div>`+
           `<div class="inline-actions" style="margin-top:10px"><button class="action-btn" id="nvBulkCreateBtn" onclick="nvImportFixedBulk()">Create ${validRows.length} booking${validRows.length===1?"":"s"}</button></div></div>`;
       }
+      /* #44: a file already imported from this device says so at the top. */
+      try{
+        var nvSeenF=NV_BULK_FILE&&nvBulkSeen(NV_BULK_FILE.h);
+        if(nvSeenF) html='<div class="ops-card nv-bulk-seen" role="alert"><strong>This looks like a file you already imported</strong>'+
+          '<p class="footer-note">'+escLabelText(nvBulkSeenText(nvSeenF))+' Check Parcels before booking it again. You can still import it on purpose \u2014 you will be asked once more.</p></div>'+html;
+      }catch(e){}
       el.innerHTML=html;
       el.dataset.nvBulk="1";
     }
+    /* #43 (1 Dec 2026): valid rows, rejected rows, COD and where they go. */
+    function nvBulkSummary(recs){
+      var by={}, cod=0;
+      (recs||[]).forEach(function(r){ var c=String(r.city||"").trim()||"No city"; by[c]=(by[c]||0)+1; cod+=Number(r.cod||0); });
+      var cities=Object.keys(by).map(function(c){ return [c,by[c]]; }).sort(function(a,b){ return b[1]-a[1]||a[0].localeCompare(b[0]); });
+      return { count:(recs||[]).length, cod:cod, cities:cities };
+    }
+    function nvBulkCitiesText(sum, max){
+      max=max||6;
+      var t=sum.cities.slice(0,max).map(function(c){ return c[0]+" "+c[1]; }).join(", ");
+      return t+(sum.cities.length>max?", +"+(sum.cities.length-max)+" more cities":"");
+    }
+    function nvBulkCitiesHtml(recs){
+      var sum=nvBulkSummary(recs); if(!sum.count) return "";
+      return '<div class="nv-bulk-cities" aria-label="Parcels by city">'+sum.cities.slice(0,8).map(function(c){
+        return '<span><b>'+c[1]+'</b> '+escLabelText(c[0])+'</span>'; }).join("")+
+        (sum.cities.length>8?'<span>+'+(sum.cities.length-8)+' more</span>':'')+'</div>';
+    }
+    function nvBulkSummaryHtml(recs, rejected){
+      var sum=nvBulkSummary(recs);
+      return '<div class="ops-card nv-bulk-vsum"><strong>If you import only the valid rows</strong>'+
+        '<div class="nv-bulk-sum"><span><b>'+sum.count+'</b> '+(sum.count===1?"row":"rows")+' to book</span>'+
+        '<span class="bad"><b>'+rejected+'</b> rejected, skipped</span>'+
+        '<span><b>'+escLabelText(money(sum.cod))+'</b> COD to collect</span></div>'+nvBulkCitiesHtml(recs)+'</div>';
+    }
+    /* #42: the rows that failed the checks, as the merchant typed them, with
+       the sheet row and what to change -- for fixing in Excel instead of here. */
+    function nvDownloadBulkProblems(){
+      try{
+        var parsed=state.lastBulkValidation, raw=NV_BULK_RAW;
+        var bad=((parsed&&parsed.results)||[]).filter(function(r){ return !r.ok; });
+        if(!bad.length||!raw||!raw.length){ toast("No rows need a fix."); return; }
+        var head=(raw[0]||[]).map(function(h){ return String(h||"").trim(); });
+        var lines=[head.concat(["sheet_row","what_to_fix"]).map(csvCell).join(",")].concat(bad.map(function(r){
+          var row=(raw[r.line-1]||[]).slice(0,head.length);
+          while(row.length<head.length) row.push("");
+          var why=(r.problems||[]).map(function(p){ return p.message+(p.fix?" Fix: "+p.fix:""); }).join(" | ");
+          return row.concat([r.line, why]).map(csvCell).join(",");
+        }));
+        var a=document.createElement("a");
+        a.href=URL.createObjectURL(new Blob(["\ufeff"+lines.join("\n")],{type:"text/csv"}));
+        a.download="novax-rows-to-fix-"+nvFileStamp()+".csv"; a.click();
+        setTimeout(function(){ try{ URL.revokeObjectURL(a.href); }catch(e){} },4000);
+        toast(nvCount(bad.length,"row")+" to fix downloaded. Fix them and upload that file.","success");
+      }catch(e){ toast("Could not build that file: "+((e&&e.message)||e),"error"); }
+    }
+    window.nvDownloadBulkProblems=nvDownloadBulkProblems;
     // NovaX (Part 6): CSV rows are never booked directly from a flat
     // records list anymore -- validateBulkRows() now returns per-row
     // ok/problems, and importBulkRows() is the single place that actually
@@ -12588,14 +13085,46 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       const parsed=state.lastBulkValidation;
       if(!parsed||!parsed.results||!parsed.results.length){ toast("Upload a CSV first."); return; }
       if(parsed.results.some(r=>!r.ok)){ toast("Some rows are still invalid.","error"); return; }
-      importBulkRows(parsed.results.map(r=>r.record), parsed.results.length);
+      importBulkRows(parsed.results.map(nvBulkRecWithLine), parsed.results.length);
+    }
+    /* #42: every record carries the spreadsheet row it came from (row 1 is
+       the header), so a server rejection can say "Row 14" like the checks do. */
+    function nvBulkRecWithLine(r){ return Object.assign({}, r.record||{}, { __line:r.line }); }
+
+    /* #44 (1 Dec 2026): the same file uploaded twice booked every parcel
+       twice when it had no order IDs. A short fingerprint of each imported
+       file is kept on this device (no contents, just the hash, name, time and
+       how many were booked) so a second upload says so and asks. It never
+       blocks: re-sending a file on purpose is a real thing merchants do. */
+    var NV_BULK_FILE=null;
+    function nvHashText(t){
+      var h=0x811c9dc5; t=String(t||"");
+      for(var i=0;i<t.length;i++){ h^=t.charCodeAt(i); h=Math.imul(h,0x01000193)>>>0; }
+      return ("0000000"+h.toString(16)).slice(-8)+"-"+t.length;
+    }
+    function nvBulkFilesKey(){ return "novax:bulk-files:v1:"+String((state.client&&state.client.id)||""); }
+    function nvBulkFilesRead(){ try{ var a=JSON.parse(localStorage.getItem(nvBulkFilesKey())||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+    function nvBulkSeen(h){ return nvBulkFilesRead().filter(function(x){ return x && x.h===h; })[0]||null; }
+    function nvBulkRemember(f, booked){
+      if(!f||!booked) return;
+      try{
+        var a=nvBulkFilesRead().filter(function(x){ return x && x.h!==f.h; });
+        a.unshift({ h:f.h, name:String(f.name||"").slice(0,80), at:Date.now(), booked:booked });
+        localStorage.setItem(nvBulkFilesKey(), JSON.stringify(a.slice(0,20)));
+      }catch(e){}
+    }
+    function nvBulkSeenText(seen){
+      var when=new Date(seen.at).toLocaleString("en-GB",{ day:"numeric", month:"short", hour:"numeric", minute:"2-digit", hour12:true, timeZone:"Asia/Karachi" });
+      return "You imported this exact file on "+when+" PKT and booked "+nvCount(seen.booked,"parcel")+" from it.";
     }
 
     async function uploadBulkCsv(){
       if(NV_BULK_BUSY){ toast("An import is already running. Wait for it to finish.","error"); return; }
       const file=document.getElementById("bulkCsvInput")?.files?.[0];
       if(!file){ toast("Select a CSV file first."); return; }
-      NV_BULK_RAW=parseCsv(await file.text());
+      const nvText=await file.text();
+      NV_BULK_FILE={ h:nvHashText(nvText), name:file.name||"" };
+      NV_BULK_RAW=parseCsv(nvText);
       const parsed=validateBulkRows(NV_BULK_RAW);
       state.lastBulkValidation=parsed;
       renderBulkValidation(parsed);
@@ -12614,10 +13143,15 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       if(NV_BULK_BUSY){ toast("An import is already running. Wait for it to finish.","error"); return; }
       const parsed=state.lastBulkValidation;
       if(!parsed||!parsed.results){ toast("Upload a CSV first."); return; }
-      const validRecords=parsed.results.filter(r=>r.ok).map(r=>r.record);
+      const validRecords=parsed.results.filter(r=>r.ok).map(nvBulkRecWithLine);
       const rejected=parsed.results.length-validRecords.length;
       if(!validRecords.length){ toast("No valid rows to import.","error"); return; }
-      if(!(await window.nvAsk({ title:"Import "+validRecords.length+" row"+(validRecords.length===1?"":"s")+"?", body:rejected+" rejected row"+(rejected===1?"":"s")+" will be skipped and will not be booked.", ok:"Import" }))) return;
+      /* #43: the same summary the all-valid card shows, so the merchant
+         confirms money and cities, not just a count. */
+      const nvSum=nvBulkSummary(validRecords);
+      if(!(await window.nvAsk({ title:"Import "+validRecords.length+" row"+(validRecords.length===1?"":"s")+"?",
+        body:nvCount(validRecords.length,"parcel")+" will be booked, with "+money(nvSum.cod)+" COD to collect ("+nvBulkCitiesText(nvSum)+"). "+
+             nvCount(rejected,"rejected row")+" will be skipped and not booked.", ok:"Import" }))) return;
       importBulkRows(validRecords, parsed.results.length);
     }
     /* One import at a time. Upload, "Import N rows" and "Import valid rows
@@ -12627,10 +13161,18 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     async function importBulkRows(records, totalRowsSeen){
       if(state.parcelHistoryComplete!==true){ toast("Your parcel history is still loading. Refresh or retry before importing, so duplicate orders can be checked.","error"); return; }
       if(NV_BULK_BUSY){ toast("An import is already running. Wait for it to finish.","error"); return; }
+      const nvFile=NV_BULK_FILE, nvSeen=nvFile&&nvBulkSeen(nvFile.h);
+      if(nvSeen){
+        const again=await window.nvAsk({ title:"Import this file again?",
+          body:nvBulkSeenText(nvSeen)+" Importing it again books its rows again as new parcels, unless a row's order ID is already on your account.",
+          ok:"Import again", cancel:"Don\u2019t import" });
+        if(!again) return;
+        if(NV_BULK_BUSY) return;
+      }
       NV_BULK_BUSY=true;
       const lockBtns=Array.from(document.querySelectorAll('#importValidOnlyBtn,[onclick^="nvImportFixedBulk"],[onclick^="importValidBulkRowsOnly"],#bulkUploadBtn,#uploadBulkBtn'));
       lockBtns.forEach(function(b){ b.disabled=true; });
-      try{ return await nvImportBulkRowsOnce(records, totalRowsSeen); }
+      try{ var nvRes=await nvImportBulkRowsOnce(records, totalRowsSeen); try{ nvBulkRemember(nvFile, (state.lastBulkAwbs||[]).length); }catch(e){} NV_BULK_FILE=null; return nvRes; }
       finally{ NV_BULK_BUSY=false; lockBtns.forEach(function(b){ b.disabled=false; }); }
     }
     async function nvImportBulkRowsOnce(records, totalRowsSeen){
@@ -12673,7 +13215,8 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         try{
           const rows=failed.map(function(f,i){
             const r=f.row||{};
-            return '<div class="log-item"><strong>'+escLabelText(r.consignee||("Row "+(i+1)))+'</strong>'+
+            /* #42: the spreadsheet row first, so it can be found in Excel. */
+            return '<div class="log-item"><strong>'+(r.__line?'Row '+r.__line+' \u00b7 ':'')+escLabelText(r.consignee||("Item "+(i+1)))+'</strong>'+
               '<div><span class="chip bad">not booked</span>'+
               '<div class="footer-note" style="margin-top:2px">'+escLabelText(f.error||"Server rejected this row.")+'</div></div></div>';
           }).join("");
@@ -12698,15 +13241,17 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       try{
         const failed=window.__nvBulkFailed||[];
         if(!failed.length){ toast("No failed rows to download."); return; }
-        const head=["consignee","phone","city","address","cod","weight","order_id","product","payment_mode","area","why_it_failed"];
+        /* sheet_row and why_it_failed are extra columns the upload ignores,
+           so this file can be fixed and uploaded again as it is. */
+        const head=["consignee","phone","city","address","cod","weight","order_id","product","payment_mode","area","sheet_row","why_it_failed"];
         const lines=[head.map(csvCell).join(",")].concat(failed.map(function(f){
           const r=f.row||{};
           return [r.consignee,r.phone,r.city,r.address,r.cod,r.weight,r.orderId,r.product,
-                  r.paymentMode,r.areaName||"",f.error||""].map(csvCell).join(",");
+                  r.paymentMode,r.areaName||"",r.__line||"",f.error||""].map(csvCell).join(",");
         }));
         const a=document.createElement("a");
         a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"}));
-        a.download="novax-failed-rows.csv"; a.click();
+        a.download="novax-failed-rows-"+nvFileStamp()+".csv"; a.click();
         toast("Failed rows downloaded.","success");
       }catch(e){ toast("Could not build that file: "+((e&&e.message)||e),"error"); }
     }
@@ -13113,6 +13658,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       nvSetVal("nvEdOrderId",p.orderId);
       nvSetVal("nvEdAddress",p.address);
       nvSetVal("nvEdFee",money(Number(p.fee||0)));
+      try{ nvEditLiveAll(); }catch(e){}
     }
 
     function nvOpenEditParcel(awb, ev){
@@ -13201,7 +13747,8 @@ Track your parcel: ${trackingUrl(p.awb)}`;
          trip. The server re-checks every one of these. */
       if(!name){ nvEditParcelError("Customer name cannot be empty."); return; }
       if(!phone){ nvEditParcelError("Customer phone cannot be empty."); return; }
-      if(!/^0[0-9]{10}$/.test(phone.replace(/[^0-9]/g,""))){
+      phone=nvNormPkPhone(phone);
+      if(!/^0[0-9]{10}$/.test(phone)){
         nvEditParcelError("Phone must be 11 digits starting with 0, e.g. 03001234567."); return;
       }
       if(!city){ nvEditParcelError("Pick a destination city."); return; }
@@ -13784,6 +14331,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         ["nvTkSubject","nvTkBody","nvTkAwb"].forEach(function(id){
           var el = document.getElementById(id); if (el) el.value = "";
         });
+        nvTkDraftClear();
         /* The form is empty again, so no reason is selected. */
         NV_TK_OWNED_SUBJECT = null;
         Array.prototype.forEach.call(document.querySelectorAll("[data-nv-tkreason]"), function(x){
@@ -14147,7 +14695,10 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         });
         if (subj){ subj.value = r.subject || ""; NV_TK_OWNED_SUBJECT = r.subject || ""; }
         if (pri && r.priority) pri.value = r.priority;
-        var focusEl = (r.subject && awb && !awb.value.trim()) ? awb : (subj || null);
+        /* #59 (1 Dec 2026): the reason fills the subject, so the next thing
+           to write is the details. The tracking number stays optional. */
+        var body = document.getElementById("nvTkBody");
+        var focusEl = body || subj || null;
         /* Audit 17 Oct 2026: on a phone the focused field landed at the very
            bottom edge under the chips. Centre it, then focus without a jump. */
         if (focusEl){
@@ -14194,8 +14745,67 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       return '<div class="nv-tk-parcel">' + bits.join("") + "</div>";
     }
 
+    /* #60 (1 Dec 2026): an unsent ticket survives a reload, a tab switch or
+       a dropped connection -- the merchant was writing about money or a lost
+       parcel and losing it twice is the worst kind of support. Kept on this
+       device for 7 days, per account, cleared once the ticket is opened. */
+    function nvTkDraftKey(){ return "novax:tk-draft:v1:"+String((state.client&&state.client.id)||""); }
+    function nvTkDraftClear(){ try{ localStorage.removeItem(nvTkDraftKey()); }catch(e){} var n=document.getElementById("nvTkDraftNote"); if(n) n.remove(); }
+    var NV_TK_DRAFT_T=null;
+    function nvTkDraftSave(){
+      try{
+        var g=function(id){ var el=document.getElementById(id); return el?String(el.value||""):""; };
+        var d={ s:g("nvTkSubject"), a:g("nvTkAwb"), b:g("nvTkBody"), p:g("nvTkPriority") };
+        if(!d.s.trim() && !d.b.trim() && !d.a.trim()){ localStorage.removeItem(nvTkDraftKey()); return; }
+        d.at=Date.now(); localStorage.setItem(nvTkDraftKey(), JSON.stringify(d));
+      }catch(e){}
+    }
+    function nvTkDraftRestore(){
+      try{
+        var raw=localStorage.getItem(nvTkDraftKey()); if(!raw) return;
+        var d=JSON.parse(raw);
+        if(!d || !d.at || Date.now()-d.at>7*864e5){ nvTkDraftClear(); return; }
+        var subj=document.getElementById("nvTkSubject"), awb=document.getElementById("nvTkAwb"), body=document.getElementById("nvTkBody");
+        if(!subj||!body) return;
+        /* Never over what is already typed in this page. */
+        if(String(subj.value||"").trim() || String(body.value||"").trim()) return;
+        subj.value=d.s||""; if(awb && !String(awb.value||"").trim()) awb.value=d.a||""; body.value=d.b||"";
+        var pri=document.getElementById("nvTkPriority");
+        if(pri && d.p && [].some.call(pri.options||[],function(o){ return o.value===d.p; })) pri.value=d.p;
+        /* A subject a reason chip wrote lights that chip again, and stays
+           the chip's to replace, exactly as before the page was closed. */
+        var rr=NV_TK_REASONS.filter(function(x){ return x.subject && x.subject===d.s; })[0];
+        if(rr){
+          NV_TK_OWNED_SUBJECT=rr.subject;
+          if(pri && !d.p && rr.priority) pri.value=rr.priority;
+          var chip=document.querySelector('[data-nv-tkreason="'+rr.key+'"]'); if(chip) chip.setAttribute("aria-pressed","true");
+        }
+        if(document.getElementById("nvTkDraftNote")) return;
+        var pk=function(t){ return new Date(t).toLocaleDateString("en-CA",{ timeZone:"Asia/Karachi" }); };
+        var when=(pk(d.at)===pk(Date.now())?"today":new Date(d.at).toLocaleDateString("en-GB",{ day:"numeric", month:"short", timeZone:"Asia/Karachi" }))+" at "+
+          new Date(d.at).toLocaleTimeString("en-GB",{ hour:"numeric", minute:"2-digit", hour12:true, timeZone:"Asia/Karachi" });
+        var note=document.createElement("div"); note.id="nvTkDraftNote"; note.className="footer-note nv-draft-note"; note.setAttribute("role","status");
+        note.innerHTML='<span>Unsent ticket restored \u00b7 saved '+escLabelText(when)+' PKT.</span> <button type="button" class="ghost-btn" style="padding:4px 10px;font-size:12px;min-height:32px">Discard draft</button>';
+        note.querySelector("button").addEventListener("click",function(){
+          ["nvTkSubject","nvTkBody","nvTkAwb"].forEach(function(id){ var el=document.getElementById(id); if(el) el.value=""; });
+          [].forEach.call(document.querySelectorAll("[data-nv-tkreason]"),function(x){ x.setAttribute("aria-pressed","false"); });
+          NV_TK_OWNED_SUBJECT=null; nvTkDraftClear();
+          try{ subj.focus({ preventScroll:true }); }catch(e){}
+        });
+        var grid=subj.closest(".form-grid"); if(grid && grid.parentNode) grid.parentNode.insertBefore(note, grid);
+      }catch(e){}
+    }
+    document.addEventListener("input",function(e){
+      var id=e&&e.target&&e.target.id;
+      if(id!=="nvTkSubject" && id!=="nvTkBody" && id!=="nvTkAwb") return;
+      if(NV_TK_DRAFT_T) clearTimeout(NV_TK_DRAFT_T);
+      NV_TK_DRAFT_T=setTimeout(nvTkDraftSave,400);
+    });
+    window.addEventListener("pagehide",function(){ try{ if(NV_TK_DRAFT_T){ clearTimeout(NV_TK_DRAFT_T); nvTkDraftSave(); } }catch(e){} });
+
     function nvTkWire(){
       try{ nvTkReasonsRender(); }catch(e){}
+      try{ nvTkDraftRestore(); }catch(e){}
       var sub = document.getElementById("nvTkSubmit");
       if (sub && !sub._nvWired){ sub._nvWired = true; sub.addEventListener("click", nvTkSubmit); }
       var pane = document.getElementById("client-tickets");
@@ -15277,6 +15887,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     }
     function nvPfOpen(){
       nvPfFoldOnce();
+      try{ if(typeof window.nvPushProfilePaint==="function") window.nvPushProfilePaint(); }catch(e){}
       if(window.__NOVAX_DEMO && !NV_PF.loaded){
         /* The demo has no real account behind it: show its sample shop so the
            tab can be explored; saving is intercepted by the demo prompt. */
@@ -16159,6 +16770,38 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       else if(firstOk) slotEl.value=firstOk.value;
       var sl=NV_PK_SLOTS[Number(slotEl.value)];
       out.value=(day&&sl)?(day.short+", "+sl[2]+" (PKT)"):"";
+      /* #46 (1 Dec 2026): say the chosen visit back as a full date, and the
+         cut-off, so "Today" late in the evening is never a surprise. */
+      try{
+        var when=document.getElementById("nvPkWhen");
+        if(when && day && sl){
+          var rel=day.today?"Today":(day.label.indexOf("Tomorrow")===0?"Tomorrow":"");
+          var n0=nvPkNow(), cut;
+          if(day.today) cut="Requests for today close at 8:30 pm. Each window takes requests until 30 minutes before it ends.";
+          else if(n0.h>=20.5) cut="Today\u2019s pickups have closed (8:30 pm cut-off), so the first visit is tomorrow.";
+          else cut="Requests for today close at 8:30 pm.";
+          var same=nvPkSameWindow();
+          when.innerHTML='<b>Rider visit: '+escLabelText((rel?rel+", ":"")+day.short)+', '+escLabelText(sl[2])+' (Pakistan time)</b>'+
+            '<span>'+escLabelText(cut)+'</span>'+
+            (same?'<span class="nv-pk-same" role="status">A rider is already coming in this window for '+nvCount((same.awbs||[]).length,"parcel")+'. Hand these over on the same visit, or ask for another one.</span>':'');
+        }
+      }catch(e){}
+    }
+    /* #45: an open request (not picked up or cancelled) for the same day and
+       an overlapping window. "Any time" overlaps every window. */
+    function nvPkSameWindow(){
+      var dayEl=document.getElementById("pickupDay"), slotEl=document.getElementById("pickupSlot");
+      if(!dayEl||!slotEl) return null;
+      var day=nvPkDays().find(function(d){ return d.key===dayEl.value; }), sl=NV_PK_SLOTS[Number(slotEl.value)];
+      if(!day||!sl) return null;
+      var anyTime=sl[0]===11&&sl[1]===21, cid=activeClientId();
+      return (state.pickupRequests||[]).filter(function(pr){
+        if(!pr || ["Picked Up","Cancelled"].indexOf(pr.status)>=0) return false;
+        if(pr.clientId && cid && String(pr.clientId)!==String(cid)) return false;
+        var rf=String(pr.requestedFor||"");
+        if(rf.indexOf(day.short)!==0) return false;
+        return anyTime || /Any time/i.test(rf) || rf.indexOf(sl[2])>=0;
+      })[0]||null;
     }
     (function(){
       var on=function(e){ if(e.target && (e.target.id==="pickupDay"||e.target.id==="pickupSlot")) nvPkSync(); };
@@ -16210,6 +16853,18 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       const address=(document.getElementById("pickupAddress")?.value||"").trim();
       if(!address){ toast("Enter a pickup address before requesting pickup."); return; }
       try{ nvPkSync(); }catch(e){}
+      /* #45: asked once; "Request another" goes ahead on purpose. */
+      const sameWin=requestPickup._sameOk?null:nvPkSameWindow();
+      if(sameWin && !requestPickup._busy){
+        window.nvAsk({ title:"A rider is already coming then",
+          body:"Your request for "+(sameWin.requestedFor||"this window")+" covers "+nvCount((sameWin.awbs||[]).length,"parcel")+" ("+(sameWin.awbs||[]).slice(0,4).join(", ")+((sameWin.awbs||[]).length>4?"\u2026":"")+"). Hand these to the same rider, or ask for a separate visit.",
+          ok:"Request another visit", cancel:"Keep one visit" }).then(function(ok){
+          if(!ok) return;
+          requestPickup._sameOk=true;
+          try{ requestPickup(); } finally { requestPickup._sameOk=false; }
+        });
+        return;
+      }
       const requestedFor=(document.getElementById("pickupRequestedFor")?.value||"").trim();
       if(!requestedFor){ toast("Choose a pickup day and time.","error"); return; }
       const note=(document.getElementById("pickupNote")?.value||"").trim();
@@ -17485,8 +18140,27 @@ Track your parcel: ${trackingUrl(p.awb)}`;
             return ri;
           }, function(err){
             if (attempt < 4) return new Promise(function(res){ setTimeout(res, 1200 * attempt); }).then(function(){ return nvBookSend(attempt + 1); });
-            throw err;
+            /* #37: four tries and still no reply. The raw "Failed to fetch"
+               went straight to the merchant, who could not tell whether the
+               parcel exists. The key is kept, so a resend is safe. */
+            console.error("NovaX booking: no reply after 4 tries", err);
+            throw new Error(nvLostReply());
           });
+        }
+        /* A short reference the merchant can quote and that support can match
+           to the request: the order ID when there is one, otherwise the tail
+           of the idempotency key this booking keeps until it is confirmed. */
+        function nvBookRef(){
+          var k = String((nvPendingKey && nvPendingKey.key) || "");
+          if (k.indexOf("order:") === 0) return "order ID " + k.slice(6);
+          var t = k.replace(/[^A-Za-z0-9]/g, "").slice(-6).toUpperCase();
+          return t ? "BK-" + t : "";
+        }
+        function nvLostReply(){
+          var ref = nvBookRef();
+          return "Booking may have gone through \u2014 we lost the server\u2019s reply." +
+                 (ref ? " Reference " + ref + "." : "") +
+                 " Check Parcels for this customer before booking again. Pressing Book again with the same details is safe: it returns the same AWB, never a second parcel.";
         }
         return nvKeyReady.then(function(pending){
           nvPendingKey = pending;
@@ -17514,12 +18188,13 @@ Track your parcel: ${trackingUrl(p.awb)}`;
               window.__novaxIdemKeys.release(String(MY), nvPendingKey.slot, nvPendingKey.key);
             }
             console.error("NovaX client_book_parcel RPC failed:", r.error.message||r.error, r.error);
+            if (/timeout|fetch|network|Load failed/i.test(nvServerMessage)) throw new Error(nvLostReply());
             throw new Error(nvBookingError(r.error));
           }
           var row=r&&r.data;
           if(!row||!row.id){
             console.error("NovaX client_book_parcel returned no row", r);
-            throw new Error("Server did not confirm this booking. Please try again.");
+            throw new Error(nvLostReply());
           }
           if (nvPendingKey && nvPendingKey.slot) window.__novaxIdemKeys.release(String(MY), nvPendingKey.slot, nvPendingKey.key);
           var mapped=mapParcel(row);
@@ -20251,7 +20926,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
           var head=["AWB","Date","Consignee","Phone","City","Address","Status","COD","Order ID"].map(cell).join(",");
           var body=ps.map(function(p){ return [p.awb,p.date,p.consignee,p.phone,p.city,p.address,p.status,p.cod,p.orderId].map(cell).join(","); }).join("\n");
           var blob=new Blob([head+"\n"+body],{type:"text/csv;charset=utf-8;"});
-          var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="novax-selected-parcels.csv";
+          var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=nvExportName("selected-parcels","",nvFileStamp(),"csv");
           document.body.appendChild(a); a.click(); a.remove();
           nvSafeCall(function(){ toast(eligible.length+" parcel"+(eligible.length===1?"":"s")+" exported.","success"); });
         }
@@ -22603,7 +23278,12 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       +"@keyframes nvfsDraw{to{stroke-dashoffset:0}}"
       +"@keyframes nvfsRing{0%{box-shadow:0 0 0 0 rgba(20,199,123,.45)}100%{box-shadow:0 0 0 22px rgba(20,199,123,0)}}"
       +"@keyframes nvfsUp{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}"
-      +".nvfs-card{animation:nvfsRise .34s cubic-bezier(.22,1,.36,1) both;overflow:hidden}"
+      /* 1 Dec 2026: this overflow:hidden came after the phone rule that makes
+         the card scroll, so on a 360x740 phone the card was cut at 82vh with
+         no way to reach Print, Pickup or Track. It scrolls on every screen
+         now, and never grows taller than the window. */
+      +".nvfs-card{animation:nvfsRise .34s cubic-bezier(.22,1,.36,1) both;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;max-height:calc(100dvh - 32px)}"
+      +"@media(max-width:760px){.nvfs-card{max-height:88dvh;-webkit-overflow-scrolling:touch}}"
       +".nvfs-card::before{content:'';position:absolute;inset:0 0 auto 0;height:5px;background:linear-gradient(90deg,var(--nvu-accent),#14c77b,#5fe0a8)}"
       +".nvfs-check{animation:nvfsRing 1.1s ease-out .18s 1;position:relative}"
       +".nvfs-check svg{width:32px;height:32px}"
@@ -22638,6 +23318,10 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       +".nvfs-btn{flex:1;min-width:110px;border:none;border-radius:var(--r-lg);padding:11px 10px;font-size:12.5px;font-weight:700;cursor:pointer}"
       +".nvfs-btn.primary{background:var(--nvu-accent);color:var(--nvu-accent-ink)}"
       +".nvfs-btn.ghost{background:var(--nvu-good-bg);color:var(--nvu-good-fg);border:1px solid var(--nvu-good-ln)}"
+      +".nvfs-actions{flex-direction:column;align-items:stretch}.nvfs-row{display:flex;gap:8px;flex-wrap:wrap}.nvfs-row .nvfs-btn{flex:1}"
+      +".nvfs-n{display:inline-grid;place-items:center;width:18px;height:18px;margin-right:7px;border-radius:50%;background:rgba(255,255,255,.22);font-size:11px;font-weight:800;vertical-align:-3px}"
+      +".nvfs-btn.ghost .nvfs-n{background:var(--nvu-good-ln)}"
+      +".nvfs-btn.link{flex:none;background:none;color:var(--muted);text-decoration:underline;text-underline-offset:3px;min-height:40px}"
       +"@media(max-width:760px){.nvfs-overlay{align-items:flex-end;padding:0;}.nvfs-card{border-radius:var(--r-2xl) 16px 0 0;max-width:100%;width:100%;max-height:82vh;overflow:auto;-webkit-overflow-scrolling:touch;padding:22px 18px 18px;}.nvfs-actions{flex-direction:column;}}"
       +"@media(max-width:480px){.nvfs-btn{min-width:100%;}}";
     css+=cssExtra;
@@ -22656,6 +23340,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     return "in 2\u20133 working days";
   }
 
+  function nvFsCoarse(){ try{ return !!(window.matchMedia && window.matchMedia("(pointer:coarse)").matches); }catch(e){ return false; } }
   window.novaxShowFirstBookingSuccess=function(awb, info){
     try{
       info=info||{};
@@ -22663,7 +23348,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       function nvRs(v){ return "Rs "+Number(v||0).toLocaleString("en-PK"); }
       injectFirstBookingStyles();
       if(document.getElementById("nvfsOverlay")) return;
-      var stages=["Booked","Pickup Pending","In Transit","Out for Delivery","Delivered"];
+      var stages=["Booked","Pickup pending","In transit","Out for delivery","Delivered"];
       var chips=stages.map(function(s,i){
         return '<span class="nvfs-chip'+(i===0?' on':'')+'">'+s+'</span>'+(i<stages.length-1?'<span class="nvfs-arrow">\u2192</span>':'');
       }).join("");
@@ -22683,7 +23368,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
             ? '<div><span>COD collected</span><b>'+nvRs(info.cod)+'</b></div><div class="nvfs-net"><span>You receive</span><b>'+nvRs(Math.max(0,Number(info.cod)-Number(info.fee)))+'</b></div>'
             : '<div><span>Payment</span><b>Prepaid</b></div>')
           +'</div>'):'')
-        +'<p>Next: print this label and attach it to the parcel before pickup.</p>'
+        +'<p>Next: print or share the label, stick it on the parcel, then ask a rider to collect it.</p>'
         /* The card told a first-time merchant what to do and showed the
            journey, but not the three things they actually ask next: when do
            you collect it, when does it arrive, and when do I get my money.
@@ -22695,16 +23380,34 @@ Track your parcel: ${trackingUrl(p.awb)}`;
           +'<li><b>COD reaches your wallet</b><span>Delivery charges netted off. Withdraw whenever you like.</span></li>'
         +'</ul>')
         +'<div class="nvfs-journey">'+chips+'</div>'
+        /* #38 (1 Dec 2026): the actions in the order the merchant does them --
+           label first (print, or share the PDF from a phone), then pickup,
+           then tracking. "Track journey" used to sit second, before the
+           parcel had even been collected. */
         +'<div class="nvfs-actions">'
-        +'<button class="nvfs-btn primary" id="nvfsPrint">Print label</button>'
-        +'<button class="nvfs-btn ghost" id="nvfsTrack">Track journey</button>'
-        +'<button class="nvfs-btn ghost" id="nvfsAgain">Book another parcel</button>'
+        +'<div class="nvfs-row"><button class="nvfs-btn primary" id="nvfsPrint"><span class="nvfs-n" aria-hidden="true">1</span>Print label</button>'
+        +'<button class="nvfs-btn ghost" id="nvfsShare">'+(nvFsCoarse()?'Share PDF':'Download PDF')+'</button></div>'
+        +'<button class="nvfs-btn ghost" id="nvfsPickup"><span class="nvfs-n" aria-hidden="true">2</span>Request pickup</button>'
+        +'<button class="nvfs-btn ghost" id="nvfsTrack"><span class="nvfs-n" aria-hidden="true">3</span>Track this parcel</button>'
+        +'<button class="nvfs-btn link" id="nvfsAgain">Book another parcel</button>'
         +'</div></div>';
       document.body.appendChild(ov);
       function close(){ var el=document.getElementById("nvfsOverlay"); if(el) el.remove(); }
       document.getElementById("nvfsClose").addEventListener("click",close);
       ov.addEventListener("click",function(e){ if(e.target===ov) close(); });
       document.getElementById("nvfsPrint").addEventListener("click",function(){ close(); if(typeof showClientTab==="function") showClientTab("awbLabel"); });
+      document.getElementById("nvfsShare").addEventListener("click",function(){
+        try{ if(typeof nvDownloadLabelsPdf==="function") nvDownloadLabelsPdf([awb], this); }catch(e){}
+      });
+      document.getElementById("nvfsPickup").addEventListener("click",function(){
+        close();
+        if(typeof showClientTab==="function") showClientTab("awbLabel");
+        setTimeout(function(){
+          var pnl=document.getElementById("nvPickupPanel");
+          if(pnl){ try{ pnl.scrollIntoView({ behavior:"smooth", block:"start" }); }catch(e){} }
+          var b=document.getElementById("requestPickupBtn"); if(b){ try{ b.focus({ preventScroll:true }); }catch(e){} }
+        },260);
+      });
       document.getElementById("nvfsTrack").addEventListener("click",function(){ close(); if(typeof openClientParcelJourney==="function") openClientParcelJourney(awb); });
       document.getElementById("nvfsAgain").addEventListener("click",function(){
         close();
@@ -25462,7 +26165,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     try{ return new Date(iso).toLocaleDateString("en-PK",{ day:"numeric", month:"long", year:"numeric" }); }
     catch(e){ return String(iso||"").slice(0,10); }
   }
-  function say(t, bad){ var m=el("nvDelAcctMsg"); if(m){ m.textContent=t||""; m.style.color=bad?"#c0392b":""; } }
+  function say(t, bad){ var m=el("nvDelAcctMsg"); if(m){ m.textContent=t||""; m.style.color=bad?"var(--nvu-bad-fg,#c0392b)":""; } }
   function paint(d){
     var box=el("nvDelAcct"); if(!box) return;
     if(!d || (!d.can_request && !d.pending)){ box.hidden=true; return; }
@@ -25470,8 +26173,14 @@ Track your parcel: ${trackingUrl(p.awb)}`;
     el("nvDelAcctAsk").hidden=!!d.pending;
     el("nvDelAcctPending").hidden=!d.pending;
     if(d.pending){
-      el("nvDelAcctPendingMsg").textContent="You asked to delete this account on "+day(d.requested_at)+
-        ". NovaX will close it by "+day(d.due_at)+" and email you when it is done. Changed your mind? Keep your account below.";
+      /* #62 (1 Dec 2026): status, date and the expected answer as three
+         facts, not one sentence to parse. */
+      var m=el("nvDelAcctPendingMsg");
+      m.innerHTML='<dl class="nv-del-facts">'+
+        '<div><dt>Status</dt><dd><span class="chip warn">Request received</span></dd></div>'+
+        '<div><dt>Asked on</dt><dd>'+escLabelText(day(d.requested_at))+'</dd></div>'+
+        '<div><dt>Expected by</dt><dd>'+escLabelText(day(d.due_at))+'</dd></div></dl>'+
+        '<span>NovaX closes the account by that date, after parcels on the road are finished and your wallet is paid out, and emails you when it is done. Changed your mind? Keep your account below.</span>';
     }
   }
   function load(){
@@ -25766,6 +26475,18 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       if(window.__novaxClientDataReady && window.__novaxGateSession){ setTimeout(pushStart, 1500); return; }
       if(n<120) setTimeout(function(){ waitReady(n+1); }, 1000);
     })(0);
+    /* #61: Profile says what is true on THIS device. */
+    window.nvPushProfilePaint=function(){
+      var chip=document.querySelector("[data-nv-push-chip]"), txt=document.querySelector("[data-nv-push-text]");
+      if(!chip||!txt) return;
+      Promise.resolve(PN.checkPermissions()).then(function(st){
+        var r=st&&st.receive, tok=null; try{ tok=localStorage.getItem(pushTokenKey); }catch(e){}
+        if(r==="granted" && tok){ chip.className="chip good"; chip.textContent="On"; txt.textContent="On for this phone: when a parcel is delivered, refused or returned, and when a payout reaches your bank. No offers or ads."; }
+        else if(r==="denied"){ chip.className="chip warn"; chip.textContent="Off"; txt.textContent="Turned off for NovaX in this phone\u2019s settings. Turn notifications on there to hear when a parcel is delivered, refused or returned, or a payout is sent."; }
+        else { chip.className="chip"; chip.textContent="Not set up"; txt.textContent="This phone has not been asked yet. NovaX will ask once, after you sign in, before sending any."; }
+      }, function(){});
+    };
+    try{ setTimeout(function(){ try{ window.nvPushProfilePaint(); }catch(e){} }, 2500); }catch(e){}
     window.nvNativePushForget=function(){
       var tok=null; try{ tok=localStorage.getItem(pushTokenKey); }catch(e){}
       try{ localStorage.removeItem(pushTokenKey); }catch(e){}

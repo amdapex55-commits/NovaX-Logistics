@@ -55,7 +55,7 @@ async function scenario({ loseInsertReply = false, loseFirstLookup = false, init
       querySelectorAll: () => [{ checked: true, value: "N9000005" }],
       getElementById: key => fields[key] || null,
     },
-    activePickupAwbs: () => new Set(), activeClientId: () => "merchant-1", nvPkSync: () => {},
+    activePickupAwbs: () => new Set(), activeClientId: () => "merchant-1", nvPkSync: () => {}, nvPkSameWindow: () => null,
     renderPickupEligibleList: () => {}, renderPickupRequestList: () => {},
     saveState: () => {}, toast: (message, kind) => toasts.push({ message, kind }),
     /* The portal's own counting helper ("1 parcel", "2 parcels"); the handler's messages use it. */

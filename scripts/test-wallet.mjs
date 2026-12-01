@@ -43,7 +43,7 @@ function page(o={}){
     'const PKR=new Intl.NumberFormat("en-PK",{style:"currency",currency:"PKR",maximumFractionDigits:0});',
     /const WALLET_FEE=\{[^}]*\};/.exec(app)[0],
     /var NV_FLAT_FEES_FROM="[^"]*";/.exec(app)[0],
-    ...['money','moneyExact','walletFee','walletFeeText','walletSpeedMin','nvPayoutFee','walletSpeedEra','walletSpeedIsOld','walletSpeedName','walletSpeedWindow','walletSpeedEta','walletSpeedLabel','nvIbanChecksumOk','validateIbanValue','maskIban','escLabelText'].map(fn),
+    ...['money','moneyExact','walletFee','walletFeeText','walletSpeedMin','nvPayoutFee','walletSpeedEra','walletSpeedIsOld','walletSpeedName','walletSpeedWindow','walletSpeedEta','walletSpeedLabel','nvIbanChecksumOk','validateIbanValue','nvIbanTail','maskIban','nvFileSlug','nvFileStamp','nvExportName','nvPkGenerated','nvCsvFooterRows','escLabelText'].map(fn),
     'function nvNiceDate(v){return String(v||"");}',
     'function clientById(id){return {id:id,walletBalance:'+(o.balance!=null?o.balance:3425)+'};}',
     'function toast(m){window.__toasts.push(m);} function showClientTab(t){window.__tabs.push(t);} function nvOpenWalletForms(f){window.__forms.push(f);}',
@@ -80,7 +80,7 @@ const rpcCalls=p=>p.w.__calls.filter(c=>c[0]==='request_wallet_withdrawal_idem')
   const tx=plain(p.w.eval('nvwTransactions('+JSON.stringify(rows)+').map(x=>({t:x.title,a:x.amountText.replace(/\\u00a0/g," "),tag:x.tag[0],k:x.kind}))'));
   assert.equal(tx.length,3);
   assert.deepEqual(tx[0],{t:'COD from 3 parcels',a:'+ Rs 3,000',tag:'Completed',k:'in'});
-  assert.deepEqual(tx[1],{t:'Payout to Meezan ••6702',a:'− Rs 4,800',tag:'Completed',k:'payout'});
+  assert.deepEqual(tx[1],{t:'Payout to Meezan •••• 6702',a:'− Rs 4,800',tag:'Completed',k:'payout'});
   assert.equal(tx[2].t,'Delivery charge');
   ok('feed: a payout and its fee and paid rows are one transaction; clear titles and signs');
   p.w.eval('nvwRenderActivity(document.getElementById("walletLedgerList"),'+JSON.stringify(rows)+',"")');
@@ -155,7 +155,7 @@ const rpcCalls=p=>p.w.__calls.filter(c=>c[0]==='request_wallet_withdrawal_idem')
     ['Nova Saver · 48-72 hoursFree','Nova Express · 24 hoursFee Rs 100','Nova Bolt · 6-12 hoursFee Rs 500']);
   sh.querySelector('[data-wd-speed="12h"]').click();await wait(520);
   assert.equal(sh.querySelector('[data-wd-net]').textContent.replace(/\u00a0/g,' '),'Rs 1,150');
-  assert.match(sh.querySelector('.nvw-bank').textContent.replace(/\u00a0/g,' '),/Meezan/);assert.match(sh.querySelector('.nvw-bank-num').textContent.replace(/\u00a0/g,' '),/PK40 MEZN •••• •••• 6702/);
+  assert.match(sh.querySelector('.nvw-bank').textContent.replace(/\u00a0/g,' '),/Meezan/);assert.match(sh.querySelector('.nvw-bank-num').textContent.replace(/\u00a0/g,' '),/^•••• 6702$/);
   sh.querySelector('[data-wd-speed="instant"]').click();await wait(520);
   assert.equal(sh.querySelector('[data-wd-net]').textContent.replace(/\u00a0/g,' '),'Rs 750');
   assert.equal(sh.querySelector('[data-wd-speed="instant"]').getAttribute('aria-checked'),'true');
@@ -173,14 +173,14 @@ const rpcCalls=p=>p.w.__calls.filter(c=>c[0]==='request_wallet_withdrawal_idem')
   await wait(100);
   assert.equal(sh.querySelector('[data-wd="done"]').hidden,false);
   assert.match(sh.querySelector('.nvw-done').textContent.replace(/\u00a0/g,' '),/Withdrawal requested/);
-  assert.match(sh.querySelector('.nvw-done-sub').textContent.replace(/\u00a0/g,' '),/Meezan ••6702 · in 6-12 hours \(by /);
+  assert.match(sh.querySelector('.nvw-done-sub').textContent.replace(/\u00a0/g,' '),/Meezan •••• 6702 · in 6-12 hours \(by /);
   const steps=[...sh.querySelectorAll('.nvw-track li')].map(l=>l.className);assert.deepEqual(steps,['is-done','is-now','is-next']);
   assert.ok(p.w.__calls.some(c=>c[0]==='reload'));assert.equal(p.w.eval('state.walletWithdrawals.length'),1);
   assert.equal(p.w.eval('state.walletWithdrawSpeed'),'instant');
   ok('success: tick, amount, expected time, tracker Requested -> Being verified -> Paid; data reloaded');
   await wait(800);
   sh.querySelector('[data-nvw="wd-receipt"]').click();await wait(300);
-  const rc=p.sheet();assert.match(rc.textContent.replace(/\u00a0/g,' '),/Payout to Meezan ••6702/);assert.ok(rc.querySelector('.nvw-track'));assert.match(rc.textContent.replace(/\u00a0/g,' '),/Processing/);
+  const rc=p.sheet();assert.match(rc.textContent.replace(/\u00a0/g,' '),/Payout to Meezan •••• 6702/);assert.ok(rc.querySelector('.nvw-track'));assert.match(rc.textContent.replace(/\u00a0/g,' '),/Processing/);
   ok('View receipt opens the new payout with its tracker');
   p.dom.window.close();
 }
@@ -336,14 +336,26 @@ const rpcCalls=p=>p.w.__calls.filter(c=>c[0]==='request_wallet_withdrawal_idem')
   const doc=p.w.__docs[0];doc.h=doc.h.replace(/\u00a0/g,' ');
   assert.match(doc.h,/Opening balance/);assert.match(doc.h,/Rs 1,000/);assert.match(doc.h,/Rs 2,500/);assert.doesNotMatch(doc.h,/999,999/);
   assert.match(doc.h,/1 Sept? 2026 – 30 Sept? 2026/);assert.match(doc.h,/Generated: 30 Sept? 2026, 10:40 pm PKT/);
-  assert.equal(doc.c[2][0],'2026-09-01 00:30');assert.equal(doc.c[2][5],3000);assert.equal(doc.c.at(-1)[5],2500);
-  assert.equal(doc.n,'NovaX-wallet-statement-2026-09.csv');
+  assert.equal(doc.c[2][0],'2026-09-01 00:30');assert.equal(doc.c[2][5],3000);assert.equal(doc.c.at(-3)[5],2500);
+  /* 1 Dec 2026 (#56/#57): the file names the shop, the range and PKT, and ends with when and for which range it was made. */
+  assert.match(String(doc.c.at(-1)[0]),/^Generated .+ in Pakistan time \(PKT, UTC\+5\) · Range: 1 Sept? 2026 – 30 Sept? 2026$/);
+  assert.match(doc.h,/Generated .+ in Pakistan time \(PKT\)\. Range: 1 Sept? 2026 – 30 Sept? 2026/);
+  assert.equal(doc.n,'NovaX-Test-Store-wallet-statement-2026-09-01_to_2026-09-30-PKT.csv');
   const bad=page({rpcs:{client_wallet_statement:()=>({data:null,error:{message:'JWT expired'}})}});
   await bad.w.eval('nvwBuildStatement("2026-09")');
-  assert.equal(bad.w.__docs.length,0);assert.match(bad.w.__toasts.at(-1),/Couldn't make your statement/);
+  /* #55: the failure stays on screen with Try again, and offers the last statement that did load. */
+  assert.equal(bad.w.__docs.length,0);
+  assert.match(bad.sheet().textContent,/September 2026 could not be made/);assert.ok(bad.sheet().querySelector('[data-nvw="stmt-retry"]'),'Try again');
+  assert.equal(bad.sheet().querySelector('[data-nvw="stmt-last"]'),null,'no earlier statement in this session yet');
   const thrown=page({rpcs:{client_wallet_statement:()=>{throw new Error('offline');}}});
   await thrown.w.eval('nvwBuildStatement("all")');
-  assert.equal(thrown.w.__docs.length,0);assert.match(thrown.w.__toasts.at(-1),/Couldn't make your statement/);
+  assert.equal(thrown.w.__docs.length,0);assert.match(thrown.sheet().textContent,/All time could not be made/);
+  /* After one good statement, a failure offers it again. */
+  p.w.__docs.length=0;
+  p.w.__nvSb.rpc=async(n)=>{ if(n==='client_wallet_statement') return {data:null,error:{message:'offline'}}; return {data:null,error:null}; };
+  await p.w.eval('nvwBuildStatement("2026-08")');await wait(20);
+  const last=p.sheet().querySelector('[data-nvw="stmt-last"]');assert.ok(last,'the last good month is offered');assert.match(last.textContent,/September 2026/);
+  last.click();await wait(260);assert.equal(p.w.__docs.length,1,'it opens without the server');
   ok('statement (live): built by the server in Pakistan months, a failed call says so instead of showing local figures');
   p.dom.window.close();bad.dom.window.close();thrown.dom.window.close();
 }
