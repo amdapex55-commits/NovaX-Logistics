@@ -155,4 +155,34 @@ const base={awb:'N1234567',origin_city:'Karachi',destination_city:'Lahore',cod_a
   await wait(60); assert.equal(p.q('#tkReply'),null); assert.equal(p.w.__calls.filter(c=>/reply/.test(c[0])).length,0); p.close();
   ok('answers: the right choices for each status, one tap sends, wrong address needs a real address, errors explain themselves, never on a tracking-number link');
 }
+// 2 Dec 2026 (audit items 78-80, 83)
+{
+  const tap=(p,sel)=>{ p.q(sel).dispatchEvent(new p.w.MouseEvent('click',{bubbles:true})); };
+  const st=Object.assign({},base,{status:'Parcel out for delivery'});
+  // 78: while sending, the tapped answer shows as chosen and every button is locked
+  let release; let p=await open('?t=aaaaaaaaaaaaaaaaaaaaaaaa',st,null,{before:w=>{w.__replyState={open:true,reply:null};
+    w.__replyAnswer=a=>new Promise(r=>{release=()=>r({data:{ok:true,choice:a.p_choice,note:null,at:'2026-10-09T05:00:00Z'},error:null});});}});
+  await wait(60); tap(p,'[data-reply="call_first"]'); await wait(20);
+  assert.equal(p.q('[data-reply="call_first"]').getAttribute('aria-pressed'),'true','the tapped answer shows at once');
+  assert.match(p.text('[data-reply="call_first"]'),/Sending/);
+  assert.ok([...p.d.querySelectorAll('.tk-ans')].every(b=>b.disabled),'all answers locked while sending');
+  release(); await wait(40);
+  assert.ok([...p.d.querySelectorAll('.tk-ans')].every(b=>!b.disabled)); assert.match(p.text('.tk-reply-said'),/Call me first/); p.close();
+  // 79: the reply was lost but the answer was saved: show it, do not ask to send again
+  p=await open('?t=aaaaaaaaaaaaaaaaaaaaaaaa',st,null,{before:w=>{w.__replyState={open:true,reply:null};
+    w.__replyAnswer=a=>{ w.__replyState={open:true,reply:{choice:a.p_choice,note:null,at:new Date().toISOString()}}; return Promise.reject(new Error('network lost')); };}});
+  await wait(60); tap(p,'[data-reply="tomorrow"]'); await wait(80);
+  assert.equal(p.text('.tk-reply-err'),'','no error when the server already has it');
+  assert.match(p.text('.tk-reply-said'),/You told us: Deliver tomorrow/);
+  assert.equal(p.w.__calls.filter(c=>c[0]==='public_track_reply').length,1,'sent once'); p.close();
+  // 80: a number or one word is not an address
+  p=await open('?t=aaaaaaaaaaaaaaaaaaaaaaaa',st,null,{before:w=>{w.__replyState={open:true,reply:null};}});
+  await wait(60); tap(p,'[data-reply="wrong_address"]'); await wait(30);
+  for(const v of ['12345678901','Gulshanabad']){ p.q('#tkAddr').value=v; tap(p,'[data-reply-send]'); await wait(30); assert.match(p.text('.tk-reply-err'),/house or shop number/); }
+  assert.equal(p.w.__calls.filter(c=>c[0]==='public_track_reply').length,0,'nothing sent'); p.close();
+  // 83: noindex on the page, and robots.txt lets crawlers read it
+  assert.match(html,/<meta name="robots" content="noindex,nofollow">/);
+  assert.doesNotMatch(readFileSync(new URL('../robots.txt',import.meta.url),'utf8'),/^Disallow: \/tracking\.html/m);
+  ok('answers: locked and shown while sending, a lost reply is checked before failing, a number is not an address, noindex is crawlable');
+}
 console.log('TRACKING PAGE CHECKS PASSED');

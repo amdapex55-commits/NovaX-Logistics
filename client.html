@@ -135,7 +135,7 @@ if(A.getLaunchUrl)A.getLaunchUrl().then(function(r){var u=r&&r.url;if(!u)return;
        needs start downloading while the long page is still being read. -->
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link rel="preload" as="script" href="/assets/vendor/supabase-2.117.2.js">
-  <link rel="preload" as="script" href="client-app.min.js?v=729e1c61">
+  <link rel="preload" as="script" href="client-app.min.js?v=bb60095b">
   <title>NovaX Logistics | Merchant portal</title>
 <link rel="icon" href="/assets/favicon.ico" sizes="32x32">
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
@@ -2467,6 +2467,21 @@ try{
     .nvsc-old>summary{padding:12px 0}
   }
 </style>
+<!-- Large phone text (2 Dec 2026, audit item 86). Android's font size
+     setting enlarges every px size in the app's web view; at 200% the bottom
+     bar cut off "More" and the wallet buttons read "Wit... Stat... Rec...".
+     A 16px probe tells how much text is enlarged; from 1.15x those two rows
+     stop at 1.4x (wallet buttons 1.25x) so every label stays whole. Nothing changes at normal size. -->
+<script>(function(){try{var p=document.createElement("span");p.style.cssText="position:absolute;visibility:hidden;font-size:16px";p.textContent="x";document.documentElement.appendChild(p);
+var z=parseFloat(getComputedStyle(p).fontSize)/16||1;p.remove();
+if(z>=1.15)document.documentElement.classList.add("nv-bigtext");document.documentElement.style.setProperty("--nv-tz",z.toFixed(2));}catch(e){}})();</script>
+<style>
+html.nv-bigtext .nv-bottomnav{grid-auto-columns:minmax(0,1fr)}
+html.nv-bigtext .nv-bottomnav button,html.nv-bigtext .nv-bottomnav button span:not(.nvbn-ico){font-size:calc(12px * min(var(--nv-tz), 1.4) / var(--nv-tz))}
+html.nv-bigtext .nv-bottomnav button .nvbn-ico{font-size:calc(17px * min(var(--nv-tz), 1.4) / var(--nv-tz))}
+html.nv-bigtext .nvw-act{font-size:calc(12px * min(var(--nv-tz), 1.25) / var(--nv-tz))}
+html.nv-bigtext .nvw-act span{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.2;text-align:center}
+</style>
 </head>
 <!-- AUTH_GATE_VERSION: 2026-07-16-auth-flow-v3 -->
 <body>
@@ -3056,7 +3071,7 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
   <script src="nv-cnic.js?v=29eecafb" defer></script>
   <script src="nv-track.js?v=00f5447f" defer></script>
   <script src="nv-ai-report.js?v=fdbd5fa2" defer></script>
-  <script src="client-app.min.js?v=729e1c61" defer></script>
+  <script src="client-app.min.js?v=bb60095b" defer></script>
 <script>
 /* Dead-shell guard.
    The portal is now markup plus one deferred bundle. If that bundle fails --
@@ -3162,6 +3177,7 @@ html.nab-play #nvAppBoot .nab-cap{animation:nabUp .3s ease calc(.4s + var(--nab-
       </div>
     </header>
     <main>
+      <h1 class="sr-only">NovaX merchant portal</h1>
       <section class="view active" id="client">
         <div class="portal-title">
           <div>

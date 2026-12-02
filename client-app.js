@@ -1026,7 +1026,7 @@ window.nvCount=function(n,one,many){
 
         var ov = document.createElement("div");
         ov.className = "nvd-ov"; ov.id = "nvdOverlay";
-        ov.setAttribute("role","dialog"); ov.setAttribute("aria-modal","true");
+        ov.setAttribute("role","dialog"); ov.setAttribute("aria-modal","true"); ov.setAttribute("aria-labelledby","nvdTitle"); ov.setAttribute("aria-describedby","nvdBody");
         ov.innerHTML =
           '<div class="nvd-card">' +
             '<h3 class="nvd-b" id="nvdTitle">This is the portal you get.</h3>' +

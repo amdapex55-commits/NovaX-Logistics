@@ -654,7 +654,7 @@
      useful and keeps at most six a day for a parcel. Nothing about the
      parcel changes: "wrong address" is a message, not an edit. */
   var NV_SB=null, NV_TOKEN="", NV_ROW=null;
-  var NV_REPLY={ open:false, reply:null, busy:false, err:"", addr:false, draft:"" };
+  var NV_REPLY={ open:false, reply:null, busy:false, err:"", addr:false, draft:"", pending:"" };
   var REPLY_SAY={
     home_today:    ["I\u2019ll be home today","Aaj ghar par hoon"],
     tomorrow:      ["Deliver tomorrow","Kal deliver karein"],
@@ -673,9 +673,13 @@
     if(!NV_TOKEN||!NV_REPLY.open) return "";
     var st=nvStatus(row.status)||"", list=replyChoices(st), cur=NV_REPLY.reply, i, out="";
     for(i=0;i<list.length;i++){
-      var k=list[i], on=!!(cur&&cur.choice===k)||(k==="wrong_address"&&NV_REPLY.addr);
-      out+='<button type="button" class="tk-ans'+(on?" is-on":"")+'" data-reply="'+k+'" aria-pressed="'+(on?"true":"false")+'"'+(NV_REPLY.busy?" disabled":"")+'>'+
-             '<b>'+esc(REPLY_SAY[k][0])+'</b><span>'+esc(REPLY_SAY[k][1])+'</span></button>';
+      /* 2 Dec 2026 (audit item 78): while an answer is on its way, the one
+         tapped shows as chosen and says so, and every button stays locked
+         until the server has answered. */
+      var k=list[i], sending=NV_REPLY.busy&&NV_REPLY.pending===k;
+      var on=NV_REPLY.busy?sending:(!!(cur&&cur.choice===k)||(k==="wrong_address"&&NV_REPLY.addr));
+      out+='<button type="button" class="tk-ans'+(on?" is-on":"")+'" data-reply="'+k+'" aria-pressed="'+(on?"true":"false")+'"'+(sending?' aria-busy="true"':"")+(NV_REPLY.busy?" disabled":"")+'>'+
+             '<b>'+esc(REPLY_SAY[k][0])+'</b><span>'+(sending?"Sending\u2026 / Bheja ja raha hai":esc(REPLY_SAY[k][1]))+'</span></button>';
     }
     var said="";
     if(cur&&REPLY_SAY[cur.choice]){
@@ -689,7 +693,8 @@
       '<div class="tk-reply-grid">'+out+'</div>'+
       (NV_REPLY.addr?
         '<div class="tk-addr"><label for="tkAddr">The correct address</label>'+
-        '<textarea id="tkAddr" maxlength="200" rows="3" placeholder="House, street, area, city"'+(NV_REPLY.busy?" disabled":"")+'>'+esc(NV_REPLY.draft)+'</textarea>'+
+        '<textarea id="tkAddr" maxlength="200" rows="3" placeholder="House, street, area, city" aria-describedby="tkAddrHint"'+(NV_REPLY.busy?" disabled":"")+'>'+esc(NV_REPLY.draft)+'</textarea>'+
+        '<p class="tk-reply-sub" id="tkAddrHint">House or shop number, street and area. The rider and your seller will see exactly this.</p>'+
         '<button type="button" class="act" data-reply-send'+(NV_REPLY.busy?" disabled":"")+'>'+(NV_REPLY.busy?"Sending\u2026":"Send address")+'</button></div>':"")+
       said+
       '<p class="tk-reply-err" role="alert">'+esc(NV_REPLY.err)+'</p>'+
@@ -709,23 +714,39 @@
   }
   function sendReply(choice,note){
     if(NV_REPLY.busy||!NV_SB||!NV_TOKEN) return;
-    NV_REPLY.busy=true; NV_REPLY.err=""; paintReply();
+    NV_REPLY.busy=true; NV_REPLY.pending=choice; NV_REPLY.err=""; paintReply();
+    var sentAt=Date.now();
+    var done=function(d){
+      NV_REPLY.busy=false; NV_REPLY.pending=""; NV_REPLY.err=""; NV_REPLY.addr=false; NV_REPLY.draft="";
+      NV_REPLY.reply={ choice:d.choice, note:d.note||"", at:d.at };
+      paintReply();
+    };
+    /* 2 Dec 2026 (audit item 79): no reply is not the same as not saved. Ask
+       the server what it has before saying it failed, so a customer on a bad
+       connection is not invited to send the same answer twice. (The server
+       also returns the saved answer for a repeat within 10 minutes.) */
+    var lost=function(){
+      NV_SB.rpc("public_track_reply_get",{ p_token:NV_TOKEN }).then(function(r){
+        var g=r&&!r.error&&r.data, rp=g&&g.reply;
+        if(rp&&rp.choice===choice&&(choice!=="wrong_address"||String(rp.note||"")===String(note||""))&&rp.at&&new Date(rp.at).getTime()>sentAt-120000){ done(rp); return; }
+        fail("");
+      }).catch(function(){ fail(""); });
+    };
     var fail=function(reason){
-      NV_REPLY.busy=false;
+      NV_REPLY.busy=false; NV_REPLY.pending="";
       if(reason==="closed"){ NV_REPLY.open=false; }
       NV_REPLY.err = reason==="too_many" ? "You have sent several answers today. Please message your seller instead."
-                   : reason==="need_address" ? "Please write the full correct address."
+                   : reason==="need_address" ? "Please write the full correct address: house or shop number, street and area."
                    : reason==="closed" ? ""
                    : "Could not send that. Check your internet and try again.";
       paintReply();
     };
     NV_SB.rpc("public_track_reply",{ p_token:NV_TOKEN, p_choice:choice, p_note:note||null }).then(function(r){
-      var d=r&&!r.error&&r.data;
+      if(!r||r.error){ lost(); return; }
+      var d=r.data;
       if(!d||!d.ok){ fail(d&&d.reason||""); return; }
-      NV_REPLY.busy=false; NV_REPLY.err=""; NV_REPLY.addr=false; NV_REPLY.draft="";
-      NV_REPLY.reply={ choice:d.choice, note:d.note||"", at:d.at };
-      paintReply();
-    }).catch(function(){ fail(""); });
+      done(d);
+    }).catch(function(){ lost(); });
   }
   document.addEventListener("click",function(e){
     var t=e.target&&e.target.closest?e.target.closest("[data-reply],[data-reply-send]"):null;
@@ -733,7 +754,8 @@
     if(t.hasAttribute("data-reply-send")){
       var ta=document.getElementById("tkAddr"), v=String(ta&&ta.value||"").replace(/\s+/g," ").trim();
       NV_REPLY.draft=v;
-      if(v.length<8){ NV_REPLY.err="Please write the full correct address."; paintReply(); var t2=document.getElementById("tkAddr"); if(t2) t2.focus(); return; }
+      /* Same rule as the server: 10+ characters, two words and a letter. */
+      if(v.length<10||!/[A-Za-z\u0600-\u06FF]/.test(v)||v.split(" ").length<2){ NV_REPLY.err="Please write the full correct address: house or shop number, street and area."; paintReply(); var t2=document.getElementById("tkAddr"); if(t2) t2.focus(); return; }
       sendReply("wrong_address",v); return;
     }
     var k=t.getAttribute("data-reply");

@@ -114,9 +114,12 @@ const lastAction=f=>f.requests.filter(r=>r.name==='rider_station_action').slice(
   assert.equal(a.q('geoNote').classList.contains('hidden'),false,'the warning shows');
   assert.match(a.q('geoNote').textContent,/Location is off/);
   a.q('outList').querySelector(`[data-act="delivered"][data-awb="${OUT}"]`).click();await wait();a.dialog.close('confirm');await wait(120);
+  // 2 Dec 2026 (audit item 73): with no GPS the rider is asked once more before Delivered is saved
+  assert.match(a.w.document.body.textContent,/Deliver without GPS\?/,'the rider is asked before a no-GPS delivery');
+  a.dialog.close('confirm');await wait(120);
   const job=lastAction(a.fixture);
   assert.equal(job.args.p_loc.unavailable,true);assert.equal(job.args.p_loc.reason,'denied');
-  ok('location off: a plain warning with the steps, and Delivered still saves (marked "no GPS" for the office)');
+  ok('location off: a plain warning with the steps, Delivered asks once more, then saves (marked "no GPS" for the office)');
 }
 
 // 6. the shop's note, "may open" and fragile on the card

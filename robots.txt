@@ -24,7 +24,10 @@ Disallow: /client.html
 Disallow: /demo.html
 Disallow: /admin.html
 Disallow: /rider.html
-Disallow: /tracking.html
+# tracking.html is NOT disallowed on purpose (2 Dec 2026): a crawler that
+# may not fetch the page never sees its <meta name="robots" content="noindex">,
+# and can still list a tokenised link it found elsewhere. Allowed to fetch,
+# the page tells it not to index.
 Disallow: /index-v2.html
 Disallow: /index-a-terminal.html
 # repository internals: code, SQL and notes are not pages

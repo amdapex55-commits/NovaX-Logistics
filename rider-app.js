@@ -31,7 +31,7 @@
       finally { clearTimeout(timer); if (source) source.removeEventListener("abort", abort); }
     } } });
   if (sb && !DEMO) window.NovaXRiderClient = sb;   /* rider.html's Instant check uses this one client */
-  var userId, riderId, queue, cacheKey, authSubscription, lastSync = 0, lastFull = 0, stampOff = false, checking = false, connected = false;
+  var userId, riderId, queue, cacheKey, authSubscription, lastSync = 0, lastAttempt = 0, lastFull = 0, stampOff = false, checking = false, connected = false;
   var busy = false, loading = false, flushing = false, authorized = false, retryTimer = null, retryDelay = 0;
   var data = { rider: null, parcels: [], batches: [], cash: null };
   var ui = { view: "process", tab: { delivery: "station" }, sel: new Set(), selScope: "", transitTo: "", openBatch: {}, openAwb: {}, openToday: {} };
@@ -183,12 +183,34 @@
     if (waiting) q("network").textContent += " · " + waiting + (ur ? " save hain, jana baqi" : " saved, waiting to send");
     var mins = Math.floor((Date.now() - lastSync) / 60000);
     q("lastSync").textContent = !lastSync ? (ur ? "Abhi sync nahi hua" : "Not synced yet") : mins < 1 ? (ur ? "Taaza hai" : "Up to date") : ur ? mins + " min pehle sync hua" : "Synced " + mins + " min ago";
+    /* 2 Dec 2026 (audit item 68): when it is not connected, say when it last
+       tried, so "Offline" is not the whole story. */
+    if ((!navigator.onLine || !connected) && lastAttempt) q("lastSync").textContent += (ur ? " · aakhri koshish " : " · last attempt ") + clock(lastAttempt);
+    /* Audit item 66: the count of actions still waiting for NovaX stays in the
+       (sticky) header until the server has acknowledged every one. */
+    var pill = q("pendingPill");
+    if (pill) { pill.hidden = !waiting; pill.textContent = waiting + (ur ? " baqi" : " waiting"); pill.setAttribute("aria-label", waiting + (ur ? " actions NovaX ko jana baqi" : " actions waiting to reach NovaX")); }
   }
+  function clock(ms) { try { return new Date(ms).toLocaleTimeString("en-PK", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Karachi" }).toLowerCase(); } catch (_) { return ""; } }
   function paintQueue() {
     var list = jobs(), review = list.filter(function (j) { return j.state === "review"; });
     q("queueNote").className = "notice";
     var waiting = list.length - review.length;
     if (waiting) msg(waiting === 1 ? "1 action saved on this phone, sending to NovaX…" : waiting + " actions saved on this phone, sending to NovaX…", "info", "queueNote");
+    /* 2 Dec 2026 (audit item 67): what each waiting action is, when it was
+       saved, whether it has a GPS fix, and why the last try did not go. */
+    var ur = LANG === "ur", wl = list.filter(function (j) { return j.state !== "review"; });
+    var det = q("queueWaiting");
+    if (!det) { det = document.createElement("details"); det.id = "queueWaiting"; det.className = "queue-waiting"; q("queueNote").insertAdjacentElement("afterend", det); }
+    det.hidden = !wl.length;
+    if (wl.length) det.innerHTML = '<summary>' + esc(ur ? "Kya kya baqi hai" : "What is waiting") + '</summary>' + wl.map(function (j) {
+      var what = DONE_VERB[j.action || j.to] || (j.kind === "expense" ? "Expense" : j.kind === "deposit" ? "Cash handover" : j.kind === "swap" ? "Nova Swap" : "Action");
+      var awbs = (j.list || (j.awb ? [j.awb] : [])), loc = j.location;
+      var gpsTxt = loc && loc.lat ? "GPS ±" + Math.round(loc.accuracy || 0) + " m" : (j.kind === "expense" || j.kind === "deposit" ? "" : (ur ? "GPS nahi" : "No GPS"));
+      return '<p><b>' + esc(what) + (awbs.length ? ' · ' + esc(awbs.slice(0, 4).join(", ")) + (awbs.length > 4 ? " +" + (awbs.length - 4) : "") : "") + '</b><br><small>' +
+        esc((ur ? "Save hua " : "Saved ") + clock(Date.parse(j.at || 0))) + (gpsTxt ? " · " + esc(gpsTxt) : "") +
+        (j.lastError ? " · " + esc((ur ? "Aakhri koshish " : "Last try ") + clock(Date.parse(j.lastTry || 0)) + ": " + j.lastError) : "") + '</small></p>';
+    }).join("");
     /* 21 Oct 2026 audit: these cards showed a reference code and "office
        review", but the office never saw them. Now they say in plain words
        what NovaX refused and why, and the refusal is logged for the office. */
@@ -286,8 +308,11 @@
     var vn = VOICE.pending[p.awb.toUpperCase()];
     var call = R.phone(c.phone), validPhone = /^\+?\d{9,15}$/.test(call);
     var sel = opts.select ? '<input type="checkbox" class="pick" data-pick="' + esc(p.awb) + '"' + (ui.sel.has(p.awb) && !lock ? " checked" : "") + (pend || lock ? " disabled" : "") + ' aria-label="Select ' + esc(p.awb) + '">' : "";
-    var tag = p.meta.swapLeg === "out" ? '<p class="swaptag">NOVA SWAP · collect the old item' + (p.meta.swapPairAwb ? ' · return AWB <b>' + esc(p.meta.swapPairAwb) + '</b>' : '') + '</p>' :
-              p.meta.swapLeg === "back" ? '<p class="swaptag back">NOVA SWAP RETURN · going back to the merchant</p>' :
+    /* 2 Dec 2026 (audit item 77): the two legs are told apart by words, not
+       colour, in the merchant's own terms (Out / Back): OUT = deliver the new
+       item and take back the old one; BACK = take the old item to the shop. */
+    var tag = p.meta.swapLeg === "out" ? '<p class="swaptag"><b>NOVA SWAP · OUT</b> · Deliver the new item, take back the old one' + (p.meta.swapPairAwb ? ' · Back AWB <b>' + esc(p.meta.swapPairAwb) + '</b>' : '') + '</p>' :
+              p.meta.swapLeg === "back" ? '<p class="swaptag back"><b>NOVA SWAP · BACK</b> · Take the old item back to ' + esc(p.shipper && p.shipper.name || "the merchant") + (p.meta.swapPairAwb ? ' · Out AWB <b>' + esc(p.meta.swapPairAwb) + '</b>' : '') + '</p>' :
               isReturn(p) ? '<p class="swaptag back">RETURN · going back to ' + esc(p.shipper && p.shipper.name || "the shipper") + '</p>' :
               /* Nova Recover: a support agent phoned the customer after a refusal and they agreed to take it. */
               (p.meta.recover && p.meta.recover.by && !p.meta.recover.rebookedAs) ? '<p class="swaptag">NOVA RECOVER · customer agreed on the phone' +
@@ -818,6 +843,7 @@
     try {
       await lock(async function () {
         var pending = jobs().filter(function (j) { return j.state !== "review"; });
+        if (pending.length) lastAttempt = Date.now();
         for (var j of pending) {
           if (!authorized || !navigator.onLine) break;
           await identity();
@@ -837,6 +863,7 @@
                unrelated parcel dispute (audit RIDER-018). */
             if (R.retryable(response.error)) {
               connected = false;
+              try { queue.change(j.key, { lastError: String(response.error.message || response.error).slice(0, 120), lastTry: new Date().toISOString() }); } catch (_) {}
               msg("Connection interrupted. The same saved reference will retry; do not repeat the action.", "info");
               retryDelay = Math.min(60000, retryDelay ? retryDelay * 2 : 5000);
               clearTimeout(retryTimer); retryTimer = setTimeout(function () { void flush(); }, retryDelay);
@@ -1369,6 +1396,15 @@
       /* Where the rider is when it happens: a refusal or "not at home" is
          proof of a visit only with a place on it. */
       location = await gps(10000);
+      /* 2 Dec 2026 (audit item 73): a delivery with no GPS point is the one the
+         office cannot check, so it is asked once more. The server already
+         saves it as deliveryLocation {unavailable: true}. */
+      if (action === "delivered" && location && location.unavailable) {
+        var ur0 = LANG === "ur";
+        if (!await confirm(ur0 ? "GPS ke baghair deliver?" : "Deliver without GPS?",
+          ur0 ? p.awb + ": is delivery ke saath jagah save nahi hogi. Office ise \"GPS nahi\" dekhega aur check kar sakta hai. Phir bhi deliver karein?"
+              : p.awb + ": no location will be saved with this delivery. The office will see it marked \"No GPS\" and may check it. Deliver anyway?")) return;
+      }
       await station([awb], action, reason === true ? "" : reason, extra, location);
       /* 18 Oct 2026: a refusal or "not available" is explained to the shipper
          in the rider's own voice. Mandatory; the status is already saved. */
@@ -1377,6 +1413,8 @@
       if ((action === "refused" || action === "not_available") && voiceOn()) voiceNext = { p: p, action: action, reason: reason === true ? "" : reason, location: location };
       if (location && location.unavailable) msg(location.reason === "denied" ? t("geoOff") : "Saved without GPS. Server confirmation is still pending.", location.reason === "denied" ? "error" : "info");
       else if (location && location.accuracy > 100) msg("Saved. GPS was weak (±" + location.accuracy + " m), so the office sees the location as approximate.", "info");
+      /* Audit item 72: the accuracy saved with the proof, said every time. */
+      else if (location && location.accuracy != null) msg((LANG === "ur" ? "Save hua · GPS ±" : "Saved · GPS ±") + location.accuracy + " m", "info");
     } catch (e) { msg(String(e.message || e), "error"); voiceNext = null; }
     finally { busy = false; render(); void flush(); }
     /* Recorder after release: the saved refusal starts sending now, and the
@@ -1619,7 +1657,20 @@
   /* ---- scanning ---------------------------------------------------------- */
   var scanSession = null;
   function awbFrom(raw) { var v = String(raw || "").trim(); var m = v.match(/[?&]awb=([A-Za-z0-9-]{3,50})/); if (m) v = m[1]; return /^[a-z0-9-]{3,50}$/i.test(v) ? v.toUpperCase() : ""; }
-  function beep() { try { var A = window.AudioContext || window.webkitAudioContext; if (!A) return; var ctx = beep.ctx || (beep.ctx = new A()), o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 1400; g.gain.value = 0.08; o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.07); } catch (_) {} }
+  /* 2 Dec 2026 (audit items 64-65): three different signals, and a switch.
+     ok = one high beep and a short buzz; again = a soft tick, nothing added;
+     wrong = two low beeps and a long double buzz. Sound and buzz can be turned
+     off from the scanner (kept on this phone). */
+  function scanSound() { try { return localStorage.getItem("nvRiderScanSound") !== "off"; } catch (_) { return true; } }
+  function tone(freq, at, len, vol) { var A = window.AudioContext || window.webkitAudioContext; if (!A) return; var ctx = beep.ctx || (beep.ctx = new A()), o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = freq; g.gain.value = vol; o.connect(g); g.connect(ctx.destination); o.start(ctx.currentTime + at); o.stop(ctx.currentTime + at + len); }
+  function beep(kind) {
+    if (!scanSound()) return;
+    try {
+      if (kind === "wrong") { tone(440, 0, 0.12, 0.1); tone(330, 0.17, 0.16, 0.1); if (navigator.vibrate) navigator.vibrate([90, 60, 90]); }
+      else if (kind === "again") { tone(900, 0, 0.03, 0.04); }
+      else { tone(1400, 0, 0.07, 0.08); if (navigator.vibrate) navigator.vibrate(30); }
+    } catch (_) {}
+  }
   function stopScan() {
     if (!scanSession) return; var s = scanSession; scanSession = null; clearInterval(s.loop);
     try { s.stream.getTracks().forEach(function (tr) { tr.stop(); }); } catch (_) {}
@@ -1657,18 +1708,42 @@
     try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }); }
     catch (_) { msg("Camera permission was not given. Take a photo of the barcode instead.", "info"); q("scanFile").click(); return; }
     var ov = document.createElement("div"); ov.className = "scan-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Barcode scanner");
-    ov.innerHTML = '<video playsinline muted autoplay></video><div class="scan-frame" aria-hidden="true"></div><div class="scan-panel"><p class="scan-status">Point at each AWB barcode.</p><p class="scan-list"></p><div class="actions"><button class="btn" type="button" data-scan-done>Done</button></div></div>';
+    var ur = LANG === "ur", sndLabel = function () { return scanSound() ? (ur ? "Awaaz: on" : "Sound: on") : (ur ? "Awaaz: off" : "Sound: off"); };
+    ov.innerHTML = '<video playsinline muted autoplay></video><div class="scan-frame" aria-hidden="true"></div><div class="scan-panel"><p class="scan-status" role="status" aria-live="polite">' + (ur ? "Har AWB barcode par camera rakhein." : "Point at each AWB barcode.") + '</p><p class="scan-last" aria-live="polite"></p><p class="scan-list"></p><div class="actions"><button class="btn secondary" type="button" data-scan-sound aria-pressed="' + (scanSound() ? "true" : "false") + '">' + sndLabel() + '</button><button class="btn" type="button" data-scan-done>Done</button></div></div>';
     document.body.appendChild(ov);
     var video = ov.querySelector("video"); video.srcObject = stream; try { await video.play(); } catch (_) {}
-    var detector = new BarcodeDetector({ formats: formats }), working = false, seen = [];
+    var detector = new BarcodeDetector({ formats: formats }), working = false, seen = [], lastAt = {};
     scanSession = { stream: stream, ov: ov, loop: null };
     ov.querySelector("[data-scan-done]").onclick = stopScan;
+    ov.querySelector("[data-scan-sound]").onclick = function () {
+      try { localStorage.setItem("nvRiderScanSound", scanSound() ? "off" : "on"); } catch (_) {}
+      this.textContent = sndLabel(); this.setAttribute("aria-pressed", scanSound() ? "true" : "false");
+    };
+    /* What the scan means for this rider, said in the panel. */
+    var mineCities = function () { return (data.rider && data.rider.cities || []).map(function (c) { return String(c).toLowerCase(); }); };
+    var say = function (kind, text) { var el = ov.querySelector(".scan-last"); el.className = "scan-last is-" + kind; el.textContent = text; };
     scanSession.loop = setInterval(async function () {
       if (!scanSession || working || video.readyState < 2) return; working = true;
       try {
         (await detector.detect(video)).map(function (c) { return awbFrom(c.rawValue); }).filter(Boolean).forEach(function (awb) {
-          if (seen.indexOf(awb) > -1) return; seen.push(awb); beep();
-          if (ui.view === "process") procAdd(awb); else locate(awb);
+          /* The camera sees a label several times a second: one signal per
+             label per 2.5 s. A label shown again after that is a re-scan. */
+          var now = Date.now(); if (lastAt[awb] && now - lastAt[awb] < 2500) { lastAt[awb] = now; return; } lastAt[awb] = now;
+          if (ui.view === "process") {
+            var a = String(awb).toUpperCase().replace(/^N?/, "N");
+            if (PROC.list.indexOf(a) > -1) { beep("again"); say("again", a + (ur ? " · pehle se list mein hai" : " · already in the list")); return; }
+            var p = data.parcels.find(function (x) { return x.awb.toUpperCase() === a; }), kd = procKind(p, mineCities(), a);
+            if (PROC.list.length >= PROC_MAX) { procAdd(awb); return; }
+            if (!procAdd(awb)) { beep("wrong"); say("wrong", a + (ur ? " · yeh AWB number nahi lagta" : " · not a NovaX AWB number")); return; }
+            if (seen.indexOf(a) < 0) seen.push(a);
+            var bad = ["missing", "done", "isout", "locked", "other"].indexOf(kd.k) > -1;
+            if (bad) { beep("wrong"); say("wrong", a + " · " + kd.why); }
+            else if (kd.k === "saved") { beep("again"); say("again", a + " · " + kd.why); }
+            else { beep("ok"); say("ok", a + " · " + kd.why); }
+          } else {
+            if (seen.indexOf(awb) > -1) { beep("again"); say("again", awb + (ur ? " · pehle se chuna hua" : " · already selected")); return; }
+            seen.push(awb); beep("ok"); locate(awb); say("ok", awb);
+          }
           ov.querySelector(".scan-status").textContent = (ui.view === "process" ? PROC.list.length + " in the list" : ui.sel.size + " selected") + ". Keep scanning, or tap Done.";
           ov.querySelector(".scan-list").textContent = seen.slice(-4).reverse().join("  ·  ");
         });
@@ -1703,17 +1778,28 @@
     if (busy || flushing || cashJobs().length || !connected || !navigator.onLine) return;
     busy = true; controls();
     try {
-      var method = q("depositMethod").value, ref = q("depositRef").value.trim();
+      var method = q("depositMethod").value, ref = normRef(q("depositRef").value);
       if (method !== "Cash to office" && ref.length < 4) throw new Error("Enter the transaction ID from the " + method + " receipt.");
       var r = await sb.rpc("rider_cash_summary"); if (r.error) throw r.error; data.cash = r.data;
       if (!data.cash.count || data.cash.review) throw new Error("No reconciled cash is available. Contact the office.");
       var c = data.cash;
-      if (!await confirm("Confirm today's cash handover", "You sent " + money(c.net) + " by " + method + (ref ? " (ref " + ref + ")" : "") + ". Gross COD " + money(c.gross) + ", less expenses " + money(c.expenses) + ". The office confirms receipt.")) return;
+      if (!await confirm("Confirm today's cash handover", "You sent " + money(c.net) + " by " + method + (ref ? ". Transaction ID: " + ref + " (check it matches the receipt)" : "") + ". Gross COD " + money(c.gross) + ", less expenses " + money(c.expenses) + ". The office confirms receipt.")) return;
       await save({ kind: "deposit", gross: c.gross, expenses: c.expenses, net: c.net, method: method, reference: ref }, "cashResult");
-      q("depositRef").value = "";
+      q("depositRef").value = ""; paintRef();
     } catch (e) { msg(String(e.message || e), "error", "cashResult"); }
     finally { busy = false; render(); void flush(); }
   };
+  /* 2 Dec 2026 (audit item 76): a transaction ID is saved without spaces and
+     in capitals ("tx 12 ab" and "TX12AB" are one receipt), and what will be
+     saved is shown under the box as it is typed or pasted. */
+  function normRef(v) { return String(v || "").replace(/[\s\u200b-\u200d\ufeff]+/g, "").toUpperCase().slice(0, 80); }
+  function paintRef() {
+    var box = q("depositRef"), raw = box.value, n = normRef(raw), el = q("depositRefSaw");
+    if (!el) { el = document.createElement("small"); el.id = "depositRefSaw"; el.className = "ref-saw"; el.setAttribute("aria-live", "polite"); box.insertAdjacentElement("afterend", el); }
+    el.textContent = n ? (LANG === "ur" ? "Save hoga: " : "Will be saved as: ") + n : "";
+  }
+  q("depositRef").addEventListener("input", paintRef);
+  q("depositRef").addEventListener("paste", function () { setTimeout(paintRef, 0); });
   q("riderSearch").oninput = applySearch;
   q("procInput").addEventListener("input", function () { procSetFromInput(true); });
   q("procInput").addEventListener("paste", function () { setTimeout(function () { procSetFromInput(false); }, 0); });
