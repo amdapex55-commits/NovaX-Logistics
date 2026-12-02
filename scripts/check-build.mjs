@@ -167,6 +167,18 @@ for (const file of ["rider-app.js", "rider-core.js", "rider.css", "nv-demo-data.
   }
 }
 
+/* ── explicit button types (2 Dec 2026, audit item 95) ──────────────────
+   A <button> with no type is a submit button. None sits inside a form today,
+   but the portal builds screens from HTML strings, and one moved into the
+   booking form would quietly book or save on a tap meant for something else.
+   Every portal button states its type, and a new one without it fails here. */
+for (const file of ["client.html", "client-app.js"]) {
+  const src = readFileSync(join(root, file), "utf8");
+  const bare = (src.match(/<button(?=[\s>])[^>]*>/g) || []).filter(t => !/\btype\s*=/.test(t));
+  if (bare.length) problems.push(`${file}: ${bare.length} <button> tag(s) without type= (add type="button" or type="submit"): ${bare.slice(0, 3).join("  ")}`);
+  else notes.push(`${file}: every <button> states its type`);
+}
+
 /* ── asset version guard ────────────────────────────────────────────────
    sw.js serves client-app.js CACHE-FIRST, so the ?v= query string is the only
    thing that busts a merchant's cached bundle. On 2026-09-02 a full set of JS

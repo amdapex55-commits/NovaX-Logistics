@@ -38,7 +38,7 @@ const section = (id, next) => html.slice(html.indexOf('id="' + id + '"'), html.i
   assert.ok(s.includes("Riders collect between 11 am and 9 pm on working days. Pickup is free in Karachi, Lahore, Islamabad, Rawalpindi, Multan and Faisalabad."));
   assert.ok(!/Select unpicked|New booked AWBs/.test(s) && !app.includes("No New booked AWBs are available"), "no internal wording");
   assert.match(app, /<label class="ops-card nvlb-row"\$\{p\.awb===focusAwb\?' data-nv-focus="1"':''\}><input type="checkbox" class="newbooked-check"/);
-  assert.match(app, /<button class="nvlb-cancel nv-nb-act" title="Cancel this booking" onclick="event\.preventDefault\(\);event\.stopPropagation\(\);deleteNewBooking\(/, "Cancel still stops the row's tick and still asks");
+  assert.match(app, /<button type="button" class="nvlb-cancel nv-nb-act" title="Cancel this booking" onclick="event\.preventDefault\(\);event\.stopPropagation\(\);deleteNewBooking\(/, "Cancel still stops the row's tick and still asks");
   assert.match(app, /<label class="ops-card nvlb-row"><input type="checkbox" class="pickup-check"/);
   assert.ok(app.includes('parcel${(pr.awbs||[]).length===1?"":"s"}') && !app.includes("AWB(s)</strong><span class=\"chip ${cls}\">"));
   ok("labels and pickup: every control still there, pickup straight after printing, plain wording, tidy rows");
@@ -73,7 +73,7 @@ console.log("THREE SCREENS CHECKS PASSED");
   ok("invoice: drawn, opened and printed like receipts and statements; figures and notes unchanged");
 
   // Wallet invoice cards.
-  assert.ok(app.includes(`<div class="inline-actions nvinv-acts" style="margin-top:10px"><button class="ghost-btn nvinv-view" onclick="viewInvoice('\${inv.id}')">View invoice</button><button class="ghost-btn" onclick="printInvoice('\${inv.id}')">Print</button><button class="ghost-btn" onclick="downloadInvoiceCsv('\${inv.id}')">CSV</button></div>`));
+  assert.ok(app.includes(`<div class="inline-actions nvinv-acts" style="margin-top:10px"><button type="button" class="ghost-btn nvinv-view" onclick="viewInvoice('\${inv.id}')">View invoice</button><button type="button" class="ghost-btn" onclick="printInvoice('\${inv.id}')">Print</button><button type="button" class="ghost-btn" onclick="downloadInvoiceCsv('\${inv.id}')">CSV</button></div>`));
   assert.ok(html.includes("#client-money .nvinv-acts{display:grid;grid-template-columns:minmax(0,1fr) auto auto !important"));
   ok("wallet: each invoice card has one clear action and two lesser ones on the same row");
 

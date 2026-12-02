@@ -61,13 +61,27 @@
   var CR = null; try { CR = native && C.Plugins && C.Plugins.FirebaseCrashlytics; } catch (e) {}
   function crKey(k, v) { try { if (CR && CR.setCustomKey) CR.setCustomKey({ key: k, value: String(v), type: "string" }); } catch (e) {} }
   crKey("nv_session", SID); crKey("nv_page", page);
+  /* 2 Dec 2026 (audit item 96): which side of the product crashed and which
+     web release it was running. The native build number is already on every
+     report; the web code is fetched live, so its version is named here.
+     Never a tracking number, phone, CNIC, address or email: see clean(). */
+  crKey("nv_role", page === "client" ? "merchant" : page === "index" ? "visitor" : page);
+  try {
+    var vs = document.querySelector('script[src*="client-app.min.js?v="]') || document.querySelector('script[src*="nv-track.js?v="]');
+    crKey("nv_web", vs ? (vs.getAttribute("src").split("?v=")[1] || "").slice(0, 12) : "unknown");
+  } catch (e) {}
+  var seat = "";
+  function crSeat() {
+    var r = ""; try { r = String(window.__novaxClientRole || ""); } catch (e) {}
+    if (r && r !== seat) { seat = r; crKey("nv_seat", r.slice(0, 20)); }
+  }
   /* client-app.js calls this from showClientTab(). */
   window.nvTrackScreen = function (id) {
     if (!id || id === cur) return;
     var now = Date.now();
     if (cur && curAt && now - curAt < 3000) track("screen_bounce", { screen: cur, ms: now - curAt });
     cur = String(id); curAt = now;
-    crKey("nv_screen", cur); try { if (CR && CR.log) CR.log({ message: "screen " + cur }); } catch (e) {}
+    crKey("nv_screen", cur); crSeat(); try { if (CR && CR.log) CR.log({ message: "screen " + cur }); } catch (e) {}
     track("screen", { screen: cur });
     if (cur === "newBooking" && !bookAt) { bookAt = now; track("booking_open"); }
   };
@@ -94,10 +108,17 @@
     track("rage_tap", { meta: { el: String(what).slice(0, 60) } });
   }, { passive: true, capture: true });
 
+  /* Error text can quote what was on screen. Digit runs (tracking numbers,
+     phones, CNICs, house numbers) and emails are masked before anything is
+     sent, here or to Crashlytics. */
+  function clean(t) {
+    return String(t || "").replace(/[^\s@]+@[^\s@]+/g, "<email>").replace(/\+?\d[\d\s-]{3,}\d/g, "<n>");
+  }
+
   /* Script errors: the web view's version of a crash. Five per tab at most. */
   window.addEventListener("error", function (e) {
     if (++errs > 5) return;
-    var m = String((e && (e.message || (e.error && e.error.message))) || "error").slice(0, 140);
+    var m = clean((e && (e.message || (e.error && e.error.message))) || "error").slice(0, 140);
     if (/^Script error\.?$/i.test(m) || /ResizeObserver loop/i.test(m)) return;
     track("js_error", { meta: { why: m, at: String((e && e.filename) || "").split("/").pop().split("?")[0].slice(0, 40) } });
     try { if (CR && CR.recordException) CR.recordException({ message: "JS: " + m }); } catch (x) {}
@@ -112,7 +133,7 @@
       return Promise.resolve(send.apply(this, arguments)).then(function (r) {
         track("cnic_ok", { ms: Date.now() - t0 }); return r;
       }, function (err) {
-        track("cnic_fail", { ms: Date.now() - t0, meta: { why: String((err && err.message) || err || "failed").slice(0, 120) } });
+        track("cnic_fail", { ms: Date.now() - t0, meta: { why: clean((err && err.message) || err || "failed").slice(0, 120) } });
         throw err;
       });
     };

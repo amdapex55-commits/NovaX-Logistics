@@ -1,7 +1,29 @@
 # `backend/` — the database, in the repo
 
-Generated from the live database on 2026-08-25. **Do not hand-edit.** Change
-the function in Supabase, then re-export so these files stay truthful.
+## `backend/live/` is the current truth (since 2 Dec 2026)
+
+`backend/live/` is generated from production by `npm run backend:export`
+(`scripts/export-backend.mjs`): every public function, RLS policy and the
+RLS on/forced flag of every table, triggers, columns, constraints, indexes,
+views, anon/authenticated grants and cron jobs, sorted and with tokens
+masked. On 2 Dec 2026 that was 641 functions, 152 policies, 74 triggers,
+147 tables and 26 cron jobs.
+
+- `npm run check:drift` compares production with `backend/live/` and lists
+  every object that exists only in production, only in the repo, or differs.
+  Read-only. Exit 1 means drift.
+- After a migration is applied, run `npm run backend:export` and commit
+  `backend/live/` together with the `sql_*.sql` file, so the diff of the
+  commit is the diff of the database.
+- It needs `~/.pgpass`, so it runs on this Mac, not in GitHub Actions.
+
+The hand-split files below (`admin.sql`, `client.sql`, ...) are the
+25 Aug 2026 snapshot. They are kept for their commentary; where they and
+`backend/live/` disagree, `backend/live/` is right.
+
+## The 25 Aug 2026 snapshot
+
+Generated from the live database on 2026-08-25. **Do not hand-edit.**
 
 ## Why this exists
 

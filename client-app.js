@@ -2486,7 +2486,7 @@ function loadState(){ try{ const s=localStorage.getItem(STORAGE_KEY); if(!s) ret
           '<div class="nv-ins-top">'+
             '<div class="nv-ins-title">'+escLabelText(wkTitle)+(wkRange?(' &middot; '+escLabelText(wkRange)):"")+
               (wkAgeDays>=8?'<span class="nv-ins-age"> \u00b7 a completed week; this week is still running</span>':"")+'</div>'+
-            '<button class="ghost-btn" style="padding:4px 9px;font-size:11.5px" onclick="nvDismissDigest(\''+escLabelText(dg.id)+'\')">Dismiss</button>'+
+            '<button type="button" class="ghost-btn" style="padding:4px 9px;font-size:11.5px" onclick="nvDismissDigest(\''+escLabelText(dg.id)+'\')">Dismiss</button>'+
           '</div>'+
           (dg.headline?'<div class="nv-ins-body">'+escLabelText(dg.headline)+'</div>':"")+
           '<div class="nv-ins-stats">'+
@@ -3313,7 +3313,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       return `<select id="waKind_${awb}" class="wa-kind-select" onclick="event.stopPropagation()" style="padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:inherit">${WA_MESSAGE_KINDS.map(k=>`<option value="${k}" ${k===selectedKind?"selected":""}>${k}</option>`).join("")}</select>`;
     }
     function waActionsHtml(awb, selectedKind){
-      return `<div class="wa-actions" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center" onclick="event.stopPropagation()">${waSelectHtml(awb,selectedKind)}<button class="ghost-btn" onclick="event.stopPropagation();copyWhatsappMessage('${awb}', document.getElementById('waKind_${awb}').value)">Copy WhatsApp message</button><button class="ghost-btn" onclick="event.stopPropagation();messageCustomer('${awb}', document.getElementById('waKind_${awb}').value)">Message customer</button><button class="ghost-btn" onclick="event.stopPropagation();shareTrackingLink('${awb}')">Copy tracking link</button></div>`;
+      return `<div class="wa-actions" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center" onclick="event.stopPropagation()">${waSelectHtml(awb,selectedKind)}<button type="button" class="ghost-btn" onclick="event.stopPropagation();copyWhatsappMessage('${awb}', document.getElementById('waKind_${awb}').value)">Copy WhatsApp message</button><button type="button" class="ghost-btn" onclick="event.stopPropagation();messageCustomer('${awb}', document.getElementById('waKind_${awb}').value)">Message customer</button><button type="button" class="ghost-btn" onclick="event.stopPropagation();shareTrackingLink('${awb}')">Copy tracking link</button></div>`;
     }
     function copyWhatsappMessage(awb, kind){
       const p=state.parcels.find(x=>x.awb===awb);
@@ -3719,9 +3719,9 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       term=String(term).trim();
       if(term){
         return "No parcels match “"+escLabelText(term)+"”. "+
-          '<button class="action-btn ghost" onclick="nvClearParcelSearch()">Clear search</button>';
+          '<button type="button" class="action-btn ghost" onclick="nvClearParcelSearch()">Clear search</button>';
       }
-      if(window.__nvLoadFailed) return 'Your parcels could not be loaded. <button class="action-btn ghost" onclick="window.__novaxRetryLoad&&window.__novaxRetryLoad()">Retry</button>';
+      if(window.__nvLoadFailed) return 'Your parcels could not be loaded. <button type="button" class="action-btn ghost" onclick="window.__novaxRetryLoad&&window.__novaxRetryLoad()">Retry</button>';
       if(!window.__novaxClientDataReady) return "Loading your parcels\u2026";
       return "No parcels in this date range.";
     }
@@ -5013,7 +5013,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       if(pool.f.from||pool.f.to) bits.push("dated "+escLabelText(pool.f.from||"any")+" to "+escLabelText(pool.f.to||"any"));
       return '<p class="footer-note" style="margin-top:8px">These totals cover only the '+pool.rows.length+
              " parcel"+(pool.rows.length===1?"":"s")+" "+bits.join(", ")+
-             '. <button class="action-btn ghost" onclick="nvClearReportFilters()">Clear filters</button></p>';
+             '. <button type="button" class="action-btn ghost" onclick="nvClearReportFilters()">Clear filters</button></p>';
     }
     function nvClearReportFilters(){
       ["repSearch","repFrom","repTo"].forEach(function(i){ const e=document.getElementById(i); if(e) e.value=""; });
@@ -5212,7 +5212,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         const absorbLine = clears>0
           ? `<p class="nv-inv-absorb">${money(clears)} of this clears the charges already on your account &mdash; <strong>${money(Math.max(0, Number(inv.payable||0)-clears))}</strong> reaches your wallet.</p>`
           : "";
-        return `<div class="invoice-card nv-inv-row" style="animation-delay:${Math.min(idx*70,560)}ms"><div class="ops-card-head"><strong>${escLabelText(inv.id)}</strong><span class="chip ${invoiceTypeChipClass(invType)}">${escLabelText(invType)}</span><span class="footer-note" style="margin-left:auto">${escLabelText(nvDateTime(inv.createdAt))}</span></div><p style="margin:6px 0 0">${sum}</p>${absorbLine}${nvInvoiceSteps(nvInvTaken(inv)?"Taken from wallet":inv.status)}<div class="inline-actions nvinv-acts" style="margin-top:10px"><button class="ghost-btn nvinv-view" onclick="viewInvoice('${inv.id}')">View invoice</button><button class="ghost-btn" onclick="printInvoice('${inv.id}')">Print</button><button class="ghost-btn" onclick="downloadInvoiceCsv('${inv.id}')">CSV</button></div></div>`;
+        return `<div class="invoice-card nv-inv-row" style="animation-delay:${Math.min(idx*70,560)}ms"><div class="ops-card-head"><strong>${escLabelText(inv.id)}</strong><span class="chip ${invoiceTypeChipClass(invType)}">${escLabelText(invType)}</span><span class="footer-note" style="margin-left:auto">${escLabelText(nvDateTime(inv.createdAt))}</span></div><p style="margin:6px 0 0">${sum}</p>${absorbLine}${nvInvoiceSteps(nvInvTaken(inv)?"Taken from wallet":inv.status)}<div class="inline-actions nvinv-acts" style="margin-top:10px"><button type="button" class="ghost-btn nvinv-view" onclick="viewInvoice('${inv.id}')">View invoice</button><button type="button" class="ghost-btn" onclick="printInvoice('${inv.id}')">Print</button><button type="button" class="ghost-btn" onclick="downloadInvoiceCsv('${inv.id}')">CSV</button></div></div>`;
       }).join("")||`<div class="ops-card"><strong>No invoices yet</strong><p>Once a delivered parcel is invoiced it appears here with a full statement.</p></div>`;
       /* Order Logs tab removed 3 Sep 2026. It rendered one card per PARCEL --
          not per event -- showing the current status and "Last update", which
@@ -6806,9 +6806,9 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       list.innerHTML=awbs.map(a=>{
         const p=state.parcels.find(x=>x.awb===a);
         if(nvCompact){
-          return `<div class="nv-awb-compact-card"><div class="nv-awb-compact-top"><strong>${escLabelText(a)}</strong><span class="chip">${escLabelText(p.city||"")}</span></div><div class="nv-awb-compact-mid">${escLabelText(p.consignee||"")}${p.cod?(" \u00b7 COD "+money(p.cod)):""}</div><button class="action-btn" style="width:100%" onclick="printLabels(['${escLabelText(a)}'])">Print ${escLabelText(a)}</button></div>`;
+          return `<div class="nv-awb-compact-card"><div class="nv-awb-compact-top"><strong>${escLabelText(a)}</strong><span class="chip">${escLabelText(p.city||"")}</span></div><div class="nv-awb-compact-mid">${escLabelText(p.consignee||"")}${p.cod?(" \u00b7 COD "+money(p.cod)):""}</div><button type="button" class="action-btn" style="width:100%" onclick="printLabels(['${escLabelText(a)}'])">Print ${escLabelText(a)}</button></div>`;
         }
-        return `<div style="margin-bottom:14px">${awbLabelHtml(p)}<div class="inline-actions" style="margin-top:8px"><button class="ghost-btn" onclick="printLabels(['${escLabelText(a)}'])">Print ${escLabelText(a)}</button></div></div>`;
+        return `<div style="margin-bottom:14px">${awbLabelHtml(p)}<div class="inline-actions" style="margin-top:8px"><button type="button" class="ghost-btn" onclick="printLabels(['${escLabelText(a)}'])">Print ${escLabelText(a)}</button></div></div>`;
       }).join("");
     }
     window.addEventListener("resize",function(){ try{ var nvPp=document.getElementById("bulkPreviewPanel"); if(nvPp && nvPp.style.display!=="none") renderBulkPreview(); }catch(e){} });
@@ -7793,8 +7793,8 @@ Track your parcel: ${trackingUrl(p.awb)}`;
           '<p class="footer-note">Parcels appear here as soon as they are booked. '+
           'Print their labels first, then hand them over with a load sheet.</p>'+
           '<div class="inline-actions" style="margin-top:8px;flex-wrap:wrap;gap:6px">'+
-          '<button class="action-btn" data-client-tab="newBooking">Book a parcel</button>'+
-          '<button class="ghost-btn" data-client-tab="awbLabel">Print labels</button></div></div>';
+          '<button type="button" class="action-btn" data-client-tab="newBooking">Book a parcel</button>'+
+          '<button type="button" class="ghost-btn" data-client-tab="awbLabel">Print labels</button></div></div>';
         nvSyncLoadSheetBar();
         return;
       }
@@ -8253,7 +8253,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
                    '<div><strong>' + money(i.dueToNovax) + '</strong>' +
                    '<div class="footer-note" style="margin-top:2px">' + escLabelText(nvDateTime(i.createdAt)) +
                    ' &middot; ' + ((i.parcelRefs||[]).length) + ' parcel' + ((i.parcelRefs||[]).length===1?'':'s') + '</div></div>' +
-                   '<button class="ghost-btn" onclick="printInvoice(&quot;' + i.id + '&quot;)">Print invoice</button></div>';
+                   '<button type="button" class="ghost-btn" onclick="printInvoice(&quot;' + i.id + '&quot;)">Print invoice</button></div>';
           }).join("");
         }
       }
@@ -9004,15 +9004,15 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       const el=document.getElementById("bankDetailsSection"); if(!el) return;
       const bd=state.clientBankDetails;
       if(bd && !state.bankDetailsEditing){
-        el.innerHTML=`<div class="ops-card bank-saved-pulse"><div class="ops-card-head"><strong>${escLabelText(bd.holderName||"Saved bank account")}</strong><span class="chip good">&#10003; Bank details saved</span></div><p>${escLabelText(bd.bankName?nvIbanTail(bd.iban):maskIban(bd.iban))}${bd.bankName?(" &middot; "+escLabelText(bd.bankName)):""}</p><button class="action-btn" style="margin-top:10px" onclick="editBankDetails()">Edit bank details</button></div>`;
+        el.innerHTML=`<div class="ops-card bank-saved-pulse"><div class="ops-card-head"><strong>${escLabelText(bd.holderName||"Saved bank account")}</strong><span class="chip good">&#10003; Bank details saved</span></div><p>${escLabelText(bd.bankName?nvIbanTail(bd.iban):maskIban(bd.iban))}${bd.bankName?(" &middot; "+escLabelText(bd.bankName)):""}</p><button type="button" class="action-btn" style="margin-top:10px" onclick="editBankDetails()">Edit bank details</button></div>`;
         return;
       }
       el.innerHTML=`<div class="field" style="max-width:380px"><label>Account holder name</label><input id="bankHolderName" value="${bd?escLabelText(bd.holderName||""):""}"></div>
         <div class="field" style="max-width:380px;margin-top:10px"><label>IBAN</label><input id="bankIbanInput" placeholder="PK00 BANK 0000 0000 0000 0000" value="${bd?escLabelText(bd.iban||""):""}"></div>
         <div class="field" style="max-width:380px;margin-top:10px"><label>Bank name (optional)</label><input id="bankNameInput" value="${bd?escLabelText(bd.bankName||""):""}"></div>
         <div id="bankDetailsError" class="footer-note" style="display:none;background:#fff2f0;border:1px solid #f3b7ad;color:#a3271b;margin-top:10px"></div>
-        <button class="action-btn" id="saveBankDetailsBtn" style="margin-top:12px" onclick="saveBankDetails()">Save bank details</button>
-        ${bd?`<button class="action-btn" style="margin-top:12px;margin-left:8px;background:#eef2f5;color:#333" onclick="cancelBankDetailsEdit()">Cancel</button>`:""}`;
+        <button type="button" class="action-btn" id="saveBankDetailsBtn" style="margin-top:12px" onclick="saveBankDetails()">Save bank details</button>
+        ${bd?`<button type="button" class="action-btn" style="margin-top:12px;margin-left:8px;background:#eef2f5;color:#333" onclick="cancelBankDetailsEdit()">Cancel</button>`:""}`;
     }
     /* NovaX new (deferred bank details): offer to remember the IBAN the
        merchant just paid out to, so the next withdrawal is one tap. Uses
@@ -10644,7 +10644,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       summary.style.display="block";
       summary.innerHTML=`<div class="money-grid">${moneyBox("Withdraw amount",money(useAmt),"selected")}${moneyBox("Payout fee",fee>0?money(fee):"Free",walletSpeedLabel(speed))}${moneyBox("You receive",money(net),"net to your bank")}</div>`+
         `<div class="footer-note" style="margin-top:12px">${(!typedIbanErr&&typedIban)?("Payout goes to <b>"+escLabelText(maskIban(typedIban))+"</b>"+(bd&&bd.holderName?(" for "+escLabelText(bd.holderName)):"")+". "):""}${canConfirm?"":("<b>"+escLabelText(blockReason)+"</b>")}</div>`+
-        `<button class="action-btn" id="confirmWithdrawBtn" style="margin-top:12px" onclick="requestWalletWithdrawal()" ${canConfirm?"":"disabled"} title="${canConfirm?"Request withdrawal":escLabelText(blockReason)}">${state.__withdrawInFlight?"Submitting...":"Request withdrawal"}</button>`;
+        `<button type="button" class="action-btn" id="confirmWithdrawBtn" style="margin-top:12px" onclick="requestWalletWithdrawal()" ${canConfirm?"":"disabled"} title="${canConfirm?"Request withdrawal":escLabelText(blockReason)}">${state.__withdrawInFlight?"Submitting...":"Request withdrawal"}</button>`;
       /* Kept hidden rather than deleted: this writer is unconditional, and the
          receipts it builds now hang off the ledger rows instead. */
       const __wdHost=document.getElementById("withdrawHistory");
@@ -10655,7 +10655,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         const paidRef=(w.status==="Paid"&&w.paidTxnId)?` &middot; Paid with reference ${w.paidTxnId}`:"";
         // NovaX fix (wallet IBAN UX, item #10): history now shows a masked
         // IBAN (e.g. PK24****3344) instead of the full account number.
-        return `<div class="ops-card"><div class="ops-card-head"><strong>${escLabelText(w.id)}</strong><span class="chip ${w.status==="Paid"?"good":"warn"}">${friendlyStatus}</span></div><p>${money(w.net)} to ${escLabelText(maskIban(w.iban))} &middot; ${walletSpeedLabel(w.speed,w.createdAt)} &middot; fee ${money(w.fee)}</p><div class="footer-note">Requested ${escLabelText(nvDateTime(w.createdAt))}${w.paidAt?(" &middot; Paid "+escLabelText(nvDateTime(w.paidAt))):""}${paidRef}</div><div class="inline-actions" style="margin-top:8px"><button class="ghost-btn" style="padding:5px 11px;font-size:12px" onclick="nvWithdrawalReceipt('${escLabelText(w.id)}')">Receipt</button></div></div>`;
+        return `<div class="ops-card"><div class="ops-card-head"><strong>${escLabelText(w.id)}</strong><span class="chip ${w.status==="Paid"?"good":"warn"}">${friendlyStatus}</span></div><p>${money(w.net)} to ${escLabelText(maskIban(w.iban))} &middot; ${walletSpeedLabel(w.speed,w.createdAt)} &middot; fee ${money(w.fee)}</p><div class="footer-note">Requested ${escLabelText(nvDateTime(w.createdAt))}${w.paidAt?(" &middot; Paid "+escLabelText(nvDateTime(w.paidAt))):""}${paidRef}</div><div class="inline-actions" style="margin-top:8px"><button type="button" class="ghost-btn" style="padding:5px 11px;font-size:12px" onclick="nvWithdrawalReceipt('${escLabelText(w.id)}')">Receipt</button></div></div>`;
       }).join("")||`<div class="ops-card"><strong>No withdrawals yet</strong><p>Tap Withdraw to request your first payout.</p></div>`;
     }
     /* Durable, privacy-safe request identities shared by booking and payout.
@@ -12959,10 +12959,10 @@ Track your parcel: ${trackingUrl(p.awb)}`;
               ${f("address","Delivery address",rec.address,"Full address")}
               ${f("reference","Reference (optional)",rec.referenceNo,"")}
             </div>
-            <div class="inline-actions" style="margin-top:10px"><button class="ghost-btn" onclick="nvRecheckBulkRow(${r.line})">Re-check row ${r.line}</button></div>
+            <div class="inline-actions" style="margin-top:10px"><button type="button" class="ghost-btn" onclick="nvRecheckBulkRow(${r.line})">Re-check row ${r.line}</button></div>
           </div>`;
         }).join("");
-        html+=`<div class="inline-actions" style="margin-top:10px;flex-wrap:wrap;gap:8px"><button class="action-btn" onclick="nvRecheckAllBulk()">Re-check all rows</button>${validRows.length?`<button class="ghost-btn" id="importValidOnlyBtn" onclick="importValidBulkRowsOnly()">Import the ${nvCount(validRows.length,"valid row")} only</button>`:`<span class="footer-note">No valid rows to import yet.</span>`}<button class="ghost-btn" type="button" onclick="nvDownloadBulkProblems()">Download rows that need a fix (CSV)</button></div>`;
+        html+=`<div class="inline-actions" style="margin-top:10px;flex-wrap:wrap;gap:8px"><button type="button" class="action-btn" onclick="nvRecheckAllBulk()">Re-check all rows</button>${validRows.length?`<button type="button" class="ghost-btn" id="importValidOnlyBtn" onclick="importValidBulkRowsOnly()">Import the ${nvCount(validRows.length,"valid row")} only</button>`:`<span class="footer-note">No valid rows to import yet.</span>`}<button class="ghost-btn" type="button" onclick="nvDownloadBulkProblems()">Download rows that need a fix (CSV)</button></div>`;
         /* #43: what "Import the valid rows only" would actually book. */
         if(validRows.length) html+=nvBulkSummaryHtml(validRows.map(r=>r.record||{}), invalidRows.length);
       } else if(results.length){
@@ -12977,7 +12977,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
           `<p class="footer-note">Nothing is booked yet. Check this is the right file.</p>`+
           `<div class="nv-bulk-sum"><span><b>${validRows.length}</b> rows</span><span><b>${escLabelText(money(nvCodTotal))}</b> COD to collect</span><span><b>${escLabelText((Math.round(nvKgTotal*10)/10).toLocaleString("en-PK"))} kg</b> total</span>${nvPrepaid?`<span><b>${nvPrepaid}</b> prepaid</span>`:""}</div>`+nvBulkCitiesHtml(nvRecs)+
           `<div class="nv-bulk-sample">${nvRecs.slice(0,3).map(r=>`<div><b>${escLabelText(r.consignee||"")}</b> · ${escLabelText(r.city||"")} · ${escLabelText(money(Number(r.cod||0)))} · ${escLabelText(r.weight||"")}${r.orderId?` · ${escLabelText(r.orderId)}`:""}</div>`).join("")}${nvRecs.length>3?`<div class="footer-note">and ${nvRecs.length-3} more</div>`:""}</div>`+
-          `<div class="inline-actions" style="margin-top:10px"><button class="action-btn" id="nvBulkCreateBtn" onclick="nvImportFixedBulk()">Create ${validRows.length} booking${validRows.length===1?"":"s"}</button></div></div>`;
+          `<div class="inline-actions" style="margin-top:10px"><button type="button" class="action-btn" id="nvBulkCreateBtn" onclick="nvImportFixedBulk()">Create ${validRows.length} booking${validRows.length===1?"":"s"}</button></div></div>`;
       }
       /* #44: a file already imported from this device says so at the top. */
       try{
@@ -13225,7 +13225,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
             '<div class="ops-card-head"><strong>'+nvCount(failed.length,"row")+(failed.length===1?" was":" were")+' not booked</strong>'+
             '<span class="chip bad">action needed</span></div>'+
             '<p>Everything else imported and is already live. These rows were rejected by the server and no AWB was created for them &mdash; fix and re-upload just these.</p>'+
-            '<div class="inline-actions" style="margin:8px 0 10px"><button class="ghost-btn" onclick="nvDownloadFailedBulk()">Download failed rows as CSV</button></div>'+
+            '<div class="inline-actions" style="margin:8px 0 10px"><button type="button" class="ghost-btn" onclick="nvDownloadFailedBulk()">Download failed rows as CSV</button></div>'+
             '<div class="log-feed">'+rows+'</div></div>');
           window.__nvBulkFailed=failed;
         }catch(e){ console.warn("NovaX bulk failure report", e); }
@@ -14107,7 +14107,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
           (t.status !== "resolved"
             ? '<div class="inline-actions" style="margin-top:10px;gap:6px">' +
               '<input class="nv-tk-reply" id="nvTkReply-' + nvTkEsc(t.id) + '" placeholder="Write a reply...">' +
-              '<button class="action-btn" id="nvTkReplyBtn-' + nvTkEsc(t.id) + '" data-nv-tkreply="' + nvTkEsc(t.id) + '">Send</button></div>'
+              '<button type="button" class="action-btn" id="nvTkReplyBtn-' + nvTkEsc(t.id) + '" data-nv-tkreply="' + nvTkEsc(t.id) + '">Send</button></div>'
             : '') +
           '</div>';
       }
@@ -16338,14 +16338,14 @@ Track your parcel: ${trackingUrl(p.awb)}`;
          ways to book and an empty pickup form made one long page. One line,
          one button; the pickup form returns with the first booked parcel. */
       try{ var lbMod=document.getElementById("client-awbLabel"); if(lbMod) lbMod.classList.toggle("nvlb-zero", !items.length && !(typeof pickupEligibleParcels==="function" ? pickupEligibleParcels().length : 0)); }catch(e){}
-      if(!items.length){ list.innerHTML=`<div class="ops-card"><strong>No labels to print yet</strong><p class="footer-note">A label appears here the moment you book a parcel. Then request a pickup on this same page.</p><div class="inline-actions" style="margin-top:8px;flex-wrap:wrap;gap:6px"><button class="action-btn" data-nv-cock="tab" data-tab="newBooking">Book a parcel</button></div></div>`; return; }
+      if(!items.length){ list.innerHTML=`<div class="ops-card"><strong>No labels to print yet</strong><p class="footer-note">A label appears here the moment you book a parcel. Then request a pickup on this same page.</p><div class="inline-actions" style="margin-top:8px;flex-wrap:wrap;gap:6px"><button type="button" class="action-btn" data-nv-cock="tab" data-tab="newBooking">Book a parcel</button></div></div>`; return; }
       /* ?awb= arrived from the Shopify app's Label button. Highlight it once,
          then forget it, so a later re-render does not keep jumping the page. */
       var focusAwb=state.nvFocusAwb; if(focusAwb) state.nvFocusAwb=null;
       /* 8 Oct 2026: tracking number on its own line, the customer under it,
          then a small Print button and a quiet Cancel. They used to be two
          full-width buttons of the same weight under every parcel. */
-      list.innerHTML=items.map(p=>`<label class="ops-card nvlb-row"${p.awb===focusAwb?' data-nv-focus="1"':''}><input type="checkbox" class="newbooked-check" value="${escLabelText(p.awb)}"${(selected.has(p.awb)||(!nbSeen.has(p.awb)&&!(p.awbPrinted||p.labelPrinted)))?" checked":""}><span class="nvlb-info"><strong>${escLabelText(p.awb)}</strong><span>${escLabelText(p.consignee)} &middot; ${escLabelText(p.city)} &middot; ${money(p.cod)}${nvSourceChip(p.source)}${nvPrintedMark(p)}</span></span><span class="nvlb-do"><button class="ghost-btn nv-nb-act" onclick="printLabels(['${p.awb}'])">${(p.awbPrinted||p.labelPrinted)?"Re-print":"Print"}</button><button class="nvlb-cancel nv-nb-act" title="Cancel this booking" onclick="event.preventDefault();event.stopPropagation();deleteNewBooking('${escLabelText(p.awb)}')">Cancel booking</button></span></label>`).join("");
+      list.innerHTML=items.map(p=>`<label class="ops-card nvlb-row"${p.awb===focusAwb?' data-nv-focus="1"':''}><input type="checkbox" class="newbooked-check" value="${escLabelText(p.awb)}"${(selected.has(p.awb)||(!nbSeen.has(p.awb)&&!(p.awbPrinted||p.labelPrinted)))?" checked":""}><span class="nvlb-info"><strong>${escLabelText(p.awb)}</strong><span>${escLabelText(p.consignee)} &middot; ${escLabelText(p.city)} &middot; ${money(p.cod)}${nvSourceChip(p.source)}${nvPrintedMark(p)}</span></span><span class="nvlb-do"><button type="button" class="ghost-btn nv-nb-act" onclick="printLabels(['${p.awb}'])">${(p.awbPrinted||p.labelPrinted)?"Re-print":"Print"}</button><button type="button" class="nvlb-cancel nv-nb-act" title="Cancel this booking" onclick="event.preventDefault();event.stopPropagation();deleteNewBooking('${escLabelText(p.awb)}')">Cancel booking</button></span></label>`).join("");
       items.forEach(function(p){ nbSeen.add(p.awb); });
       if(focusAwb){ try{ var n=list.querySelector('[data-nv-focus="1"]'); if(n) n.scrollIntoView({block:"center",behavior:"smooth"}); }catch(e){} }
       nvSyncSelectAllNewBookedLabel();
@@ -17668,7 +17668,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
           +'<p class="footer-note">'+escLabelText(r.email||"-")+'</p>'
           +'<p><strong>'+escLabelText(role)+'</strong> — '+escLabelText(nvRolePermissionSummary(role))+'</p>'
           +'<p class="footer-note">'+(r.last_active_at?'Last active '+escLabelText(nvDateTime(r.last_active_at)):'Has not signed in yet')+'</p>'
-          +((st==="revoked")?"":'<div class="inline-actions" style="margin-top:6px"><button class="ghost-btn" data-nv-revoke="'+escLabelText(r.id)+'">Remove access</button></div>')
+          +((st==="revoked")?"":'<div class="inline-actions" style="margin-top:6px"><button type="button" class="ghost-btn" data-nv-revoke="'+escLabelText(r.id)+'">Remove access</button></div>')
           +'</div>';
       }).join("");
       host.querySelectorAll("[data-nv-revoke]").forEach(function(b){
@@ -17715,7 +17715,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         wrap.setAttribute("aria-modal","true");
         wrap.setAttribute("aria-label","Create a team login");
         wrap.innerHTML='<div class="ops-card" style="max-width:430px;width:100%;background:var(--card,var(--nvu-bg))">'
-          +'<div class="ops-card-head"><strong>Create a team login</strong><button class="ghost-btn" id="nvInviteClose">Close</button></div>'
+          +'<div class="ops-card-head"><strong>Create a team login</strong><button type="button" class="ghost-btn" id="nvInviteClose">Close</button></div>'
           +'<label class="footer-note" for="nvInviteName">Full name</label><input id="nvInviteName" type="text" placeholder="Ayesha Khan" style="width:100%;margin-bottom:8px">'
           +'<label class="footer-note" for="nvInviteEmail">Work email</label><input id="nvInviteEmail" type="email" placeholder="name@company.com" style="width:100%;margin-bottom:8px">'
           +'<label class="footer-note" for="nvInviteRole">Role</label><select id="nvInviteRole" style="width:100%;margin-bottom:8px">'+nvStaffRoleOptions("Support")+'</select>'
@@ -17723,7 +17723,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
           +'<div class="nv-secret-row" style="margin-bottom:8px"><input id="nvInvitePass" type="password" autocomplete="new-password" spellcheck="false" placeholder="At least 10 characters" style="flex:1"><button type="button" class="ghost-btn nv-reveal" data-nv-reveal="nvInvitePass" aria-pressed="false">Show</button></div>'
           +'<p class="footer-note" id="nvInviteHint"></p>'
           +'<p class="footer-note">We do not email anything. You will get the login details on screen \u2014 send them to your team member yourself.</p>'
-          +'<div class="inline-actions" style="margin-top:8px"><button class="action-btn" id="nvInviteSend">Create login</button></div></div>';
+          +'<div class="inline-actions" style="margin-top:8px"><button type="button" class="action-btn" id="nvInviteSend">Create login</button></div></div>';
         document.body.appendChild(wrap);
         document.getElementById("nvInviteClose").addEventListener("click",closeInviteUserModal);
         /* Keyboard: Escape closes, Tab cycles inside the dialog, and focus goes
@@ -17878,8 +17878,8 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       b.setAttribute("role","status");
       b.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:121;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px 14px;background:var(--nvu-warn-fg);color:#fff;font-weight:700;font-size:13px";
       b.innerHTML='<span>Reconnecting — showing last known data, so numbers may be out of date.</span>'
-        +'<button class="ghost-btn" id="nvStaleRetry" style="color:#fff;border:1px solid rgba(255,255,255,.55)">Retry now</button>'
-        +'<button class="ghost-btn" id="nvStaleDismiss" style="color:#fff;border:1px solid rgba(255,255,255,.55)">Dismiss</button>';
+        +'<button type="button" class="ghost-btn" id="nvStaleRetry" style="color:#fff;border:1px solid rgba(255,255,255,.55)">Retry now</button>'
+        +'<button type="button" class="ghost-btn" id="nvStaleDismiss" style="color:#fff;border:1px solid rgba(255,255,255,.55)">Dismiss</button>';
       document.body.appendChild(b);
       var r=document.getElementById("nvStaleRetry");
       if(r) r.addEventListener("click",function(){ try{ if(window.__novaxReloadClientData) window.__novaxReloadClientData(); }catch(e){} });
@@ -19456,10 +19456,10 @@ Track your parcel: ${trackingUrl(p.awb)}`;
             strip.id="nvfbStrip"; strip.className="nvfb-strip";
             strip.innerHTML='<div class="nvfb-text">Let us get your first parcel booked \u2014 takes under a minute.</div>'
               +'<div class="nvfb-actions">'
-              +'<button class="nvfb-primary" id="nvfbPaste">Paste WhatsApp order</button>'
-              +'<button class="nvfb-ghost" id="nvfbManual">Fill manually</button>'
-              +'<button class="nvfb-ghost" id="nvfbTour">Take 30-sec Tour</button>'
-              +'<button class="nvfb-x" id="nvfbClose" aria-label="Dismiss">\u00d7</button>'
+              +'<button type="button" class="nvfb-primary" id="nvfbPaste">Paste WhatsApp order</button>'
+              +'<button type="button" class="nvfb-ghost" id="nvfbManual">Fill manually</button>'
+              +'<button type="button" class="nvfb-ghost" id="nvfbTour">Take 30-sec Tour</button>'
+              +'<button type="button" class="nvfb-x" id="nvfbClose" aria-label="Dismiss">\u00d7</button>'
               +'</div>';
             host.insertBefore(strip, host.firstChild);
             document.getElementById("nvfbClose").addEventListener("click",hideWelcomeStrip);
@@ -19564,11 +19564,11 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         box.innerHTML='<div style="font-weight:800;color:var(--nvu-accent);margin-bottom:6px">No parcels yet</div>'
           +'<div style="font-size:13px;color:#3a6b5a;margin-bottom:14px">Book your first parcel and NovaX will track it end to end.</div>'
           +'<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">'
-          +'<button id="nvfbEmptyBtn" style="border:none;border-radius:var(--r-lg);background:var(--nvu-accent);color:var(--nvu-accent-ink);padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer">Book first parcel</button>'
-          +'<button id="nvfbEmptyPaste" hidden style="border:1px solid #bfe8d7;border-radius:var(--r-lg);background:var(--nvu-bg);color:var(--nvu-accent);padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer">Paste WhatsApp order</button>'
-          +'<button id="nvfbEmptyCsv" hidden style="border:1px solid #bfe8d7;border-radius:var(--r-lg);background:var(--nvu-bg);color:var(--nvu-accent);padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer">Upload bulk CSV</button>'
-          +'<button id="nvfbEmptyStore" hidden style="border:1px solid #bfe8d7;border-radius:var(--r-lg);background:var(--nvu-bg);color:var(--nvu-accent);padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer">Connect store</button>'
-          +'<button id="nvfbEmptyAsk" hidden style="border:1px solid #bfe8d7;border-radius:var(--r-lg);background:var(--nvu-bg);color:var(--nvu-accent);padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer">Ask NovaX AI</button>'
+          +'<button type="button" id="nvfbEmptyBtn" style="border:none;border-radius:var(--r-lg);background:var(--nvu-accent);color:var(--nvu-accent-ink);padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer">Book first parcel</button>'
+          +'<button type="button" id="nvfbEmptyPaste" hidden style="border:1px solid #bfe8d7;border-radius:var(--r-lg);background:var(--nvu-bg);color:var(--nvu-accent);padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer">Paste WhatsApp order</button>'
+          +'<button type="button" id="nvfbEmptyCsv" hidden style="border:1px solid #bfe8d7;border-radius:var(--r-lg);background:var(--nvu-bg);color:var(--nvu-accent);padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer">Upload bulk CSV</button>'
+          +'<button type="button" id="nvfbEmptyStore" hidden style="border:1px solid #bfe8d7;border-radius:var(--r-lg);background:var(--nvu-bg);color:var(--nvu-accent);padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer">Connect store</button>'
+          +'<button type="button" id="nvfbEmptyAsk" hidden style="border:1px solid #bfe8d7;border-radius:var(--r-lg);background:var(--nvu-bg);color:var(--nvu-accent);padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer">Ask NovaX AI</button>'
           +'</div>';
         host.insertBefore(box, host.firstChild);
         document.getElementById("nvfbEmptyBtn").addEventListener("click",function(){ if(window.novaxFocusFirstBookingField) window.novaxFocusFirstBookingField(); else if(typeof showClientTab==="function") showClientTab("newBooking"); });
@@ -19725,17 +19725,17 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         const label=isRefused?"We need your decision":isReturn?"Return to shipper -- confirm":p.status==="Consignee not available"?"Approve reattempt":nvMissingDeliveryInfo(p)?"Missing address or phone":/return/i.test(p.status||"")?"Return journey — review":(typeof isRiderCashHolding==="function"&&isRiderCashHolding(p))?"Rider cash — review":p.exception?"Exception — review":p.status==="Out of service area"?"Service area — review":"Delayed — update available";
         const eAwb=escLabelText(p.awb);
         const canDecide=["Refused","Consignee not available","Ready for return"].indexOf(p.status)>-1;
-        return `<div class="ops-card"><div class="ops-card-head"><strong>${eAwb}</strong><span class="chip warn">${escLabelText(label)}</span></div><p class="footer-note">${escLabelText(p.consignee||"")} &middot; ${escLabelText(p.city||"")}</p>${canDecide?`<div class="nvvn" data-nvvn="${eAwb}"></div>`:""}<div class="inline-actions" style="margin-top:6px;flex-wrap:wrap;gap:6px">${canDecide?`${nvReattemptUsed(p)?`<span class="chip" title="${escLabelText(nvReattemptDoneMsg(p.awb,nvReattemptUsed(p)))}">${nvReattemptUsed(p)==="requested"?"Reattempt requested":"Reattempted once"}</span>`:`<button class="action-btn" onclick="clientActionNeededReattempt('${eAwb}')">Approve reattempt</button>`}<button class="action-btn${nvReattemptUsed(p)?"":" ghost"}" onclick="clientActionNeededReturn('${eAwb}')">Return to shipper</button>`:""}<button class="action-btn ghost" onclick="openClientParcelJourney('${eAwb}')">View journey</button><button class="action-btn ghost" onclick="clientActionNeededAskAi('${eAwb}')">Ask AI</button>${nvCanRaiseTicket(p)&&(typeof nvCanUseTab!=="function"||nvCanUseTab("tickets"))?`<button class="action-btn ghost" onclick="nvRaiseTicketFor('${eAwb}',event)">Report an issue</button>`:""}</div></div>`;
+        return `<div class="ops-card"><div class="ops-card-head"><strong>${eAwb}</strong><span class="chip warn">${escLabelText(label)}</span></div><p class="footer-note">${escLabelText(p.consignee||"")} &middot; ${escLabelText(p.city||"")}</p>${canDecide?`<div class="nvvn" data-nvvn="${eAwb}"></div>`:""}<div class="inline-actions" style="margin-top:6px;flex-wrap:wrap;gap:6px">${canDecide?`${nvReattemptUsed(p)?`<span class="chip" title="${escLabelText(nvReattemptDoneMsg(p.awb,nvReattemptUsed(p)))}">${nvReattemptUsed(p)==="requested"?"Reattempt requested":"Reattempted once"}</span>`:`<button type="button" class="action-btn" onclick="clientActionNeededReattempt('${eAwb}')">Approve reattempt</button>`}<button type="button" class="action-btn${nvReattemptUsed(p)?"":" ghost"}" onclick="clientActionNeededReturn('${eAwb}')">Return to shipper</button>`:""}<button type="button" class="action-btn ghost" onclick="openClientParcelJourney('${eAwb}')">View journey</button><button type="button" class="action-btn ghost" onclick="clientActionNeededAskAi('${eAwb}')">Ask AI</button>${nvCanRaiseTicket(p)&&(typeof nvCanUseTab!=="function"||nvCanUseTab("tickets"))?`<button type="button" class="action-btn ghost" onclick="nvRaiseTicketFor('${eAwb}',event)">Report an issue</button>`:""}</div></div>`;
       });
-      const walletCard=payable>0 ? [`<div class="ops-card"><div class="ops-card-head"><strong>Wallet</strong><span class="chip warn">Payable balance ready</span></div><p class="footer-note">You have a payable balance waiting -- review it in your wallet.</p><div class="inline-actions" style="margin-top:6px;flex-wrap:wrap;gap:6px"><button class="action-btn ghost" onclick="typeof showClientTab==='function'&&showClientTab('wallet')">View wallet</button></div></div>`] : [];
+      const walletCard=payable>0 ? [`<div class="ops-card"><div class="ops-card-head"><strong>Wallet</strong><span class="chip warn">Payable balance ready</span></div><p class="footer-note">You have a payable balance waiting -- review it in your wallet.</p><div class="inline-actions" style="margin-top:6px;flex-wrap:wrap;gap:6px"><button type="button" class="action-btn ghost" onclick="typeof showClientTab==='function'&&showClientTab('wallet')">View wallet</button></div></div>`] : [];
       /* The landing panel caps the visible rows, and says how many remain.
          Review Issues expands the same underlying list, with one card per AWB. */
       const shownCount=parcelCards.length+walletCard.length;
       const hiddenCount=Math.max(0, totalItems-shownCount);
       const moreNote=hiddenCount>0
-        ? `<p class="footer-note" style="margin-top:8px">Showing ${shownCount} of ${totalItems}. <button class="action-btn ghost" onclick="typeof nvReviewIssues==='function'&&nvReviewIssues()">See all ${totalItems}</button></p>`
+        ? `<p class="footer-note" style="margin-top:8px">Showing ${shownCount} of ${totalItems}. <button type="button" class="action-btn ghost" onclick="typeof nvReviewIssues==='function'&&nvReviewIssues()">See all ${totalItems}</button></p>`
         : (showAll && totalItems>6
-            ? `<p class="footer-note" style="margin-top:8px">Showing all ${totalItems}. <button class="action-btn ghost" onclick="typeof nvActionNeededShowFewer==='function'&&nvActionNeededShowFewer()">Show fewer</button></p>`
+            ? `<p class="footer-note" style="margin-top:8px">Showing all ${totalItems}. <button type="button" class="action-btn ghost" onclick="typeof nvActionNeededShowFewer==='function'&&nvActionNeededShowFewer()">Show fewer</button></p>`
             : "");
       host.innerHTML=`<div class="panel nv-notice-warm"><div class="section-head"><div><h3>Action needed</h3><p>${parcelItems.length} parcel${parcelItems.length===1?"":"s"}${walletCard.length?" and 1 wallet item":""} to review. Open each parcel to see its latest update and available actions.</p></div></div><div class="ops-list">`+parcelCards.concat(walletCard).join("")+`</div>${moreNote}</div>`;
     }
@@ -20295,9 +20295,9 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         /* The card itself opens the journey now (nvItem), so no action set
            carries a "Journey" button: a card shows buttons only for a decision. */
         if(st==="New booked"){
-          var acts='<button class="nv-c-btn solid" data-nv-cock="pickup" data-awb="'+awb+'">Chase pickup</button>';
+          var acts='<button type="button" class="nv-c-btn solid" data-nv-cock="pickup" data-awb="'+awb+'">Chase pickup</button>';
           if(nvSafeCall(function(){ return isCancellableBooking(p); })) {
-            acts+='<button class="nv-c-btn" data-nv-cock="cancel" data-awb="'+awb+'">Cancel</button>';
+            acts+='<button type="button" class="nv-c-btn" data-nv-cock="cancel" data-awb="'+awb+'">Cancel</button>';
           }
           return acts;
         }
@@ -20307,22 +20307,22 @@ Track your parcel: ${trackingUrl(p.awb)}`;
            or the parcel has to come back. Offering the button that cannot work
            teaches merchants the buttons are decorative. */
         if(st==="Out of service area"){
-          return '<button class="nv-c-btn solid" data-nv-cock="editaddr" data-awb="'+awb+'">Change address</button>'+
-                 '<button class="nv-c-btn" data-nv-cock="ticket" data-awb="'+awb+'">Ask for return</button>';
+          return '<button type="button" class="nv-c-btn solid" data-nv-cock="editaddr" data-awb="'+awb+'">Change address</button>'+
+                 '<button type="button" class="nv-c-btn" data-nv-cock="ticket" data-awb="'+awb+'">Ask for return</button>';
         }
         var nvRaUsed = window.nvReattemptUsed ? window.nvReattemptUsed(awb) : "";
         if(NEEDS_ME.indexOf(st)>=0){
           if(nvRaUsed) return '<span class="nv-c-note" style="align-self:center;font-size:12.5px;opacity:.75;padding:0 6px">'+(nvRaUsed==="requested"?"Reattempt requested":"Reattempted once")+'</span>'+
-                              '<button class="nv-c-btn" data-nv-cock="ticket" data-awb="'+awb+'">Ask for return</button>';
-          return '<button class="nv-c-btn solid" data-nv-cock="reattempt" data-awb="'+awb+'">Re-attempt</button>';
+                              '<button type="button" class="nv-c-btn" data-nv-cock="ticket" data-awb="'+awb+'">Ask for return</button>';
+          return '<button type="button" class="nv-c-btn solid" data-nv-cock="reattempt" data-awb="'+awb+'">Re-attempt</button>';
         }
         /* #10. A parcel sitting at Reattempt for over a week offered nothing but
            "Report an issue". Re-delivery is the action it is waiting for. */
         if(st==="Reattempt"){
           if(nvRaUsed) return '<span class="nv-c-note" style="align-self:center;font-size:12.5px;opacity:.75;padding:0 6px">Reattempt requested</span>'+
-                              '<button class="nv-c-btn" data-nv-cock="ticket" data-awb="'+awb+'">Chase it</button>';
-          return '<button class="nv-c-btn solid" data-nv-cock="reattempt" data-awb="'+awb+'">Confirm re-delivery</button>'+
-                 '<button class="nv-c-btn" data-nv-cock="ticket" data-awb="'+awb+'">Chase it</button>';
+                              '<button type="button" class="nv-c-btn" data-nv-cock="ticket" data-awb="'+awb+'">Chase it</button>';
+          return '<button type="button" class="nv-c-btn solid" data-nv-cock="reattempt" data-awb="'+awb+'">Confirm re-delivery</button>'+
+                 '<button type="button" class="nv-c-btn" data-nv-cock="ticket" data-awb="'+awb+'">Chase it</button>';
         }
         /* 4 Nov 2026: a parcel stuck in transit or at the destination station
            is listed under "Needs you now" with nothing to tap (KKM's N8530304,
@@ -20333,7 +20333,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         var ageH=Number(p&&p.statusAgeHours)||0;
         if((st==="Parcel received at destination" && ageH>=24) ||
            (/^(Parcel now in transit|Arrived at warehouse|Collected by rider)$/.test(st) && ageH>=72)){
-          return '<button class="nv-c-btn" data-nv-cock="ticket" data-awb="'+awb+'">Chase it</button>';
+          return '<button type="button" class="nv-c-btn" data-nv-cock="ticket" data-awb="'+awb+'">Chase it</button>';
         }
         return "";
       }
@@ -20393,8 +20393,8 @@ Track your parcel: ${trackingUrl(p.awb)}`;
             +'<div class="nv-first-step">Step 1</div>'
             +'<h3>Book your first parcel</h3>'
             +'<p>Paste a WhatsApp order and the form fills in for you. Then print the label and a rider collects it from your door.</p>'
-            +'<div class="nv-c-acts"><button class="nv-c-btn solid" data-nv-cock="tab" data-tab="newBooking">Book a parcel</button>'
-            +'<button class="nv-c-btn" data-nv-cock="tab" data-tab="bulkBooking">Upload many at once</button></div></div>');
+            +'<div class="nv-c-acts"><button type="button" class="nv-c-btn solid" data-nv-cock="tab" data-tab="newBooking">Book a parcel</button>'
+            +'<button type="button" class="nv-c-btn" data-nv-cock="tab" data-tab="bulkBooking">Upload many at once</button></div></div>');
           return;
         }
         if(dash && dash.classList.contains("nv-zero")){
@@ -20432,7 +20432,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
                  way to reach them, leaving the merchant to go and find a list
                  they had not been told the name of. */
               ? '<p class="nv-c-empty">Showing the 4 most urgent of '+needsAll.length+'.</p>'
-                +'<div class="nv-c-acts"><button class="nv-c-btn solid" data-nv-cock="allissues">See all '+needsAll.length+'</button></div>'
+                +'<div class="nv-c-acts"><button type="button" class="nv-c-btn solid" data-nv-cock="allissues">See all '+needsAll.length+'</button></div>'
               : "")
           : '<p class="nv-c-empty">Nothing needs you right now. Exceptions and parcels stuck over 48 hours appear here.</p>';
         var movingCounts={};
@@ -20467,22 +20467,22 @@ Track your parcel: ${trackingUrl(p.awb)}`;
             nextHtml+='<div class="nv-c-item"><strong>'+staleNew.length+' booking'+(staleNew.length===1?"":"s")+' never collected</strong><span>'
               +nvEsc(staleNew.slice(0,3).map(function(x){ return x.awb+" \u00b7 booked "+agingLabel(nvSafeCall(function(){ return nvHoursSinceBooked(x); })||0)+" ago"; }).join(", "))
               +(staleNew.length>3?", and "+(staleNew.length-3)+" more":"")
-              +'</span><div class="nv-c-acts"><button class="nv-c-btn solid" data-nv-cock="pickup" data-awb="'+nvEsc(staleNew[0].awb)+'">Chase pickup</button></div></div>';
+              +'</span><div class="nv-c-acts"><button type="button" class="nv-c-btn solid" data-nv-cock="pickup" data-awb="'+nvEsc(staleNew[0].awb)+'">Chase pickup</button></div></div>';
           }
           var recentNew=freshNew.length-staleNew.length;
           if(recentNew>0){
-            nextHtml+='<div class="nv-c-item"><strong>'+recentNew+' of '+b.next.length+' new booking'+(b.next.length===1?"":"s")+' ready to hand over</strong><span>'+(b.next.length>freshNew.length?'The other '+(b.next.length-freshNew.length)+' need you first \u2014 see Needs you now':'Print the labels, then a rider collects them')+'</span><div class="nv-c-acts"><button class="nv-c-btn solid" data-nv-cock="printnew">Print labels</button><button class="nv-c-btn" data-nv-cock="tab" data-tab="awbLabel">Labels and pickup</button></div></div>';
+            nextHtml+='<div class="nv-c-item"><strong>'+recentNew+' of '+b.next.length+' new booking'+(b.next.length===1?"":"s")+' ready to hand over</strong><span>'+(b.next.length>freshNew.length?'The other '+(b.next.length-freshNew.length)+' need you first \u2014 see Needs you now':'Print the labels, then a rider collects them')+'</span><div class="nv-c-acts"><button type="button" class="nv-c-btn solid" data-nv-cock="printnew">Print labels</button><button type="button" class="nv-c-btn" data-nv-cock="tab" data-tab="awbLabel">Labels and pickup</button></div></div>';
           }
         }
         if(b.missing.length){
-          nextHtml+='<div class="nv-c-item"><strong>'+b.missing.length+' parcel'+(b.missing.length===1?"":"s")+' missing address or phone</strong><span>A rider cannot deliver without these</span><div class="nv-c-acts"><button class="nv-c-btn" data-nv-cock="journey" data-awb="'+nvEsc(b.missing[0].awb)+'">Open first</button></div></div>';
+          nextHtml+='<div class="nv-c-item"><strong>'+b.missing.length+' parcel'+(b.missing.length===1?"":"s")+' missing address or phone</strong><span>A rider cannot deliver without these</span><div class="nv-c-acts"><button type="button" class="nv-c-btn" data-nv-cock="journey" data-awb="'+nvEsc(b.missing[0].awb)+'">Open first</button></div></div>';
         }
-        nextHtml+='<div class="nv-c-item"><strong>'+(b.all.length?'Book more':'Book your first parcel')+'</strong><span>'+(b.all.length?'Single, pasted WhatsApp order, or bulk CSV':'Paste a WhatsApp order and the form fills in for you')+'</span><div class="nv-c-acts"><button class="nv-c-btn solid" data-nv-cock="tab" data-tab="newBooking">New booking</button><button class="nv-c-btn" data-nv-cock="tab" data-tab="bulkBooking">Bulk upload</button></div></div>';
+        nextHtml+='<div class="nv-c-item"><strong>'+(b.all.length?'Book more':'Book your first parcel')+'</strong><span>'+(b.all.length?'Single, pasted WhatsApp order, or bulk CSV':'Paste a WhatsApp order and the form fills in for you')+'</span><div class="nv-c-acts"><button type="button" class="nv-c-btn solid" data-nv-cock="tab" data-tab="newBooking">New booking</button><button type="button" class="nv-c-btn" data-nv-cock="tab" data-tab="bulkBooking">Bulk upload</button></div></div>';
         if(b.delivered.length){
           nextHtml+='<div class="nv-c-item"><strong>'+b.delivered.length+' parcel'+(b.delivered.length===1?"":"s")+' delivered</strong><span>Check what you are owed in your NovaX Wallet</span><div class="nv-c-acts">'
             /* "Open Payments" and "Open Wallet" sat side by side and both opened
                the NovaX Wallet tab. One button, shown to every seat that can use it. */
-            +((typeof nvCanUseTab!=="function" || nvCanUseTab("money"))?'<button class="nv-c-btn" data-nv-cock="tab" data-tab="money">Open NovaX wallet</button>':"")+"</div></div>";
+            +((typeof nvCanUseTab!=="function" || nvCanUseTab("money"))?'<button type="button" class="nv-c-btn" data-nv-cock="tab" data-tab="money">Open NovaX wallet</button>':"")+"</div></div>";
         }
         /* This panel counts the merchant's WHOLE book -- July, August and
            September bookings alike -- under a heading that said "Today". It is
@@ -20769,11 +20769,11 @@ Track your parcel: ${trackingUrl(p.awb)}`;
         if(!bar){
           bar=document.createElement("div"); bar.id="nvBulkBar"; bar.className="nv-bulkbar";
           bar.innerHTML='<b id="nvBulkCount">0 selected</b>'
-            +'<button class="solid" data-nv-bulk="print">Print labels</button>'
-            +'<button data-nv-bulk="reattempt">Request re-attempt</button>'
-            +'<button data-nv-bulk="message">Message customers</button>'
-            +'<button data-nv-bulk="export">Export selected</button>'
-            +'<button data-nv-bulk="clear">Clear</button>';
+            +'<button type="button" class="solid" data-nv-bulk="print">Print labels</button>'
+            +'<button type="button" data-nv-bulk="reattempt">Request re-attempt</button>'
+            +'<button type="button" data-nv-bulk="message">Message customers</button>'
+            +'<button type="button" data-nv-bulk="export">Export selected</button>'
+            +'<button type="button" data-nv-bulk="clear">Clear</button>';
           document.body.appendChild(bar);
         }
         return bar;
@@ -21692,16 +21692,16 @@ Track your parcel: ${trackingUrl(p.awb)}`;
   var panel=document.createElement("div");
   panel.className="nvauto-panel";
   panel.innerHTML=''
-    +'<div class="nvauto-head"><div class="nvauto-avatar"><svg viewBox="0 0 32 32" width="19" height="19" fill="none"><circle cx="16" cy="16" r="13" stroke="rgba(255,255,255,.6)" stroke-width="1.6"/><path d="M16 6.5 L20.6 20.4 L16 17.6 L11.4 20.4 Z" fill="#fff"/></svg></div><div><b>NovaX AI</b><small><span class="nvauto-live-dot" aria-hidden="true"></span>Live account-aware assistant</small></div><button class="nvauto-x" aria-label="Close">&times;</button></div>'
+    +'<div class="nvauto-head"><div class="nvauto-avatar"><svg viewBox="0 0 32 32" width="19" height="19" fill="none"><circle cx="16" cy="16" r="13" stroke="rgba(255,255,255,.6)" stroke-width="1.6"/><path d="M16 6.5 L20.6 20.4 L16 17.6 L11.4 20.4 Z" fill="#fff"/></svg></div><div><b>NovaX AI</b><small><span class="nvauto-live-dot" aria-hidden="true"></span>Live account-aware assistant</small></div><button type="button" class="nvauto-x" aria-label="Close">&times;</button></div>'
     +'<div class="nvauto-chips">'
-      +'<button data-q="mera parcel kahan hai?"><span class="cl-full">Track Parcel</span><span class="cl-short">Track</span></button>'
-      +'<button data-local="go_booking"><span class="cl-full">Book Order</span><span class="cl-short">Book</span></button>'
-      +'<button data-q="COD kab milega?"><span class="cl-full">COD / Wallet</span><span class="cl-short">COD</span></button>'
-      +'<button data-local="nv_review_issues"><span class="cl-full">Issue Help</span><span class="cl-short">Issue</span></button>'
-      +'<button data-q="support se baat karni hai"><span class="cl-full">Human</span><span class="cl-short">Human</span></button>'
+      +'<button type="button" data-q="mera parcel kahan hai?"><span class="cl-full">Track Parcel</span><span class="cl-short">Track</span></button>'
+      +'<button type="button" data-local="go_booking"><span class="cl-full">Book Order</span><span class="cl-short">Book</span></button>'
+      +'<button type="button" data-q="COD kab milega?"><span class="cl-full">COD / Wallet</span><span class="cl-short">COD</span></button>'
+      +'<button type="button" data-local="nv_review_issues"><span class="cl-full">Issue Help</span><span class="cl-short">Issue</span></button>'
+      +'<button type="button" data-q="support se baat karni hai"><span class="cl-full">Human</span><span class="cl-short">Human</span></button>'
     +'</div>'
     +'<div class="nvauto-msgs" id="nvautoMsgs"></div>'
-    +'<div class="nvauto-bar"><input id="nvautoInput" placeholder="Ask about parcels, COD, wallet..." /><button id="nvautoSend">Send</button></div>';
+    +'<div class="nvauto-bar"><input id="nvautoInput" placeholder="Ask about parcels, COD, wallet..." /><button type="button" id="nvautoSend">Send</button></div>';
 
   document.body.appendChild(btn);
   document.body.appendChild(panel);
@@ -23355,7 +23355,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
       var ov=document.createElement("div");
       ov.id="nvfsOverlay"; ov.className="nvfs-overlay";
       ov.innerHTML='<div class="nvfs-card">'
-        +'<button class="nvfs-x" id="nvfsClose" aria-label="Close">\u00d7</button>'
+        +'<button type="button" class="nvfs-x" id="nvfsClose" aria-label="Close">\u00d7</button>'
         +'<div class="nvfs-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.6l5.2 5.2L20 7"/></svg></div>'
         +'<h3>'+(nvFirst?'Your first label is ready.':'Label ready to print.')+'</h3>'
         +'<div class="nvfs-awb"><span>'+awb+'</span><button type="button" class="nvfs-copy" onclick="(function(b){try{navigator.clipboard.writeText(\''+awb+'\').then(function(){b.textContent=\'Copied\';setTimeout(function(){b.textContent=\'Copy\'},1400)},function(){b.textContent=\'Copy blocked\'})}catch(e){}})(this)">Copy</button></div>'
@@ -23385,11 +23385,11 @@ Track your parcel: ${trackingUrl(p.awb)}`;
            then tracking. "Track journey" used to sit second, before the
            parcel had even been collected. */
         +'<div class="nvfs-actions">'
-        +'<div class="nvfs-row"><button class="nvfs-btn primary" id="nvfsPrint"><span class="nvfs-n" aria-hidden="true">1</span>Print label</button>'
-        +'<button class="nvfs-btn ghost" id="nvfsShare">'+(nvFsCoarse()?'Share PDF':'Download PDF')+'</button></div>'
-        +'<button class="nvfs-btn ghost" id="nvfsPickup"><span class="nvfs-n" aria-hidden="true">2</span>Request pickup</button>'
-        +'<button class="nvfs-btn ghost" id="nvfsTrack"><span class="nvfs-n" aria-hidden="true">3</span>Track this parcel</button>'
-        +'<button class="nvfs-btn link" id="nvfsAgain">Book another parcel</button>'
+        +'<div class="nvfs-row"><button type="button" class="nvfs-btn primary" id="nvfsPrint"><span class="nvfs-n" aria-hidden="true">1</span>Print label</button>'
+        +'<button type="button" class="nvfs-btn ghost" id="nvfsShare">'+(nvFsCoarse()?'Share PDF':'Download PDF')+'</button></div>'
+        +'<button type="button" class="nvfs-btn ghost" id="nvfsPickup"><span class="nvfs-n" aria-hidden="true">2</span>Request pickup</button>'
+        +'<button type="button" class="nvfs-btn ghost" id="nvfsTrack"><span class="nvfs-n" aria-hidden="true">3</span>Track this parcel</button>'
+        +'<button type="button" class="nvfs-btn link" id="nvfsAgain">Book another parcel</button>'
         +'</div></div>';
       document.body.appendChild(ov);
       function close(){ var el=document.getElementById("nvfsOverlay"); if(el) el.remove(); }
