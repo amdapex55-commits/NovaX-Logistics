@@ -34,7 +34,7 @@
   var userId, riderId, queue, cacheKey, authSubscription, lastSync = 0, lastAttempt = 0, lastFull = 0, stampOff = false, checking = false, connected = false;
   var busy = false, loading = false, flushing = false, authorized = false, retryTimer = null, retryDelay = 0;
   var data = { rider: null, parcels: [], batches: [], cash: null };
-  var ui = { view: "process", tab: { delivery: "station" }, sel: new Set(), selScope: "", transitTo: "", openBatch: {}, openAwb: {}, openToday: {} };
+  var ui = { view: "process", tab: { delivery: "station" }, sel: new Set(), selScope: "", transitTo: "", openBatch: {}, openAwb: {}, openToday: {}, pickOff: new Set(), pickOpen: {} };
 
   /* ---- words: English / Roman Urdu -------------------------------------- */
   var LANG = "en";
@@ -57,7 +57,7 @@
     sentBatches: ["Batches sent", "Bheje gaye batch"], cash: ["Cash reconciliation", "Cash hisaab"], method: ["How was it sent?", "Kaise bheja?"], txn: ["Transaction ID", "Transaction ID"],
     handover: ["Record today's cash handover", "Aaj ka cash jama karwaya"], cashToHand: ["Cash to hand over", "Jama karwana hai"], awaitingOffice: ["Awaiting office confirmation", "Office ki tasdeeq baqi"],
     confirmedCash: ["Confirmed cash · recent", "Tasdeeq shuda cash"], expenses: ["Route expenses", "Kharchay"], clear: ["Clear", "Hatao"],
-    collectN: ["Mark {n} collected", "{n} parcel utha liye"], receiveN: ["Mark {n} received", "{n} parcel mil gaye"], outN: ["Take {n} out for delivery", "{n} delivery ke liye nikale"],
+    collectN: ["Mark {n} collected", "{n} parcel utha liye"], pickChoose: ["Choose parcels · {n} of {all} ticked", "Parcel chunein · {all} mein se {n} tick"], pickAll: ["Tick all", "Sab tick"], pickNone: ["Untick all", "Sab hatao"], pickNoneMsg: ["Tick the parcels you picked up.", "Jo parcel uthaye un par tick karein."], pickPartT: ["Collect {n} of {all}?", "{all} mein se {n} uthaye?"], pickPartX: ["{n} ticked parcels will be marked collected. {left} not ticked stay here for the next pickup.", "{n} tick wale parcel collected lagenge. {left} jo tick nahi, agli pickup ke liye yahin rahenge."], receiveN: ["Mark {n} received", "{n} parcel mil gaye"], outN: ["Take {n} out for delivery", "{n} delivery ke liye nikale"],
     sendN: ["Send {n} to {city}", "{n} parcel {city} bhejo"], delivered: ["Delivered", "Deliver ho gaya"], reattempt: ["Reattempt", "Dobara jana"],
     refused: ["Refused", "Mana kar diya"], notAvailable: ["Not available", "Nahi mila"], returned: ["Returned to shipper", "Shipper ko wapis de diya"],
     selectAll: ["Select all", "Sab chuno"], nothing: ["Nothing here.", "Yahan kuch nahi."], call: ["Call", "Call"], directions: ["Directions", "Rasta"],
@@ -504,7 +504,22 @@
       return '<section class="shipper' + (odd[k] ? ' odd-city' : '') + '"><div class="shipper-head"><div><b>' + esc(s.name || "Shipper") + '</b><small>' + esc(s.address || "") + '</small></div>' +
         (okPh ? '<a class="call" href="tel:' + esc(ph) + '">' + esc(t("call")) + '</a>' : '') + '</div>' +
         (odd[k] ? '<p class="wrong-city" role="alert">' + esc(t("wrongCity", { looks: odd[k], city: cities })) + '</p>'
-          : (function () { var ids = free(list).map(function (p) { return p.awb; }); return ids.length ? '<button class="btn full" type="button" data-write data-collect-awbs="' + esc(ids.join(",")) + '">' + esc(t("collectN", { n: ids.length })) + '</button>' : ""; })()) +
+          : (function () {
+              /* 2 Dec 2026: the shop hands over 44 of the 48 booked. One button
+                 marked all 48, and ticking 44 cards one by one took forever.
+                 A ticked list above the button: all ticked to start, untick
+                 what the shop did not give, and the button marks the rest. */
+              var freeList = free(list), ids = freeList.map(function (p) { return p.awb; });
+              if (!ids.length) return "";
+              var on = ids.filter(function (a) { return !ui.pickOff.has(a); });
+              return '<details class="pick-list" data-pick-shop="' + esc(k) + '"' + (ui.pickOpen[k] ? " open" : "") + '><summary data-pick-sum>' + esc(t("pickChoose", { n: on.length, all: ids.length })) + '</summary>' +
+                '<div class="pick-tools"><button type="button" class="linkish" data-pick-set="all">' + esc(t("pickAll")) + '</button><button type="button" class="linkish" data-pick-set="none">' + esc(t("pickNone")) + '</button></div>' +
+                '<ol>' + freeList.map(function (p) {
+                  return '<li><label><input type="checkbox" data-pick-awb="' + esc(p.awb) + '"' + (ui.pickOff.has(p.awb) ? "" : " checked") + '>' +
+                    '<span class="pa">' + esc(p.awb) + '</span><span class="who">' + esc([p.consignee, p.city].filter(Boolean).join(" · ")) + '</span></label></li>';
+                }).join("") + '</ol></details>' +
+                '<button class="btn full" type="button" data-write data-collect-awbs="' + esc(on.join(",")) + '" data-collect-all="' + ids.length + '"' + (on.length ? "" : " disabled data-blocked") + '>' + esc(on.length ? t("collectN", { n: on.length }) : t("pickNoneMsg")) + '</button>';
+            })()) +
           list.map(function (p) { return card(p, {}); }).join("") + '</section>';
     }).join("") || empty();
 
@@ -1839,6 +1854,24 @@
     if (d && d.matches && d.matches("details[data-route]")) ui.routeOpen = d.open;
     if (d && d.matches && d.matches("details[data-fold=stuck]")) ui.openStuck = d.open;
   }, true);
+  /* The collect checklist updates its own section only: a full render()
+     would rebuild the list under the rider's thumb. */
+  function pickPaint(sec) {
+    if (!sec) return;
+    var boxes = Array.from(sec.querySelectorAll("[data-pick-awb]")), on = boxes.filter(function (b) { return b.checked; }).map(function (b) { return b.getAttribute("data-pick-awb"); });
+    boxes.forEach(function (b) { var a = b.getAttribute("data-pick-awb"); if (b.checked) ui.pickOff.delete(a); else ui.pickOff.add(a); });
+    var sum = sec.querySelector("[data-pick-sum]"); if (sum) sum.textContent = t("pickChoose", { n: on.length, all: boxes.length });
+    var btn = sec.querySelector("[data-collect-awbs]");
+    if (btn) { btn.setAttribute("data-collect-awbs", on.join(",")); btn.toggleAttribute("data-blocked", !on.length); btn.disabled = !on.length || busy || flushing || !authorized; btn.textContent = on.length ? t("collectN", { n: on.length }) : t("pickNoneMsg"); }
+  }
+  document.addEventListener("change", function (e) {
+    var pb = e.target.closest && e.target.closest("[data-pick-awb]");
+    if (pb) { pickPaint(pb.closest(".shipper")); return; }
+  });
+  document.addEventListener("toggle", function (e) {
+    var d = e.target; if (!d || !d.matches || !d.matches("details[data-pick-shop]")) return;
+    ui.pickOpen[d.getAttribute("data-pick-shop")] = d.open;
+  }, true);
   document.addEventListener("change", function (e) {
     var cb = e.target.closest && e.target.closest("[data-pick]"); if (!cb) return;
     var awb = cb.dataset.pick;
@@ -1895,8 +1928,24 @@
     /* 3 Nov 2026: one-tap Receive (a whole sack) and Collect (a whole shipper) */
     var recv = e.target.closest("[data-recv-awbs]");
     if (recv) { void bulkAct("receive", String(recv.getAttribute("data-recv-awbs") || "").split(",").filter(Boolean)); return; }
+    var pset = e.target.closest("[data-pick-set]");
+    if (pset) {
+      var psec = pset.closest(".shipper"), want = pset.getAttribute("data-pick-set") === "all";
+      if (psec) Array.from(psec.querySelectorAll("[data-pick-awb]")).forEach(function (b) { b.checked = want; });
+      pickPaint(psec); return;
+    }
     var coll = e.target.closest("[data-collect-awbs]");
-    if (coll) { void bulkAct("collect", String(coll.getAttribute("data-collect-awbs") || "").split(",").filter(Boolean)); return; }
+    if (coll) {
+      var cl = String(coll.getAttribute("data-collect-awbs") || "").split(",").filter(Boolean), call = Number(coll.getAttribute("data-collect-all") || cl.length);
+      if (!cl.length) { msg(t("pickNoneMsg"), "error"); return; }
+      /* Fewer than booked: say what happens to the rest before marking. */
+      if (cl.length < call && !(await confirm(t("pickPartT", { n: cl.length, all: call }), t("pickPartX", { n: cl.length, left: call - cl.length })))) return;
+      /* The ones left behind start ticked again at the next pickup. */
+      var csec = coll.closest(".shipper");
+      if (csec) Array.from(csec.querySelectorAll("[data-pick-awb]")).forEach(function (b) { ui.pickOff.delete(b.getAttribute("data-pick-awb")); });
+      void bulkAct("collect", cl);
+      return;
+    }
     var send = e.target.closest("[data-sendall]");
     if (send) {
       if (busy || flushing || !authorized) return;
