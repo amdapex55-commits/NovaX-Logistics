@@ -21563,7 +21563,7 @@ Track your parcel: ${trackingUrl(p.awb)}`;
   document.head.appendChild(style);
 
   var btn=document.createElement("button");
-  btn.className="nvauto-btn"; btn.setAttribute("aria-label","Open NovaX AI");
+  btn.type="button"; btn.className="nvauto-btn"; btn.setAttribute("aria-label","Open NovaX AI");
   btn.innerHTML='<span class="nvauto-btn-icon" aria-hidden="true"><svg viewBox="0 0 32 32" width="20" height="20" fill="none"><circle cx="16" cy="16" r="13" stroke="rgba(255,255,255,.55)" stroke-width="1.6"/><path d="M16 6.5 L20.6 20.4 L16 17.6 L11.4 20.4 Z" fill="#fff"/><circle cx="16" cy="16" r="1.7" fill="var(--nvu-accent)"/></svg></span><span class="nvauto-btn-text"><b>NovaX AI</b><small>Ask anything</small></span>';
 
   /* The Autopilot button is fixed bottom-right, so on a phone it permanently
