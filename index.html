@@ -3964,9 +3964,30 @@ $("fSignin").addEventListener("submit",function(e){
   if(!__nvSb||!__nvSb.auth){ nvRetryWithSb("fSignin","signinContinue","mSignin","sign-in"); return; }
   clearMsg("mSignin");
   var btn=$("signinContinue"), oldTxt=btn.textContent;
+  /* 4 Dec 2026: a merchant whose phone could not reach our servers (Thriv,
+     4G) saw "Signing in…" spin for good, with nothing to tell him why. A
+     phone that says it is offline is told at once; otherwise after 20 s the
+     button comes back with a plain reason. A reply that arrives later still
+     signs in as normal. */
+  var NET_MSG="We could not reach NovaX from this connection. Your internet may be limited (for example a WhatsApp-only package) or very slow. Switch to Wi-Fi or another network, then press Continue again.";
+  if(navigator.onLine===false){
+    try{ if(window.nvSiteEvent) window.nvSiteEvent("signin_offline"); }catch(_o){}
+    showMsg("mSignin",NET_MSG,false); return;
+  }
   btn.disabled=true; btn.textContent=(document.documentElement&&document.documentElement.classList&&document.documentElement.classList.contains("nv-app"))?"Logging in…":"Signing in…";
+  var nvSigninAnswered=false;
+  var nvSigninWatch=setTimeout(function(){
+    if(nvSigninAnswered) return;
+    btn.disabled=false; btn.textContent=oldTxt;
+    var route=""; try{ route=(window.nvSbRoute&&window.nvSbRoute.why)?String(window.nvSbRoute.why()||""):""; }catch(_r){}
+    try{ if(window.nvSiteEvent) window.nvSiteEvent("signin_timeout"+(route?":"+route:""),true); }catch(_s){}
+    try{ if(window.nvTrack) window.nvTrack("login_fail",{ screen:"signin", meta:{ why:"no answer in 20s "+route, as:String(window.NV_SIGNIN_FOR||"merchant").slice(0,12) } }); }catch(_t){}
+    showMsg("mSignin",NET_MSG,false);
+  },20000);
+  function nvSigninDone(){ nvSigninAnswered=true; clearTimeout(nvSigninWatch); }
 
   __nvSb.auth.signInWithPassword({email:email,password:pass}).then(function(res){
+    nvSigninDone();
     if(res.error||!res.data||!res.data.user){
       btn.disabled=false; btn.textContent=oldTxt;
       try{ if(window.nvTrack) window.nvTrack("login_fail",{ screen:"signin", meta:{ why:String((res.error&&res.error.message)||"invalid email or password").slice(0,100), as:String(window.NV_SIGNIN_FOR||"merchant").slice(0,12) } }); }catch(_t){}

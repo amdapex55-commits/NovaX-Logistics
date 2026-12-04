@@ -19421,7 +19421,7 @@ html,body{ background:var(--bg); color:var(--ink); }
       var DRC={ overnight:NV_ZONE_A_BASE, additionalKg:85, detainBase:540, detainAdditionalKg:125, overlandBase:900, overlandAdditionalKg:45 };
       function rClient(r){ var m=r.meta||{}; return { _uuid:r.id, id:r.id, name:r.name||"", owner:r.owner||"", pickupCity:m.pickupCity||"Karachi", tier:m.tier||"Starter", city:r.city||"", address:r.address||"", phone:r.phone||"", email:m.email||"", businessType:r.business_type||"", website:r.website||"", walletTopup:Number(m.walletTopup||0), shippingDue:Number(m.shippingDue||0), risk:Number(r.risk_score||0), status:r.status||"Active", pricingMode:(String(r.pricing_mode||"flat")==="distance"?"distance":"flat"), rate:Number(r.rate||NV_ZONE_A_BASE), rateCard:normalizeRateCard(r.rate_card,Number(r.rate||NV_ZONE_A_BASE)), problemsResolved:Number(m.problemsResolved||0), health:Number(m.health||0), walletBalance:Number(r.wallet_balance||0), leadSource:m.source||"", leadVerified:!!m.verified, appliedAt:m.appliedAt||"", _meta:m }; }
       function rRider(r){ var m=r.meta||{}; return { _uuid:r.id, id:r.id, name:r.name||"", username:m.username||"", manager:m.manager||r.branch||"", branch:r.branch||"", phone:r.phone||"", cashHeld:Number(m.cashHeld||0), cashLimit:Number(r.cash_limit||0), scans:Number(m.scans||0), fakeRisk:Number(m.fakeRisk||0), access:r.access||"Active", cities:Array.isArray(r.cities)?r.cities:[], expenses:Number(m.expenses||0), fuelEfficiencyKmL:Number(m.fuelEfficiencyKmL||40) }; }
-      function rParcel(r){ var m=r.meta||{}; return { _uuid:r.id, awb:r.awb, weight:m.weight||"", category:m.category||"", invoiceId:r.invoice_id||null, invoicedAt:r.invoiced_at||null, clientId:r.client_id, date:dpart(r.booked_at), consignee:r.consignee||"", city:r.city||"", address:r.address||"", phone:r.phone||"", cod:Number(r.cod_amount||0), fee:Number(r.fee||0),
+      function rParcel(r){ var m=r.meta||{}; return { _uuid:r.id, awb:r.awb, weight:m.weight||"", category:m.category||"", invoiceId:r.invoice_id||null, invoicedAt:r.invoiced_at||null, clientId:r.client_id, date:dpart(r.booked_at), _bookedAt:r.booked_at||"", consignee:r.consignee||"", city:r.city||"", address:r.address||"", phone:r.phone||"", cod:Number(r.cod_amount||0), fee:Number(r.fee||0),
         /* NovaX fix (status rename): this was a raw `r.status` read, so any
            row still carrying the pre-migration "Parcel returned to consignee"
            showed that old wrong text throughout the admin portal while the
@@ -19540,6 +19540,16 @@ html,body{ background:var(--bg); color:var(--ink); }
         });
         return row;
       }
+      /* 4 Dec 2026: p.date holds only the day (dpart), so every admin save of a
+         parcel -- an AWB print, any edit -- rewrote booked_at to midnight UTC
+         (05:00 PKT). Thriv's 8 parcels printed at 7:58 PM dropped below that
+         day's other bookings in View All. Keep the real timestamp unless the
+         day itself was changed on purpose. */
+      function nvKeepBookedAt(p){
+        var raw=p._bookedAt||"";
+        if(raw && (!p.date || dpart(raw)===p.date)) return raw;
+        return p.date?new Date(p.date).toISOString():new Date().toISOString();
+      }
       function fParcel(p){ var cid=cuid(p.clientId); if(!cid) return null; var rid=ruid(p.rider);
         // NovaX fix (metadata-loss guard): start the outgoing meta object from
         // whatever raw backend meta rParcel last attached to this parcel
@@ -19554,7 +19564,7 @@ html,body{ background:var(--bg); color:var(--ink); }
           // save action didn't touch them.
           source:p.source||baseMeta.source||"", shopifyOrderId:p.shopifyOrderId||baseMeta.shopifyOrderId||"", shopifyOrderNumber:p.shopifyOrderNumber||baseMeta.shopifyOrderNumber||"", shopifyOrderName:p.shopifyOrderName||baseMeta.shopifyOrderName||"", shopifyStoreUrl:p.shopifyStoreUrl||baseMeta.shopifyStoreUrl||"", trackingUrl:p.trackingUrl||baseMeta.trackingUrl||"", importedAt:p.importedAt||baseMeta.importedAt||"", externalOrderId:p.externalOrderId||baseMeta.externalOrderId||"", orderReference:p.orderReference||baseMeta.orderReference||""
         });
-        var _r = { awb:p.awb, client_id:cid, rider_id:rid, consignee:p.consignee||"", city:p.city||"", address:p.address||"", phone:p.phone||"", status:p.status||"New booked", cod_amount:Number(p.cod||0), fee:Number(p.fee||0), exception:p.exception||"", booked_at:(p.date?new Date(p.date).toISOString():new Date().toISOString()), updated_at:new Date().toISOString(), meta:meta }; return nvStripBlankContact(_r); }
+        var _r = { awb:p.awb, client_id:cid, rider_id:rid, consignee:p.consignee||"", city:p.city||"", address:p.address||"", phone:p.phone||"", status:p.status||"New booked", cod_amount:Number(p.cod||0), fee:Number(p.fee||0), exception:p.exception||"", booked_at:nvKeepBookedAt(p), updated_at:new Date().toISOString(), meta:meta }; return nvStripBlankContact(_r); }
       // NovaX fix (rebuild integration mismatch): invoices are RPC-owned --
       // admin_generate_invoice/admin_push_invoice_to_wallet/admin_mark_invoice_paid/
       // admin_cancel_invoice are the only things allowed to write the
