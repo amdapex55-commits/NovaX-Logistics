@@ -1,0 +1,11 @@
+name = "novax-sb-proxy"
+main = "src/index.js"
+compatibility_date = "2026-09-01"
+account_id = "bc04996d43e37e946f4ad02d1dd78e36"
+
+# workers.dev stays on so the proxy can be smoke-tested before the route is live.
+workers_dev = true
+
+[[routes]]
+pattern = "novaxlogistics.com/sb/*"
+zone_name = "novaxlogistics.com"

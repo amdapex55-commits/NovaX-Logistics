@@ -58,6 +58,7 @@ const publicFiles = [
   "nv-payment.js",
   "rider-app.js",
   "rider-core.js",
+  "nv-sbroute.js",
   "rider.css",
   "sw.js",
   "robots.txt",
