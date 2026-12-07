@@ -10059,6 +10059,99 @@ html,body{ background:var(--bg); color:var(--ink); }
       render();
     }
 
+    /* 7 Dec 2026: double-tap a brand name in the dashboard status queue to see
+       where to pick up from (saved pickup addresses), the login emails and the
+       account phone. A single tap still opens the parcel, 0.4 s later: the row
+       re-renders on select, so a native dblclick would never reach its second
+       click. */
+    var nvBrandTapLast = { id: "", t: 0, timer: null };
+    function nvBrandTap(ev, clientId, awb) {
+      if (ev) ev.stopPropagation();
+      const now = Date.now();
+      if (clientId && nvBrandTapLast.id === clientId && now - nvBrandTapLast.t < 400) {
+        clearTimeout(nvBrandTapLast.timer);
+        nvBrandTapLast = { id: "", t: 0, timer: null };
+        nvOpenBrandDetails(clientId);
+        return;
+      }
+      clearTimeout(nvBrandTapLast.timer);
+      nvBrandTapLast = { id: clientId, t: now, timer: setTimeout(function () { nvBrandTapLast.timer = null; selectParcel(awb); }, 400) };
+    }
+
+    function nvBrandDetailsHtml(c, pickups, people, note) {
+      const e = v => escLabelText(v == null ? "" : String(v));
+      const copy = (v, label) => v ? `<button type="button" class="nv-bd-copy" data-copy="${e(v)}" aria-label="Copy ${e(label)}">Copy</button>` : "";
+      const tel = v => v ? `<a href="tel:${e(String(v).replace(/[^\d+]/g, ""))}">${e(v)}</a>` : "—";
+      const line = (label, value, raw, isPhone) => `<div class="nv-bd-line"><span class="nv-bd-k">${label}</span><span class="nv-bd-v">${isPhone ? tel(raw) : (value || "—")}</span>${copy(raw, label)}</div>`;
+      let pick;
+      if (pickups === null) pick = `<p class="nv-bd-muted">Loading pickup addresses…</p>`;
+      else if (!pickups.length) pick = `<p class="nv-bd-muted">No saved pickup address. The account address below is what the merchant gave at sign-up.</p>`;
+      else pick = pickups.map(a => `<div class="nv-bd-card">
+          <div class="nv-bd-title">${e(a.label || "Pickup address")}${a.is_default ? ` <span class="nv-bd-pill">Default</span>` : ""}</div>
+          ${line("Address", e(a.address), a.address)}
+          ${line("City", e(a.city), a.city)}
+          ${line("Phone", "", a.phone, true)}
+        </div>`).join("");
+      let emails;
+      if (people === null) emails = `<p class="nv-bd-muted">Loading…</p>`;
+      else {
+        const list = people.slice();
+        if (c.email && !list.some(p => String(p.email || "").toLowerCase() === String(c.email).toLowerCase())) list.unshift({ email: c.email, role: "Account email" });
+        emails = list.length ? list.map(p => line(e(p.full_name || p.role || "Login"), e(p.email), p.email)).join("") : `<p class="nv-bd-muted">No email on this account.</p>`;
+      }
+      return `<div class="nv-bd">
+        <section><h4>Pickup</h4>${pick}</section>
+        <section><h4>Email</h4>${emails}</section>
+        <section><h4>Account</h4>
+          ${line("Owner", e(c.owner), c.owner)}
+          ${line("Phone", "", c.phone, true)}
+          ${line("Address", e(c.address), c.address)}
+          ${line("City", e(c.city), c.city)}
+          ${line("Pickup city", e(c.pickupCity), "")}
+        </section>
+        ${note ? `<p class="nv-bd-muted">${e(note)}</p>` : ""}
+      </div>`;
+    }
+
+    async function nvOpenBrandDetails(clientId) {
+      const c = clientById(clientId);
+      const ui = window.NovaXUI;
+      if (!c || !c.id || !ui) { toast("Client details are not loaded yet."); return; }
+      const title = `${escLabelText(c.name)} <span class="nv-bd-code">${escLabelText(shortClientCode(c))}</span>`;
+      ui.openDrawer(title, nvBrandDetailsHtml(c, null, null));
+      const body = document.querySelector("#nvdrawer .nvdr-body");
+      if (body && !body.__nvCopy) {
+        body.__nvCopy = true;
+        body.addEventListener("click", function (ev) {
+          const b = ev.target.closest && ev.target.closest(".nv-bd-copy");
+          if (!b) return;
+          const v = b.getAttribute("data-copy") || "";
+          const done = () => { b.textContent = "Copied"; setTimeout(() => { b.textContent = "Copy"; }, 1200); };
+          try {
+            navigator.clipboard.writeText(v).then(done, () => toast("Could not copy. Select the text instead.", "error"));
+          } catch (err) { toast("Could not copy. Select the text instead.", "error"); }
+        });
+      }
+      const sb = window.__nvSb;
+      let pickups = [], people = [], note = "";
+      if (!sb) { note = "Not connected: showing the account details only."; }
+      else {
+        const [pa, pr] = await Promise.all([
+          sb.from("pickup_addresses").select("label,address,city,phone,is_default").eq("client_id", c.id).is("archived_at", null).order("is_default", { ascending: false }).order("created_at", { ascending: true }).then(r => r, err => ({ error: err })),
+          sb.from("profiles").select("email,full_name,role,status").eq("client_id", c.id).then(r => r, err => ({ error: err }))
+        ]);
+        if (pa.error) note = "Could not load pickup addresses.";
+        else pickups = pa.data || [];
+        if (pr.error) note = (note ? note + " " : "") + "Could not load login emails.";
+        else people = (pr.data || []).filter(p => p.email && String(p.status || "").toLowerCase() !== "blocked")
+          .sort((a, b) => (a.role === "client" ? 0 : 1) - (b.role === "client" ? 0 : 1));
+      }
+      const still = document.querySelector("#nvdrawer.on .nvdr-title");
+      if (!still || still.innerHTML !== title) return;
+      const b2 = document.querySelector("#nvdrawer .nvdr-body");
+      if (b2) b2.innerHTML = nvBrandDetailsHtml(c, pickups, people, note);
+    }
+
     function openClientParcelJourney(awb) {
       state.selectedAwb = awb;
       state.activeClientTab = "dashboard";
@@ -10954,7 +11047,7 @@ html,body{ background:var(--bg); color:var(--ink); }
         return `
           <tr class="${alert.level === "critical" ? "alert-row critical" : alert.level === "warning" ? "alert-row" : ""}" onclick="if(!(window.getSelection()||{}).toString()) selectParcel('${nvEscAttrJs(p.awb)}')">
             <td><strong>${p.awb}</strong> ${nvPaidPill(p)}<br><span class="footer-note">${escLabelText(p.city)} | ${p.updated}</span></td>
-            <td>${shortClientCode(client)}<br><strong>${escLabelText(client.name)}</strong></td>
+            <td>${shortClientCode(client)}<br><strong class="nv-brand-tap" title="Double-tap for pickup details" onclick="nvBrandTap(event,'${nvEscAttrJs(client.id||"")}','${nvEscAttrJs(p.awb)}')">${escLabelText(client.name)}</strong></td>
             <td>${nvChargesCell(p)}</td>
             <td><span class="status ${statusClass(p)}"><span class="mini-dot"></span>${p.status}</span></td>
             <td><strong>${agingLabel(agingHours(p))}</strong><br><span class="footer-note">status clock</span></td>
@@ -12453,6 +12546,8 @@ html,body{ background:var(--bg); color:var(--ink); }
       const m = r.meta || {};
       return {
         _uuid: r.id, awb: r.awb, clientId: r.client_id, date: mapProcessingDate(r.booked_at),
+        // 4 Dec 2026: fParcel sends this back so a save keeps the real booking time.
+        _bookedAt: r.booked_at || "",
         consignee: r.consignee || "", city: r.city || "", address: r.address || "", phone: r.phone || "",
         cod: Number(r.cod_amount || 0), fee: Number(r.fee || 0), status: nvStatus(r.status) || "New booked",
         statusAgeHours: Number(m.statusAgeHours || 0), stage: window.nvJA(r, m).stage, totalStages: window.nvJA(r, m).total,
@@ -21907,6 +22002,14 @@ html,body{ background:var(--bg); color:var(--ink); }
 
 /* -- detail drawer -- */
 #nvdrawer{position:fixed;inset:0;z-index:99990;pointer-events:none;}
+.nv-brand-tap{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;}
+.nv-bd section{margin:0 0 18px}.nv-bd h4{margin:0 0 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--nvu-ink-2,#6b7280)}
+.nv-bd-card{border:1px solid var(--nvu-line,rgba(127,127,127,.25));border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.nv-bd-title{font-weight:700;margin-bottom:4px}.nv-bd-pill{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(12,124,89,.14);color:#0c7c59;margin-left:6px}
+.nv-bd-line{display:flex;align-items:flex-start;gap:10px;padding:6px 0;border-bottom:1px dashed var(--nvu-line,rgba(127,127,127,.2))}.nv-bd-line:last-child{border-bottom:0}
+.nv-bd-k{flex:0 0 88px;font-size:12.5px;color:var(--nvu-ink-2,#6b7280)}.nv-bd-v{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}.nv-bd-v a{color:inherit}
+.nv-bd-copy{flex:0 0 auto;font:inherit;font-size:12px;font-weight:700;padding:4px 10px;border-radius:8px;border:1px solid var(--nvu-line-2,rgba(127,127,127,.35));background:transparent;color:inherit;cursor:pointer;min-height:30px}
+.nv-bd-muted{margin:4px 0;font-size:13px;color:var(--nvu-ink-2,#6b7280)}.nv-bd-code{font-size:12px;font-weight:600;opacity:.7;margin-left:6px}
 #nvdrawer .nvdr-back{position:absolute;inset:0;background:var(--nvu-scrim);opacity:0;
   transition:opacity .22s ease;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);}
 #nvdrawer .nvdr-panel{position:absolute;top:0;right:0;bottom:0;width:min(460px,100%);
