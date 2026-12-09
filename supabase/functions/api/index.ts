@@ -7,6 +7,7 @@
  *   POST   /orders/:awb/cancel cancel a parcel that has not been picked up
  *   GET    /invoices          your invoices
  *   GET    /wallet            COD balance and what is still in flight
+ *   GET    /rates             delivery charge by city and weight (checkout quotes)
  *   PUT    /webhook           where we POST every status change (signed, retried)
  *   POST   /webhook/test      send sample status events to that address
  *   GET    /ping              key check
@@ -652,6 +653,85 @@ Deno.serve(async (req) => {
                     delivered_not_yet_invoiced: inflight });
     }
 
+    // --------------------------------------------------------------- rates --
+    /* GET /rates — the delivery charge for this account, for a city and/or a
+       weight, so a store can show the exact charge at checkout before booking.
+       9 Dec 2026, GW Gardens (plants and pots of many weights) asked for it.
+       Before this the only way to price was POST /orders with "test": true.
+       Every number comes from novax_quote_fee, the same function a real
+       booking is priced by, so a checkout quote and the booked fee cannot
+       disagree. Weight is billed in whole kg, rounded up (1.4 kg -> 2 kg). */
+    if (path === "/rates" && req.method === "GET") {
+      const rawCity = (url.searchParams.get("city") ?? "").trim();
+      const rawWeight = (url.searchParams.get("weight") ?? "").trim();
+      let weightKg: number | null = null;
+      if (rawWeight) {
+        const m = rawWeight.toLowerCase().replace(",", ".").match(/^(\d+(?:\.\d+)?)\s*(kg|g)?$/);
+        const n = m ? Number(m[1]) / (m[2] === "g" ? 1000 : 1) : NaN;
+        if (!Number.isFinite(n) || n <= 0 || n > 1000) {
+          return fail(422, "invalid_weight",
+            `weight must be a number of kg above 0 and up to 1000, e.g. weight=1.4 (or 1400g). Received ${JSON.stringify(rawWeight)}.`);
+        }
+        weightKg = Math.round(n * 1000) / 1000;
+      }
+      let cities: string[];
+      if (rawCity) {
+        const c = stationName(rawCity);
+        if (!c) {
+          return fail(422, "city_not_served",
+            `We do not deliver to "${rawCity}" yet. NovaX currently serves ${STATIONS_SENTENCE}.`);
+        }
+        cities = [c];
+      } else {
+        cities = ["Karachi", "Lahore"];   // one city per zone: Karachi, and every other city
+      }
+      const quote = async (city: string, w: string) => {
+        const q = await rpc("novax_quote_fee", { p_client_id: clientId, p_dest_city: city, p_weight: w });
+        const d = q.ok ? (Array.isArray(q.data) ? q.data[0] : q.data) : null;
+        if (!d || typeof d !== "object" || !Number.isFinite(Number(d.fee))) throw new Error("quote_failed");
+        return d;
+      };
+      const SLABS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 25, 50, 100];
+      const zones: any[] = [];
+      for (const city of cities) {
+        const [one, two] = await Promise.all([quote(city, "1 kg"), quote(city, "2 kg")]);
+        const firstKg = Number(one.fee);
+        const perKg = Number(two.fee) - firstKg;
+        const z: any = {
+          applies_to: rawCity ? city : (city === "Karachi" ? "Karachi" : "Every other NovaX city"),
+          first_kg: firstKg,
+          each_additional_kg: perKg,
+          slabs: SLABS.map((kg) => ({ kg, charge: firstKg + perKg * (kg - 1) })),
+        };
+        if (weightKg !== null) {
+          const q = await quote(city, `${weightKg} kg`);
+          const billable = 1 + Number(q.extra_kg || 0);
+          z.quote = {
+            city,
+            weight_kg: weightKg,
+            billable_kg: billable,
+            charge: Number(q.fee),
+            breakdown: `Rs ${firstKg} first kg + ${billable - 1} x Rs ${perKg}`,
+          };
+        }
+        zones.push(z);
+      }
+      const out: any = {
+        ok: true,
+        currency: "PKR",
+        rounding: "Weight is billed in whole kg, rounded up: 1.4 kg and 1.6 kg are both charged as 2 kg.",
+        formula: "charge = first_kg + each_additional_kg x (billable_kg - 1), where billable_kg = weight rounded up to a whole kg (minimum 1)",
+      };
+      if (rawCity) {
+        Object.assign(out, { city: cities[0], first_kg: zones[0].first_kg, each_additional_kg: zones[0].each_additional_kg, slabs: zones[0].slabs });
+        if (zones[0].quote) out.quote = zones[0].quote;
+      } else {
+        out.zones = zones.map(({ quote: _q, ...z }) => z);
+        if (weightKg !== null) out.quotes = zones.map((z) => ({ ...z.quote, city: z.applies_to }));
+        out.cities = STATIONS_SENTENCE;
+      }
+      return json(out);
+    }
     // -------------------------------------------------------- webhook test --
     /* A merchant wiring up their receiver has to see every status arrive
        before a real parcel depends on it, and a booking with "test": true
@@ -732,7 +812,7 @@ Deno.serve(async (req) => {
     }
 
     return fail(404, "unknown_endpoint",
-      "Valid: POST /orders · GET /orders · GET /orders/:awb · POST /orders/:awb/cancel · GET /invoices · GET /wallet · PUT /webhook · POST /webhook/test · GET /ping");
+      "Valid: POST /orders · GET /orders · GET /orders/:awb · POST /orders/:awb/cancel · GET /invoices · GET /wallet · GET /rates · PUT /webhook · POST /webhook/test · GET /ping");
     })();
     return logResult(out);
   } catch (e) {

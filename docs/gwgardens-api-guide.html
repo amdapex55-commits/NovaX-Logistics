@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NovaX Merchant API — Integration Guide for GW Gardens</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; color: #14181f; font-size: 10.5pt; line-height: 1.5; margin: 0; }
+  h1 { font-size: 22pt; margin: 0 0 4pt; letter-spacing: -0.3pt; }
+  h2 { font-size: 14pt; margin: 22pt 0 6pt; padding-top: 6pt; border-top: 1.5pt solid #0f6b4f; color: #0b3d2e; page-break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 14pt 0 4pt; page-break-after: avoid; }
+  p { margin: 0 0 7pt; }
+  ul, ol { margin: 0 0 8pt; padding-left: 18pt; }
+  li { margin-bottom: 3pt; }
+  code { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 9pt; background: #f1f4f2; padding: 0 3pt; border-radius: 3pt; white-space: nowrap; }
+  pre { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8.4pt; line-height: 1.42; background: #0f1714; color: #e6efe9; padding: 9pt 11pt; border-radius: 6pt; white-space: pre-wrap; word-break: break-word; margin: 0 0 10pt; }
+  pre code { background: none; padding: 0; white-space: inherit; font-size: inherit; color: inherit; }
+  table { border-collapse: collapse; width: 100%; margin: 0 0 10pt; font-size: 9.6pt; }
+  tr { page-break-inside: avoid; }
+  th, td { text-align: left; vertical-align: top; padding: 4pt 6pt; border-bottom: 0.75pt solid #d8dfdb; }
+  th { background: #eef4f1; font-weight: 600; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  .cover { border: 1.5pt solid #0f6b4f; border-radius: 8pt; padding: 16pt 18pt; margin-bottom: 14pt; }
+  .brand { font-weight: 800; letter-spacing: 1.5pt; color: #0f6b4f; font-size: 10pt; margin-bottom: 8pt; }
+  .meta { color: #4a5550; font-size: 10pt; }
+  .meta b { color: #14181f; }
+  .note { background: #fff8e6; border-left: 3pt solid #e0a400; padding: 7pt 10pt; margin: 0 0 10pt; border-radius: 3pt; page-break-inside: avoid; }
+  .ok { background: #ecf7f1; border-left: 3pt solid #0f6b4f; padding: 7pt 10pt; margin: 0 0 10pt; border-radius: 3pt; page-break-inside: avoid; }
+  .small { font-size: 9pt; color: #4a5550; }
+  .toc li { margin-bottom: 1pt; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="brand">NOVAX LOGISTICS</div>
+  <h1>Merchant API — Integration Guide</h1>
+  <p class="meta">Prepared for <b>GW Gardens</b> &nbsp;·&nbsp; Pickup city <b>Karachi</b> &nbsp;·&nbsp; 9 December 2026</p>
+  <p style="margin:8pt 0 0">This guide is everything your developer needs to connect the GW Gardens website to NovaX: show the exact delivery charge at checkout by weight, book parcels automatically, track them, and receive live status updates. Every example in it can be copied and run as it is.</p>
+</div>
+
+<ol class="toc">
+  <li>Your rates and how weight is charged</li>
+  <li>Getting started: base URL and API key</li>
+  <li>Delivery charge at checkout — <code>GET /rates</code></li>
+  <li>Booking a parcel — <code>POST /orders</code></li>
+  <li>Tracking, editing and cancelling</li>
+  <li>Live status updates by webhook</li>
+  <li>Ready-to-use code (JavaScript / Node.js and PHP)</li>
+  <li>Go-live checklist</li>
+  <li>Error reference and support</li>
+</ol>
+
+<h2>1. Your rates and how weight is charged</h2>
+<table>
+  <tr><th>Destination</th><th class="num">First kg</th><th class="num">Each additional kg</th></tr>
+  <tr><td>Karachi</td><td class="num">Rs 225</td><td class="num">Rs 50</td></tr>
+  <tr><td>Every other NovaX city</td><td class="num">Rs 250</td><td class="num">Rs 50</td></tr>
+</table>
+<p><b>Weight is charged in whole kilograms, rounded up.</b> A parcel of 0.4 kg is charged as 1 kg; 1.4 kg and 1.6 kg are both charged as 2 kg; 2.1 kg is charged as 3 kg.</p>
+<p><code>charge = first kg + Rs 50 × (billable kg − 1)</code></p>
+<table>
+  <tr><th class="num">Billable weight</th><th class="num">To Karachi</th><th class="num">To other cities</th></tr>
+  <tr><td class="num">1 kg</td><td class="num">Rs 225</td><td class="num">Rs 250</td></tr>
+  <tr><td class="num">2 kg</td><td class="num">Rs 275</td><td class="num">Rs 300</td></tr>
+  <tr><td class="num">3 kg</td><td class="num">Rs 325</td><td class="num">Rs 350</td></tr>
+  <tr><td class="num">4 kg</td><td class="num">Rs 375</td><td class="num">Rs 400</td></tr>
+  <tr><td class="num">5 kg</td><td class="num">Rs 425</td><td class="num">Rs 450</td></tr>
+  <tr><td class="num">10 kg</td><td class="num">Rs 675</td><td class="num">Rs 700</td></tr>
+  <tr><td class="num">20 kg</td><td class="num">Rs 1,175</td><td class="num">Rs 1,200</td></tr>
+  <tr><td class="num">50 kg</td><td class="num">Rs 2,675</td><td class="num">Rs 2,700</td></tr>
+  <tr><td class="num">100 kg</td><td class="num">Rs 5,175</td><td class="num">Rs 5,200</td></tr>
+</table>
+<p><b>Cities NovaX delivers to:</b> Karachi, Lahore, Islamabad, Rawalpindi, Faisalabad, Multan, Sahiwal, Okara, Chichawatni, Harappa, Yousuf Wala and Adda Gamber.</p>
+<div class="ok">You never need to hard-code these numbers. <code>GET /rates</code> (section 3) always returns your current card, so if your rates change your checkout follows automatically.</div>
+
+<h2>2. Getting started: base URL and API key</h2>
+<table>
+  <tr><th style="width:28%">Base URL</th><td><code>https://rhzunbzbdzicajqtohwp.supabase.co/functions/v1/api</code></td></tr>
+  <tr><th>Authentication</th><td>One header on every request: <code>Authorization: Bearer nvx_live_…</code></td></tr>
+  <tr><th>Format</th><td>JSON in and out. Send <code>Content-Type: application/json</code> on POST/PATCH/PUT.</td></tr>
+  <tr><th>Currency</th><td>Pakistani rupees (PKR), whole numbers</td></tr>
+  <tr><th>Limits per key</th><td>1,000 requests and 200 real bookings an hour. Over the limit: HTTP 429 with a <code>Retry-After</code> header.</td></tr>
+</table>
+<p><b>Your API key</b> is sent to you separately by NovaX. It is shown only once, so save it straight away.</p>
+<div class="note"><b>Keep the key on your server.</b> Store it as an environment variable (for example <code>NOVAX_API_KEY</code>) and call NovaX only from your back end. Never put it in browser JavaScript, a mobile app, or a public git repository: anyone holding it can book parcels on your account. If it ever leaks, tell NovaX and we will revoke it and issue a new one.</div>
+<p>Check the key works:</p>
+<pre><code>curl https://rhzunbzbdzicajqtohwp.supabase.co/functions/v1/api/ping \
+  -H "Authorization: Bearer $NOVAX_API_KEY"
+
+{ "ok": true, "account": "GW Gardens", "webhook": null }</code></pre>
+<p>Every error has the same shape, so your code can branch on <code>error</code> alone, and <code>hint</code> explains it in plain words:</p>
+<pre><code>{ "ok": false, "error": "city_not_served", "hint": "We do not deliver to \"Quetta\" yet. NovaX currently serves Karachi, Lahore, ..." }</code></pre>
+
+<h2>3. Delivery charge at checkout — GET /rates</h2>
+<p>Use this to show the customer the exact delivery charge before they pay. It is priced by the same function NovaX uses when the parcel is booked, so the charge shown at checkout and the charge on your NovaX invoice are always the same.</p>
+<table>
+  <tr><th style="width:22%">Parameter</th><th>Meaning</th></tr>
+  <tr><td><code>city</code></td><td>Delivery city. Optional. Common spellings work: <code>Pindi</code>, <code>ISB</code>, <code>Lyallpur</code>, <code>Lahore, Punjab</code>.</td></tr>
+  <tr><td><code>weight</code></td><td>Total weight of the order. Optional. In kg (<code>1.4</code>, <code>1.4kg</code>) or grams (<code>1400g</code>). Above 0, up to 1000 kg.</td></tr>
+</table>
+
+<h3>A. One order: city and weight</h3>
+<pre><code>curl "https://rhzunbzbdzicajqtohwp.supabase.co/functions/v1/api/rates?city=Lahore&amp;weight=1.4" \
+  -H "Authorization: Bearer $NOVAX_API_KEY"</code></pre>
+<pre><code>{
+  "ok": true,
+  "currency": "PKR",
+  "rounding": "Weight is billed in whole kg, rounded up: 1.4 kg and 1.6 kg are both charged as 2 kg.",
+  "formula": "charge = first_kg + each_additional_kg x (billable_kg - 1), where billable_kg = weight rounded up to a whole kg (minimum 1)",
+  "city": "Lahore",
+  "first_kg": 250,
+  "each_additional_kg": 50,
+  "slabs": [ { "kg": 1, "charge": 250 }, { "kg": 2, "charge": 300 }, { "kg": 3, "charge": 350 },
+             ..., { "kg": 10, "charge": 700 }, ..., { "kg": 100, "charge": 5200 } ],
+  "quote": {
+    "city": "Lahore",
+    "weight_kg": 1.4,
+    "billable_kg": 2,
+    "charge": 300,
+    "breakdown": "Rs 250 first kg + 1 x Rs 50"
+  }
+}</code></pre>
+<p>Show the customer <code>quote.billable_kg</code> as the weight slab (“2 kg”) and charge <code>quote.charge</code> (Rs 300) as delivery.</p>
+
+<h3>B. A city's whole rate card</h3>
+<p><code>GET /rates?city=Karachi</code> returns <code>first_kg</code>, <code>each_additional_kg</code> and <code>slabs</code> for 1–10, 15, 20, 25, 50 and 100 kg, without a <code>quote</code>.</p>
+
+<h3>C. Everything at once</h3>
+<p><code>GET /rates</code> with no city returns both zones (Karachi, and every other city) under <code>zones</code>. Add <code>weight</code> to get a quote for each zone under <code>quotes</code>.</p>
+
+<h3>How to use it at checkout</h3>
+<ol>
+  <li>Give every product a weight in your store, <b>including the pot, soil and packing</b>. The parcel is weighed at pickup; if the real weight is higher than the weight you booked, the higher weight is charged.</li>
+  <li>At checkout, add up <code>weight × quantity</code> for every item in the cart.</li>
+  <li>Call <code>GET /rates?city=…&amp;weight=…</code> from your server and show <code>quote.billable_kg</code> and <code>quote.charge</code>.</li>
+  <li>If the answer is <code>city_not_served</code>, show the customer a message, or ship that order another way.</li>
+  <li>When the order is placed, book it with the <b>same total weight</b> (section 4).</li>
+</ol>
+<div class="ok"><b>Busy store?</b> Instead of one call per checkout, fetch <code>GET /rates</code> once an hour, keep <code>first_kg</code> and <code>each_additional_kg</code> for each zone, and work out the charge on your own server with the formula above. Both ways give the same number.</div>
+
+<h2>4. Booking a parcel — POST /orders</h2>
+<table>
+  <tr><th style="width:22%">Field</th><th style="width:12%">Required</th><th>Notes</th></tr>
+  <tr><td><code>consignee</code></td><td>yes</td><td>Customer's name</td></tr>
+  <tr><td><code>phone</code></td><td>yes</td><td>Pakistani mobile, e.g. <code>03001234567</code></td></tr>
+  <tr><td><code>city</code></td><td>yes</td><td>A NovaX city (section 1)</td></tr>
+  <tr><td><code>address</code></td><td>yes</td><td>Full delivery address</td></tr>
+  <tr><td><code>cod_amount</code></td><td>no</td><td>Rupees to collect at the door, including the delivery charge you charged the customer. <code>0</code> if paid online. Default 0.</td></tr>
+  <tr><td><code>payment_mode</code></td><td>no</td><td><code>"COD"</code> (needs <code>cod_amount</code> above 0) or <code>"Prepaid"</code> (needs <code>cod_amount</code> 0)</td></tr>
+  <tr><td><code>weight</code></td><td>recommended</td><td>Total weight, e.g. <code>"1.4 kg"</code>. Charged rounded up (section 1). Default <code>"0.5 kg"</code>.</td></tr>
+  <tr><td><code>order_id</code></td><td>recommended</td><td>Your order number, e.g. <code>"GW-1042"</code>. Printed on the label; also stops duplicates.</td></tr>
+  <tr><td><code>category</code></td><td>recommended</td><td>Contents printed on the label, e.g. <code>"Snake plant + ceramic pot x2"</code></td></tr>
+  <tr><td><code>fragile</code></td><td>no</td><td><code>"Yes"</code> for ceramic or glass pots. Default <code>"No"</code>.</td></tr>
+  <tr><td><code>comments</code></td><td>no</td><td>Note for the rider, up to 180 characters, e.g. <code>"Live plant – keep upright"</code></td></tr>
+  <tr><td><code>allow_open</code></td><td>no</td><td><code>"Yes"</code> lets the customer open the parcel before paying. Default <code>"No"</code>.</td></tr>
+  <tr><td><code>reference</code></td><td>no</td><td>Any extra reference of yours</td></tr>
+  <tr><td><code>test</code></td><td>no</td><td><code>true</code> checks everything and returns the fee <b>without creating a parcel</b>. Exactly <code>true</code> or <code>false</code>.</td></tr>
+</table>
+<p>The pickup city is taken from your account (Karachi), so you do not send it.</p>
+<pre><code>curl -X POST https://rhzunbzbdzicajqtohwp.supabase.co/functions/v1/api/orders \
+  -H "Authorization: Bearer $NOVAX_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: gw-order-1042" \
+  -d '{
+    "consignee": "Ayesha Khan",
+    "phone": "03001234567",
+    "city": "Lahore",
+    "address": "House 14, Street 6, Johar Town",
+    "cod_amount": 3800,
+    "payment_mode": "COD",
+    "weight": "1.4 kg",
+    "order_id": "GW-1042",
+    "category": "Snake plant + ceramic pot x2",
+    "fragile": "Yes",
+    "comments": "Live plant - keep upright"
+  }'</code></pre>
+<p>Answer <b>201 Created</b>:</p>
+<pre><code>{
+  "ok": true,
+  "order": {
+    "awb": "N1480001",
+    "status": "New booked",
+    "consignee": "Ayesha Khan",
+    "phone": "03001234567",
+    "city": "Lahore",
+    "address": "House 14, Street 6, Johar Town",
+    "cod_amount": 3800,
+    "delivery_fee": 300,
+    "exception": null,
+    "product_details": "Snake plant + ceramic pot x2",
+    "comments": "Live plant - keep upright",
+    "payment_mode": "COD",
+    "collectable_amount": 3800,
+    "allow_open": "No",
+    "order_id": "GW-1042",
+    "weight": "1.4 kg",
+    "booked_at": "2026-12-09T11:20:04.512Z",
+    "delivered_at": null,
+    "last_update": "2026-12-09T11:20:04.512Z",
+    "tracking_url": "https://novaxlogistics.com/tracking.html?awb=N1480001"
+  }
+}</code></pre>
+<p>Save <code>awb</code> (the tracking number) and <code>tracking_url</code> on the order, and show the link to the customer in their order page, email or WhatsApp. <code>delivery_fee</code> is what NovaX charges you; it matches the <code>GET /rates</code> quote for the same city and weight.</p>
+
+<h3>Never book the same order twice</h3>
+<ul>
+  <li>Send an <code>Idempotency-Key</code> header unique to each order (for example <code>gw-order-&lt;order number&gt;</code>). If a request times out, send it again with the same key: you get back the parcel already booked, marked <code>"idempotent_replay": true</code>, and no second parcel is created.</li>
+  <li>Without the header, the same <code>order_id</code> sent again within 15 minutes is also treated as a repeat.</li>
+  <li>To send a second parcel for one order on purpose (a split shipment), use a different key.</li>
+</ul>
+
+<h3>Test bookings</h3>
+<p>Add <code>"test": true</code> to any booking while you build. It runs every check, returns the fee, and gives an AWB starting with <code>TEST-</code>. No parcel is created and no rider is sent.</p>
+
+<h2>5. Tracking, editing and cancelling</h2>
+<table>
+  <tr><th style="width:34%">Request</th><th>What it does</th></tr>
+  <tr><td><code>GET /orders/{awb}</code></td><td>One parcel, plus <code>history</code>: the statuses it has passed through, oldest first.</td></tr>
+  <tr><td><code>GET /orders?limit=50&amp;status=…</code></td><td>Your parcels, newest first (up to 200).</td></tr>
+  <tr><td><code>PATCH /orders/{awb}</code></td><td>Change a parcel before pickup. Send only the fields that change (phone, address, city, cod_amount, weight, category, comments, fragile, allow_open, payment_mode, order_id, consignee).</td></tr>
+  <tr><td><code>POST /orders/{awb}/cancel</code></td><td>Cancel before pickup. Answer: <code>{"ok": true, "awb": "…", "status": "Cancelled by client"}</code></td></tr>
+  <tr><td><code>GET /invoices</code></td><td>Your invoices: COD collected, delivery charges, amount paid to you.</td></tr>
+  <tr><td><code>GET /wallet</code></td><td>Wallet balance and delivered COD not yet invoiced.</td></tr>
+</table>
+<p>Edit and cancel work only while the status is <code>New booked</code>. After pickup you get <code>409</code> (cancel) or <code>422 edit_refused</code> (edit) with the reason.</p>
+
+<h3>Statuses</h3>
+<table>
+  <tr><th style="width:38%">Status</th><th>Meaning</th></tr>
+  <tr><td>New booked</td><td>Booked, waiting for pickup</td></tr>
+  <tr><td>Collected by rider</td><td>Picked up from you</td></tr>
+  <tr><td>Arrived at warehouse</td><td>At the NovaX hub</td></tr>
+  <tr><td>Parcel now in transit</td><td>Travelling to the destination city</td></tr>
+  <tr><td>Parcel received at destination</td><td>Arrived in the destination city</td></tr>
+  <tr><td>Parcel out for delivery</td><td>With the delivery rider</td></tr>
+  <tr><td><b>Delivered</b></td><td>Delivered and COD collected — final</td></tr>
+  <tr><td>Consignee not available</td><td>Customer not reachable; will be tried again</td></tr>
+  <tr><td>Reattempt</td><td>Booked for another attempt</td></tr>
+  <tr><td>Reassigned</td><td>Moved to another rider</td></tr>
+  <tr><td>Refused</td><td>Customer refused the parcel</td></tr>
+  <tr><td>Ready for return / Return in transit / Return received at origin / Return out for delivery</td><td>On its way back to you</td></tr>
+  <tr><td><b>Return to shipper</b></td><td>Returned to you — final</td></tr>
+  <tr><td><b>Cancelled by client</b></td><td>Cancelled before pickup — final</td></tr>
+  <tr><td><b>Out of service area</b></td><td>The address cannot be served — final</td></tr>
+</table>
+<p><code>exception</code> carries a short reason when something goes wrong, for example why a customer refused.</p>
+
+<h2>6. Live status updates by webhook</h2>
+<p>Instead of asking NovaX for updates, give us a web address and we send you every status change as it happens, usually within a minute.</p>
+<h3>Register your address</h3>
+<pre><code>curl -X PUT https://rhzunbzbdzicajqtohwp.supabase.co/functions/v1/api/webhook \
+  -H "Authorization: Bearer $NOVAX_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "url": "https://gwgardens.com/api/novax-webhook" }'</code></pre>
+<p>The answer includes <code>signing_secret</code> (starts with <code>whsec_</code>). Save it as <code>NOVAX_WEBHOOK_SECRET</code>. Send <code>"rotate_secret": true</code> with the URL to get a new secret, or <code>{"url": ""}</code> to switch webhooks off. The address must be public <code>https://</code>.</p>
+<h3>What we send</h3>
+<p>A <code>POST</code> when the parcel is booked and on every status change:</p>
+<pre><code>Content-Type: application/json
+User-Agent: NovaX-Webhook/1
+X-NovaX-Event: parcel.status
+X-NovaX-Delivery: &lt;unique id of this event&gt;
+X-NovaX-Timestamp: &lt;unix seconds&gt;
+X-NovaX-Signature: sha256=&lt;hex&gt;
+
+{
+  "event": "parcel.status",
+  "awb": "N1480001",
+  "status": "Delivered",
+  "exception": null,
+  "cod_amount": 3800,
+  "delivery_charge": 300,
+  "order_id": "GW-1042",
+  "reference": "",
+  "consignee": "Ayesha Khan",
+  "city": "Lahore",
+  "occurred_at": "2026-12-10T09:41:12Z",
+  "tracking_url": "https://novaxlogistics.com/tracking.html?awb=N1480001"
+}</code></pre>
+<h3>Rules for your receiver</h3>
+<ol>
+  <li><b>Check the signature</b> on the raw body, before parsing it: HMAC-SHA256 with your secret over <code>&lt;X-NovaX-Timestamp&gt;.&lt;raw body&gt;</code>, as hex. Compare in constant time, and reject anything older than 5 minutes.</li>
+  <li><b>Answer 2xx within 10 seconds</b>, then do your own work. Anything else is retried 6 times over about 9 hours (after 1 min, 5 min, 30 min, 2 h, 6 h).</li>
+  <li><b>Ignore repeats</b>: a retry carries the same <code>X-NovaX-Delivery</code> id.</li>
+  <li>Events can arrive out of order; use <code>occurred_at</code> and never move an order back from a final status.</li>
+</ol>
+<p class="small">Check your signature code with this example: secret <code>whsec_example_3f9a1c</code>, timestamp <code>1791800000</code>, body <code>{"event":"parcel.status","awb":"TEST-1A2B3C4D","status":"Delivered"}</code> gives <code>bd840257069188cdaa22a441f52e65034dcac84f603244683a280f0af1091d32</code>.</p>
+<h3>Test it end to end</h3>
+<p><code>POST /webhook/test</code> with no body sends one sample event for each of the 18 statuses to your address; <code>{"status": "Delivered"}</code> sends one. Test events carry <code>"test": true</code> and a <code>TEST-</code> AWB; ignore them in your order logic. Up to 100 an hour.</p>
+
+<h2>7. Ready-to-use code</h2>
+<p>Two versions of the same three pieces — checkout charge, booking, webhook. Use the one that matches your website's back end.</p>
+
+<h3>JavaScript / Node.js (Express, Next.js, or any Node server — Node 18+)</h3>
+<pre><code>// novax.js — server only
+const BASE = "https://rhzunbzbdzicajqtohwp.supabase.co/functions/v1/api";
+const KEY = process.env.NOVAX_API_KEY;
+
+async function novax(path, options = {}) {
+  const res = await fetch(BASE + path, {
+    ...options,
+    headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json", ...(options.headers || {}) },
+  });
+  const data = await res.json().catch(() =&gt; ({}));
+  if (!res.ok || data.ok === false) {
+    const err = new Error(data.hint || data.error || `HTTP ${res.status}`);
+    err.code = data.error; err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+// 1) Checkout: delivery charge for the cart
+//    cart = [{ weightKg: 0.7, qty: 2 }, ...]  (weight includes pot and packing)
+async function deliveryCharge(city, cart) {
+  const totalKg = cart.reduce((s, i) =&gt; s + i.weightKg * i.qty, 0);
+  try {
+    const r = await novax(`/rates?city=${encodeURIComponent(city)}&amp;weight=${totalKg.toFixed(3)}`);
+    return { served: true, slabKg: r.quote.billable_kg, charge: r.quote.charge, totalKg };
+  } catch (e) {
+    if (e.code === "city_not_served") return { served: false, message: e.message };
+    throw e;
+  }
+}
+
+// 2) Book the parcel once the order is placed
+async function bookOrder(order) {
+  const r = await novax("/orders", {
+    method: "POST",
+    headers: { "Idempotency-Key": `gw-order-${order.number}` },
+    body: JSON.stringify({
+      consignee: order.name,
+      phone: order.phone,
+      city: order.city,
+      address: order.address,
+      cod_amount: order.paidOnline ? 0 : Math.round(order.total),
+      payment_mode: order.paidOnline ? "Prepaid" : "COD",
+      weight: `${order.totalKg} kg`,            // the same total used at checkout
+      order_id: String(order.number),
+      category: order.items.map(i =&gt; `${i.name} x${i.qty}`).join(", ").slice(0, 200),
+      fragile: order.hasCeramic ? "Yes" : "No",
+      comments: "Live plant - keep upright",
+    }),
+  });
+  return { awb: r.order.awb, trackingUrl: r.order.tracking_url, fee: r.order.delivery_fee };
+}
+
+// 3) Webhook receiver (Express). Use the RAW body for the signature.
+const crypto = require("crypto");
+app.post("/api/novax-webhook", express.raw({ type: "application/json" }), async (req, res) =&gt; {
+  const raw = req.body.toString("utf8");
+  const ts = req.get("X-NovaX-Timestamp") || "";
+  const sig = (req.get("X-NovaX-Signature") || "").replace(/^sha256=/, "");
+  const expected = crypto.createHmac("sha256", process.env.NOVAX_WEBHOOK_SECRET).update(`${ts}.${raw}`).digest("hex");
+  const a = Buffer.from(sig, "hex"), b = Buffer.from(expected, "hex");
+  const fresh = Math.abs(Date.now() / 1000 - Number(ts)) &lt; 300;
+  if (!fresh || a.length !== b.length || !crypto.timingSafeEqual(a, b)) return res.status(401).send("bad signature");
+
+  const evt = JSON.parse(raw);
+  res.status(200).send("ok");                          // answer first
+  if (evt.test) return;                                // sample events
+  const id = req.get("X-NovaX-Delivery");
+  if (await alreadyProcessed(id)) return;              // your own table of ids
+  await markProcessed(id);
+  await updateOrderStatus(evt.order_id, evt.awb, evt.status, evt.exception);   // your own code
+});</code></pre>
+
+<h3>PHP (Laravel, WordPress or plain PHP — PHP 7.4+)</h3>
+<pre><code>&lt;?php
+// novax.php — server only
+const NOVAX_BASE = 'https://rhzunbzbdzicajqtohwp.supabase.co/functions/v1/api';
+
+function novax(string $method, string $path, ?array $body = null, array $headers = []): array {
+    $ch = curl_init(NOVAX_BASE . $path);
+    $h = array_merge(['Authorization: Bearer ' . getenv('NOVAX_API_KEY'), 'Content-Type: application/json'], $headers);
+    curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST =&gt; $method, CURLOPT_HTTPHEADER =&gt; $h,
+        CURLOPT_RETURNTRANSFER =&gt; true, CURLOPT_TIMEOUT =&gt; 20]);
+    if ($body !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body));
+    $raw = curl_exec($ch); $status = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+    $data = json_decode($raw ?: '{}', true) ?: [];
+    if ($status &gt;= 400 || ($data['ok'] ?? true) === false) {
+        throw new RuntimeException(($data['error'] ?? 'http_error') . ': ' . ($data['hint'] ?? $status));
+    }
+    return $data;
+}
+
+// 1) Checkout: delivery charge. $totalKg = sum of (item weight x qty), including pots and packing
+function novax_delivery_charge(string $city, float $totalKg): array {
+    try {
+        $r = novax('GET', '/rates?city=' . urlencode($city) . '&amp;weight=' . round($totalKg, 3));
+        return ['served' =&gt; true, 'slab_kg' =&gt; $r['quote']['billable_kg'], 'charge' =&gt; $r['quote']['charge']];
+    } catch (RuntimeException $e) {
+        if (strpos($e-&gt;getMessage(), 'city_not_served') === 0) return ['served' =&gt; false];
+        throw $e;
+    }
+}
+
+// 2) Book the parcel
+function novax_book(array $o): array {
+    $r = novax('POST', '/orders', [
+        'consignee'    =&gt; $o['name'],
+        'phone'        =&gt; $o['phone'],
+        'city'         =&gt; $o['city'],
+        'address'      =&gt; $o['address'],
+        'cod_amount'   =&gt; $o['paid_online'] ? 0 : (int) round($o['total']),
+        'payment_mode' =&gt; $o['paid_online'] ? 'Prepaid' : 'COD',
+        'weight'       =&gt; $o['total_kg'] . ' kg',
+        'order_id'     =&gt; (string) $o['number'],
+        'category'     =&gt; mb_substr($o['items_text'], 0, 200),
+        'fragile'      =&gt; $o['has_ceramic'] ? 'Yes' : 'No',
+        'comments'     =&gt; 'Live plant - keep upright',
+    ], ['Idempotency-Key: gw-order-' . $o['number']]);
+    return ['awb' =&gt; $r['order']['awb'], 'tracking_url' =&gt; $r['order']['tracking_url'], 'fee' =&gt; $r['order']['delivery_fee']];
+}
+
+// 3) Webhook receiver: novax-webhook.php
+$raw = file_get_contents('php://input');
+$ts  = $_SERVER['HTTP_X_NOVAX_TIMESTAMP'] ?? '';
+$sig = preg_replace('/^sha256=/', '', $_SERVER['HTTP_X_NOVAX_SIGNATURE'] ?? '');
+$expected = hash_hmac('sha256', $ts . '.' . $raw, getenv('NOVAX_WEBHOOK_SECRET'));
+if (abs(time() - (int) $ts) &gt; 300 || !hash_equals($expected, $sig)) { http_response_code(401); exit('bad signature'); }
+$evt = json_decode($raw, true);
+http_response_code(200); echo 'ok';
+if (!empty($evt['test'])) exit;
+$deliveryId = $_SERVER['HTTP_X_NOVAX_DELIVERY'] ?? '';
+// if (already_processed($deliveryId)) exit;  mark_processed($deliveryId);
+// update_order_status($evt['order_id'], $evt['awb'], $evt['status'], $evt['exception']);</code></pre>
+
+<h2>8. Go-live checklist</h2>
+<ol>
+  <li>Save the API key as <code>NOVAX_API_KEY</code> on your server. <code>GET /ping</code> answers <code>"account": "GW Gardens"</code>.</li>
+  <li>Give every product a weight including pot and packing.</li>
+  <li>Checkout: try <code>GET /rates</code> with 0.4, 1.4, 1.6, 3 and 10 kg to Karachi and to Lahore, and compare with the table in section 1.</li>
+  <li>Book a few orders with <code>"test": true</code>; check the fee and the error messages (wrong city, missing phone).</li>
+  <li>Put the webhook receiver live, register it with <code>PUT /webhook</code>, save the secret, then <code>POST /webhook/test</code> and check all 18 events arrive and pass the signature check.</li>
+  <li>Book one real parcel, check it in your NovaX portal (address, COD, weight, contents), then cancel it with <code>POST /orders/{awb}/cancel</code>.</li>
+  <li>Switch on automatic booking.</li>
+</ol>
+
+<h2>9. Error reference and support</h2>
+<table>
+  <tr><th class="num" style="width:9%">HTTP</th><th style="width:38%">error</th><th>Meaning and what to do</th></tr>
+  <tr><td class="num">401</td><td><code>missing_api_key</code>, <code>invalid_api_key</code></td><td>Header missing, wrong or revoked key</td></tr>
+  <tr><td class="num">403</td><td><code>account_inactive</code></td><td>Account paused — contact NovaX</td></tr>
+  <tr><td class="num">400</td><td><code>invalid_json</code></td><td>The body is not valid JSON</td></tr>
+  <tr><td class="num">422</td><td><code>missing_fields</code></td><td>consignee, phone, city or address is empty</td></tr>
+  <tr><td class="num">422</td><td><code>city_not_served</code></td><td>Not a NovaX city — show a message or ship another way</td></tr>
+  <tr><td class="num">422</td><td><code>invalid_weight</code></td><td><code>weight</code> in <code>GET /rates</code> is not a number above 0 and up to 1000 kg</td></tr>
+  <tr><td class="num">422</td><td><code>invalid_cod_amount</code></td><td>Negative or not a number</td></tr>
+  <tr><td class="num">422</td><td><code>invalid_payment_mode</code>, <code>prepaid_with_cod</code>, <code>cod_without_amount</code></td><td><code>payment_mode</code> and <code>cod_amount</code> disagree</td></tr>
+  <tr><td class="num">422</td><td><code>invalid_test_flag</code></td><td><code>test</code> must be <code>true</code> or <code>false</code></td></tr>
+  <tr><td class="num">422</td><td><code>edit_refused</code></td><td>The parcel can no longer be edited; the reason is in <code>hint</code></td></tr>
+  <tr><td class="num">404</td><td><code>order_not_found</code></td><td>No such AWB on your account</td></tr>
+  <tr><td class="num">410</td><td><code>order_deleted</code></td><td>Deleted by NovaX — stop tracking it</td></tr>
+  <tr><td class="num">409</td><td><code>already_cancelled</code>, <code>already_collected</code>, <code>already_invoiced</code></td><td>Cannot be cancelled any more</td></tr>
+  <tr><td class="num">409</td><td><code>no_webhook_url</code></td><td>Register a webhook before testing it</td></tr>
+  <tr><td class="num">422</td><td><code>invalid_webhook_url</code></td><td>Must be a public <code>https://</code> address</td></tr>
+  <tr><td class="num">429</td><td><code>rate_limited</code>, <code>booking_rate_limited</code>, <code>test_limit</code></td><td>Wait <code>retry_after_seconds</code>, then retry</td></tr>
+  <tr><td class="num">400</td><td><code>booking_failed</code></td><td>Booking refused; the reason is in <code>hint</code></td></tr>
+  <tr><td class="num">500/502</td><td><code>server_error</code>, <code>upstream_error</code></td><td>Temporary — retry with the same <code>Idempotency-Key</code></td></tr>
+</table>
+
+<div class="ok"><b>NovaX Logistics support</b> — WhatsApp <b>0312 3922558</b> · novaxlogistics.com<br>Send us your order number or AWB and we will look into any parcel or integration question.</div>
+
+</body>
+</html>
