@@ -387,7 +387,14 @@ export function reviewTestOrder(order: ShopifyOrder): ShopifyOrder {
 }
 
 export function mapOrderToBooking(order: ShopifyOrder, opts: MapOptions = {}): MapResult {
-  const review = Boolean(order.test && opts.allowTest);
+  /* 10 Dec 2026: only TEST orders were reshaped. The 10 Dec reviewer store was
+     in ARS and placed two cash-on-delivery orders (manual payment, so
+     order.test = false, financial_status pending); both were skipped as "not
+     PKR" and only the one Bogus order was booked, so the COD flow -- the core
+     of the app -- could not be tested. Review mode is set only on NovaX's own
+     review/test accounts, never a real merchant, so every order there is a
+     review order now. */
+  const review = Boolean(opts.allowTest);
   if (review) order = reviewTestOrder(order);
   const {
     defaultWeight = "0.8 kg",

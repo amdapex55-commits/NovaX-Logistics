@@ -138,8 +138,18 @@ for (const [name, order, re] of skips) {
     && /Shopify review test/.test(rv.booking.address), JSON.stringify(rv));
   const rvAuth = mapOrderToBooking({ ...us, financial_status: "authorized", total_outstanding: "25.00" }, { allowTest: true });
   t("review mode: authorized Bogus order booked as COD", rvAuth.action === "book" && rvAuth.booking.paymentMode === "COD", JSON.stringify(rvAuth));
-  const realUsd = mapOrderToBooking({ ...us, test: false }, { allowTest: true });
-  t("review account, real order: USD still skipped", realUsd.action === "skip" && /USD/.test(realUsd.reason), JSON.stringify(realUsd));
+  // 10 Dec 2026: the reviewer's ARS store placed cash-on-delivery orders
+  // (manual payment: test false, pending, no gateway). On a review account
+  // they are booked as COD test parcels, not skipped as "not PKR".
+  const ars = { ...us, test: false, currency: "ARS", financial_status: "pending", gateway: "",
+    payment_gateway_names: [], total_outstanding: "15000.00",
+    shipping_address: { name: "Rev Iewer", address1: "Av. Corrientes 1234", city: "Mumbai", country_code: "IN", phone: null } };
+  const rvCod = mapOrderToBooking(ars, { allowTest: true });
+  t("review account: ARS COD order booked as COD test parcel", rvCod.action === "book"
+    && rvCod.booking.paymentMode === "COD" && rvCod.booking.city === "Karachi"
+    && /Shopify review test/.test(rvCod.booking.address), JSON.stringify(rvCod));
+  const realArs = mapOrderToBooking(ars, {});
+  t("real merchant: ARS order still skipped", realArs.action === "skip" && /ARS/.test(realArs.reason), JSON.stringify(realArs));
   const notReview = mapOrderToBooking({ ...us, test: true }, {});
   t("not review mode: reviewer order skipped", notReview.action === "skip", JSON.stringify(notReview));
   const plain = mapOrderToBooking({ ...base, test: true }, {});
