@@ -48,7 +48,7 @@
     pickupHelp: ["Parcels to collect from shippers in {city}.", "{city} ke shippers se uthane wale parcel."],
     receiveHelp: ["On their way to your station from another city. Mark them received when they reach you.", "Doosre shehar se aap ke station aa rahe hain. Pohanchne par received lagayein."],
     wrongCity: ["This address looks like {looks}, not {city}. Do not go. Tell the office.", "Yeh address {looks} ka lagta hai, {city} ka nahi. Mat jayein. Office ko batayein."],
-    stationTab: ["Arrived at your station", "Station par pohanch gaye"], takeOut: ["Take out for delivery", "Delivery ke liye nikalein"], outTab: ["Out now", "Rastay mein"], doneToday: ["Delivered today", "Aaj deliver hue"],
+    stationTab: ["Arrived at your station", "Station par pohanch gaye"], takeOut: ["Take out for delivery", "Delivery ke liye nikalein"], outTab: ["Out for delivery", "Delivery par nikle"], reH: ["Reattempt", "Reattempt"], naH: ["Consignee not available", "Customer nahi mila"], rfH: ["Refused", "Mana kar diya"], doneToday: ["Delivered today", "Aaj deliver hue"],
     attention: ["Needs attention", "Dhyan dein"], waitShipper: ["{n} refused / not available are waiting for the shipper’s decision. Nothing to do now.", "{n} mana / nahi mila parcel shipper ke faislay ke intezar mein hain. Abhi kuch nahi karna."],
     seeThem: ["See them", "Dekhein"], notTaken: ["Not accepted by NovaX", "NovaX ne qabool nahi kiya"], tryAgain: ["Try again", "Dobara bhejein"], removeIt: ["Remove", "Hata dein"],
     cashWaitSend: ["Waiting for your saved deliveries to reach NovaX. The handover opens after they send.", "Aap ki saved deliveries NovaX ko ja rahi hain. Us ke baad cash jama kar sakte hain."],
@@ -369,8 +369,8 @@
     if (p.status === "Return out for delivery")
       return '<button class="btn" data-write data-act="delivered" data-awb="' + esc(p.awb) + '">' + esc(t("returned")) + '</button><button class="btn secondary" data-write data-act="not_available" data-awb="' + esc(p.awb) + '">' + esc(t("notAvailable")) + '</button>';
     var att = Number(p.attempts || 0);
-    /* One reattempt per parcel (3 Oct 2026); the server refuses a second. */
-    var raUsed = !!(p.meta && Array.isArray(p.meta.steps) && p.meta.steps.indexOf("Reattempt") >= 0);
+    /* 10 Dec 2026: the one-reattempt rule (3 Oct) is gone; only the 3-times-out limit stays. */
+    var raUsed = false;
     return '<button class="btn" data-write data-act="delivered" data-awb="' + esc(p.awb) + '"' + (pay.conflict ? ' data-blocked disabled' : '') + '>' + esc(t("delivered")) + '</button>' +
       (att < 3 && !raUsed ? '<button class="btn secondary" data-write data-act="reattempt" data-awb="' + esc(p.awb) + '">' + esc(t("reattempt")) + '</button>' : '') +
       '<button class="btn danger" data-write data-act="refused" data-awb="' + esc(p.awb) + '">' + esc(t("refused")) + '</button>' +
@@ -548,21 +548,23 @@
        today. Ready-to-deliver first; refusals after, oldest first, so a
        rider building today's run does not scroll past a fortnight of
        "Refused". */
-    var waitingOn = function (p) { return p.status === "Refused" || p.status === "Consignee not available"; };
-    /* Audit 17 Oct 2026: "Ready to deliver (7)" over "Select all (6)". A
-       reattempt booked for a later day (or a parcel past 3 attempts) cannot
-       go out now, so it is counted in its own group, not in today's run. */
-    var notReady = st.filter(function (p) { return !waitingOn(p) && outLock(p); });
-    var later = st.filter(function (p) { return !waitingOn(p) && !outLock(p) && laterDay(p); });
-    var ready = st.filter(function (p) { return !waitingOn(p) && !outLock(p) && !laterDay(p); });
-    var stuck = st.filter(waitingOn).sort(function (x, y) { return R.timestamp(x.statusSince) - R.timestamp(y.statusSince); });
-    q("stationList").innerHTML = (st.length ? "" : empty()) +
-      (ready.length ? '<h3 class="grp">' + esc(LANG === "ur" ? "Deliver karne ke liye tayyar" : "Ready to deliver") + " (" + ready.length + ")</h3>" +
-        selectAllBtn("station", ready.filter(function (p) { return !pendingAwbs().has(p.awb.toUpperCase()); }).map(function (p) { return p.awb; })) +
-        ready.map(function (p) { return card(p, { contacts: true, select: true, takeout: true }); }).join("") : "") +
-      (later.length ? '<h3 class="grp">' + esc(LANG === "ur" ? "Customer ne baad ka din kaha" : "Customer asked for a later day") + " (" + later.length + ")</h3>" + later.map(function (p) { return card(p, { contacts: true, select: true, takeout: true }); }).join("") : "") +
-      (notReady.length ? '<h3 class="grp">' + esc(LANG === "ur" ? "Abhi nahi ja sakte" : "Can’t go out now") + " (" + notReady.length + ")</h3>" + notReady.map(function (p) { return card(p, { contacts: true }); }).join("") : "") +
-      (stuck.length ? '<details class="grp-fold" data-fold="stuck"' + (ui.openStuck ? " open" : "") + '><summary class="grp">' + esc(LANG === "ur" ? "Mana / nahi mila — shipper ke faislay ka intezar" : "Refused or not available — waiting for the shipper") + " (" + stuck.length + ")</summary>" + stuck.map(function (p) { return card(p, { contacts: true }); }).join("") + '</details>' : "");
+    /* 10 Dec 2026 (Aisha): one heading per status. Arrived at station, Out for
+       delivery, Reattempt, Consignee not available, Refused, Delivered. Each
+       heading lists only parcels in that status, with only that status's
+       actions. A Reattempt goes straight back out for delivery: no early-day
+       question, no one-reattempt limit (only 3 times out). */
+    var byStatus = function (s) { return st.filter(function (p) { return p.status === s; }).sort(function (x, y) { return R.timestamp(x.statusSince) - R.timestamp(y.statusSince); }); };
+    var reL = byStatus("Reattempt"), naL = byStatus("Consignee not available"), rfL = byStatus("Refused");
+    var arrived = st.filter(function (p) { return reL.indexOf(p) < 0 && naL.indexOf(p) < 0 && rfL.indexOf(p) < 0; });
+    var ready = arrived.filter(function (p) { return !outLock(p); }), notReady = arrived.filter(function (p) { return outLock(p); });
+    var freeIds = function (list) { return list.filter(function (p) { return !pendingAwbs().has(p.awb.toUpperCase()) && !outLock(p); }).map(function (p) { return p.awb; }); };
+    q("stationList").innerHTML = (arrived.length ? "" : empty()) +
+      (ready.length ? selectAllBtn("station", freeIds(ready)) + ready.map(function (p) { return card(p, { contacts: true, select: true, takeout: true }); }).join("") : "") +
+      (notReady.length ? '<h3 class="grp">' + esc(LANG === "ur" ? "Abhi nahi ja sakte" : "Can\u2019t go out now") + " (" + notReady.length + ")</h3>" + notReady.map(function (p) { return card(p, { contacts: true }); }).join("") : "");
+    q("reList").innerHTML = reL.length ? selectAllBtn("station", freeIds(reL)) + reL.map(function (p) { return card(p, { contacts: true, select: true, takeout: true }); }).join("") : empty();
+    q("naList").innerHTML = naL.map(function (p) { return card(p, { contacts: true }); }).join("") || empty();
+    q("rfList").innerHTML = rfL.map(function (p) { return card(p, { contacts: true }); }).join("") || empty();
+    q("nStation").textContent = arrived.length; q("nRe").textContent = reL.length; q("nNa").textContent = naL.length; q("nRf").textContent = rfL.length;
     q("outList").innerHTML = out.map(function (p) { return card(p, { outcomes: true, contacts: true }); }).join("") || empty();
     q("doneList").innerHTML = deliveredToday.map(function (p) { return card(p); }).join("") || empty();
 
@@ -1344,12 +1346,8 @@
       if (action) {
         var extra = null;
         if (action === "out") {
-          var early = data.parcels.filter(function (p) { return list.indexOf(p.awb) > -1 && laterDay(p); });
-          if (early.length) {
-            var names = early.slice(0, 5).map(function (p) { return p.awb + " (" + dayLabel(laterDay(p)) + ")"; }).join(", ") + (early.length > 5 ? " +" + (early.length - 5) : "");
-            if (!await confirm(LANG === "ur" ? "Pehle le ja rahe hain?" : "Take out early?", (LANG === "ur" ? "Customer ne baad ka din kaha tha: " : "The customer asked for a later day: ") + names + ". " + (LANG === "ur" ? "Customer se baat ho gayi hai to aaj le jayein." : "Take it out today only if the customer is ready."))) return;
-            extra = { early: true };
-          }
+          /* 10 Dec 2026: a Reattempt goes back out without a question. */
+          if (data.parcels.some(function (p) { return list.indexOf(p.awb) > -1 && p.status === "Reattempt"; })) extra = { early: true };
         }
         var here = BAR_GPS[action] ? await gps(BAR_GPS[action]) : null;
         for (var ci = 0; ci < list.length; ci += 200) await station(list.slice(ci, ci + 200), action, "", extra, here);
@@ -1652,11 +1650,7 @@
         done = recLocal;
       }
       if (mode === "out" && outs.length) {
-        var extra = null, early = rows.filter(function (r) { return r.s.k === "out" && r.s.later; });
-        if (early.length) {
-          if (!await confirm(LANG === "ur" ? "Pehle le ja rahe hain?" : "Take out early?", (LANG === "ur" ? "Customer ne baad ka din kaha tha: " : "The customer asked for a later day: ") + early.slice(0, 5).map(function (r) { return r.awb; }).join(", ") + (early.length > 5 ? " +" + (early.length - 5) : "") + ". " + (LANG === "ur" ? "Customer se baat ho gayi hai to aaj le jayein." : "Take it out today only if the customer is ready."))) return;
-          extra = { early: true };
-        }
+        var extra = rows.some(function (r) { return r.s.k === "out" && r.p && r.p.status === "Reattempt"; }) ? { early: true } : null;
         var here2 = await gps(BAR_GPS.out);
         for (var m = 0; m < outs.length; m += 200) await station(outs.slice(m, m + 200), "out", "", extra, here2);
         done = outs;

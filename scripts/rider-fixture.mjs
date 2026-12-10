@@ -15,6 +15,7 @@ export function installFixture(window, options = {}) {
   fixture.rows[8].meta={pickupCity:'Lahore'};fixture.rows[8].city='Karachi';
   if(options.large)for(let i=0;i<1005;i++)fixture.rows.push({...fixture.rows[2],id:'large'+String(i).padStart(5,'0'),awb:'B'+i});
   if(options.long)fixture.rows[0].awb='A'.repeat(80);
+  if(options.reattempt){const r={...fixture.rows[3],id:'re1',awb:'N1000020',status:'Reattempt',meta:{nextAttempt:'2099-01-01',steps:['Reattempt']}};fixture.rows.push(r);fixture.rows[4].meta={...fixture.rows[4].meta,steps:['Reattempt']};}
   if(options.conflict)fixture.rows[4].meta.paymentMode='non-cod';
   if(options.swap){fixture.rows[4].cod_amount=0;fixture.rows[4].meta={...fixture.rows[4].meta,swapLeg:'out',swapId:'SW-0001',swapPairAwb:'N9999999',paymentMode:'Non COD Prepaid'};}
   Object.defineProperty(window.navigator,'onLine',{configurable:true,get:()=>fixture.online});

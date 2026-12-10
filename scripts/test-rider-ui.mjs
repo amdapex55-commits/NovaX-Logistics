@@ -100,6 +100,21 @@ procBtn(/out with you/).click();await wait();assert.equal(a.q('view-parcels').cl
 a.dom.window.close();
 
 // My parcels: arrived parcels go out from here too (4 Nov 2026): tick + Select all + bar, or one tap per card
+// 10 Dec 2026 (Aisha): one heading per status, each with only its own parcels and actions. A Reattempt goes
+// straight back out (no early-day question) and Reattempt is never hidden after the first one.
+a=await app({reattempt:true});a.go('parcels');
+{ const ids=l=>[...a.q(l).querySelectorAll('article.parcel')].map(x=>x.dataset.awb);
+  assert.deepEqual(ids('reList'),['N1000020']);assert.deepEqual(ids('naList'),['N1000011']);assert.deepEqual(ids('rfList'),['N1000010']);
+  assert.ok(!ids('stationList').some(x=>['N1000020','N1000011','N1000010'].includes(x)),'arrived list holds only arrived parcels');
+  assert.equal(a.q('nRe').textContent,'1');assert.equal(a.q('nNa').textContent,'1');assert.equal(a.q('nRf').textContent,'1');
+  assert.equal(a.q('naList').querySelector('[data-takeout]'),null);assert.equal(a.q('rfList').querySelector('[data-takeout]'),null);
+  assert.ok(a.q('outList').querySelector('[data-act="reattempt"][data-awb="N1000004"]'),'Reattempt button stays after an earlier reattempt');
+  a.q('reList').querySelector('[data-takeout="N1000020"]').click();await wait(200);
+  assert.equal(a.dialog.open,false,'no early-day question');
+  const r=a.fixture.requests.filter(x=>x.name==='rider_station_action');assert.equal(r.length,1);
+  assert.equal(r[0].args.p_action,'out');assert.equal(JSON.stringify(r[0].args.p_awbs),'["N1000020"]');assert.equal(r[0].args.p_extra.early,true); }
+a.dom.window.close();
+
 a=await app();a.go('parcels');
 { const picks=a.q('stationList').querySelectorAll('[data-pick]');assert.ok(picks.length>=1,'arrived parcels have tick boxes');
   const all=a.q('stationList').querySelector('[data-selall="station"]');assert.ok(all,'Select all for the ready ones');

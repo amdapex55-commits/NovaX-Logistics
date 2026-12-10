@@ -37,7 +37,7 @@ async function app(search,{withRealLogin}={}){
   assert.equal(a.q('riderName').textContent,'Demo Rider');assert.match(a.q('routeName').textContent,/Lahore/);
   assert.match(a.w.document.querySelector('.demo-bar').textContent,/Preview with sample data\. Nothing here is real, and nothing is saved\./);
   assert.equal(a.q('logoutBtn').textContent,'Exit');assert.equal(a.q('installCard').classList.contains('hidden'),true,'nothing to install from a preview');
-  assert.equal(a.q('hCollect').textContent,'5');assert.equal(a.q('nStation').textContent,'9');assert.equal(a.q('nOut').textContent,'3');assert.equal(a.q('hTransit').textContent,'3');
+  assert.equal(a.q('hCollect').textContent,'5');assert.equal(a.q('nStation').textContent,'6');assert.equal(a.q('nRe').textContent,'1');assert.equal(a.q('nRf').textContent,'2');assert.equal(a.q('nNa').textContent,'0');assert.equal(a.q('nOut').textContent,'3');assert.equal(a.q('hTransit').textContent,'3');
   assert.equal(a.made(),0,'no connection to NovaX is created');assert.equal(a.net.length,0,'and nothing is fetched');
   assert.equal(a.ls(),a.before,'the real login, its saved actions and its saved station are untouched');
   assert.equal(a.w.NovaXRiderClient,undefined);
