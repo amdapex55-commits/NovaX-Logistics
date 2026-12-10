@@ -34,7 +34,7 @@
   var userId, riderId, queue, cacheKey, authSubscription, lastSync = 0, lastAttempt = 0, lastFull = 0, stampOff = false, checking = false, connected = false;
   var busy = false, loading = false, flushing = false, authorized = false, retryTimer = null, retryDelay = 0;
   var data = { rider: null, parcels: [], batches: [], cash: null };
-  var ui = { view: "process", tab: { delivery: "station" }, sel: new Set(), selScope: "", transitTo: "", openBatch: {}, openAwb: {}, openToday: {}, pickOff: new Set(), pickOpen: {} };
+  var ui = { view: "process", ptab: "station", tab: { delivery: "station" }, sel: new Set(), selScope: "", transitTo: "", openBatch: {}, openAwb: {}, openToday: {}, pickOff: new Set(), pickOpen: {} };
 
   /* ---- words: English / Roman Urdu -------------------------------------- */
   var LANG = "en";
@@ -48,7 +48,7 @@
     pickupHelp: ["Parcels to collect from shippers in {city}.", "{city} ke shippers se uthane wale parcel."],
     receiveHelp: ["On their way to your station from another city. Mark them received when they reach you.", "Doosre shehar se aap ke station aa rahe hain. Pohanchne par received lagayein."],
     wrongCity: ["This address looks like {looks}, not {city}. Do not go. Tell the office.", "Yeh address {looks} ka lagta hai, {city} ka nahi. Mat jayein. Office ko batayein."],
-    stationTab: ["Arrived at your station", "Station par pohanch gaye"], takeOut: ["Take out for delivery", "Delivery ke liye nikalein"], outTab: ["Out for delivery", "Delivery par nikle"], reH: ["Reattempt", "Reattempt"], naH: ["Consignee not available", "Customer nahi mila"], rfH: ["Refused", "Mana kar diya"], doneToday: ["Delivered today", "Aaj deliver hue"],
+    stationTab: ["Arrived at your station", "Station par pohanch gaye"], takeOut: ["Take out for delivery", "Delivery ke liye nikalein"], outTab: ["Out for delivery", "Delivery par nikle"], stationTabS: ["Station", "Station"], outTabS: ["Out", "Nikle"], naTabS: ["Not avail.", "Nahi mila"], rfTabS: ["Refused", "Mana"], doneTabS: ["Delivered", "Deliver"], reH: ["Reattempt", "Reattempt"], naH: ["Consignee not available", "Customer nahi mila"], rfH: ["Refused", "Mana kar diya"], doneToday: ["Delivered today", "Aaj deliver hue"],
     attention: ["Needs attention", "Dhyan dein"], waitShipper: ["{n} refused / not available are waiting for the shipper’s decision. Nothing to do now.", "{n} mana / nahi mila parcel shipper ke faislay ke intezar mein hain. Abhi kuch nahi karna."],
     seeThem: ["See them", "Dekhein"], notTaken: ["Not accepted by NovaX", "NovaX ne qabool nahi kiya"], tryAgain: ["Try again", "Dobara bhejein"], removeIt: ["Remove", "Hata dein"],
     cashWaitSend: ["Waiting for your saved deliveries to reach NovaX. The handover opens after they send.", "Aap ki saved deliveries NovaX ko ja rahi hain. Us ke baad cash jama kar sakte hain."],
@@ -489,7 +489,7 @@
        only parcels the rider can do something about are listed. */
     var onShipper = st.filter(function (p) { return p.status === "Refused" || p.status === "Consignee not available"; });
     var attn = st.filter(function (p) { return Number(p.attempts || 0) >= 2 && onShipper.indexOf(p) < 0; }).concat(out.filter(function (p) { return payment(p).conflict; }));
-    var waitLine = onShipper.length ? '<p class="attn-line">' + esc(t("waitShipper", { n: onShipper.length })) + ' <button type="button" class="linkish" data-goto="delivery:station">' + esc(t("seeThem")) + ' ›</button></p>' : "";
+    var waitLine = onShipper.length ? '<p class="attn-line">' + esc(t("waitShipper", { n: onShipper.length })) + ' <button type="button" class="linkish" data-goto="parcels:rf">' + esc(t("seeThem")) + ' ›</button></p>' : "";
     q("attentionList").innerHTML = (waitLine + attn.map(function (p) { return card(p); }).join("")) || '<p class="empty">All clear.</p>';
 
     // Pickup: grouped by shipper. A shipper whose address is in another city
@@ -721,6 +721,13 @@
     document.querySelectorAll(".view").forEach(function (el) { el.classList.toggle("hidden", el.id !== "view-" + ui.view); });
     document.querySelectorAll(".navbtn").forEach(function (b) { var on = b.dataset.view === ui.view; b.classList.toggle("active", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     q("searchRow").classList.toggle("hidden", ui.view !== "parcels");
+    /* 10 Dec 2026 (Aisha): My parcels is one tab per status, not one long page. */
+    var pt = q("pTabs");
+    if (pt) {
+      [["station", "nStation", "tStation"], ["out", "nOut", "tOut"], ["re", "nRe", "tRe"], ["na", "nNa", "tNa"], ["rf", "nRf", "tRf"], ["done", "nDone", "tDone"]].forEach(function (x) { var n = q(x[1]), b = q(x[2]); if (n && b) b.textContent = n.textContent; });
+      pt.querySelectorAll("[data-ptab]").forEach(function (b) { var on = b.dataset.ptab === ui.ptab; b.classList.toggle("active", on); b.setAttribute("aria-selected", String(on)); });
+      document.querySelectorAll("[data-psec]").forEach(function (el) { el.classList.toggle("on", el.dataset.psec === ui.ptab); });
+    }
     if (ui.view === "process") { try { procPaint(); } catch (_) {} }
     q("deliveryReceive").classList.toggle("hidden", ui.tab.delivery !== "receive");
     q("deliveryStation").classList.toggle("hidden", ui.tab.delivery !== "station"); q("deliveryOut").classList.toggle("hidden", ui.tab.delivery !== "out");
@@ -780,6 +787,12 @@
       var prev = el.querySelector(".search-empty"); if (prev) prev.remove();
       if (cards.length && !visible) { var n = document.createElement("p"); n.className = "empty search-empty"; n.textContent = "No matching parcels."; el.appendChild(n); }
     });
+    /* Searching looks in every My parcels tab at once; only tabs with a match show. */
+    var vp = q("view-parcels");
+    if (vp) {
+      vp.classList.toggle("searching", !!raw);
+      vp.querySelectorAll("[data-psec]").forEach(function (sec) { sec.classList.toggle("hit", !!raw && !!sec.querySelector("[data-search]:not([hidden])")); });
+    }
   }
 
   /* ---- load -------------------------------------------------------------- */
@@ -1454,6 +1467,11 @@
   }
   /* A scanned or typed AWB lands where it belongs: selected if it is on this
      screen, otherwise the rider is told where it is (or that it is not his). */
+  function ptabOf(p) {
+    if (p.bucket === "out") return "out";
+    if (p.bucket === "done") return "done";
+    return { "Reattempt": "re", "Consignee not available": "na", "Refused": "rf" }[p.status] || "station";
+  }
   function locate(awb) {
     awb = String(awb || "").toUpperCase();
     var scope = scopeNow(), p = data.parcels.find(function (x) { return x.awb.toUpperCase() === awb; });
@@ -1461,11 +1479,12 @@
     if (!p) { ping(awb + " is not on your station. Check the city on the label.", "error", [120]); return false; }
     if (pendingAwbs().has(awb)) { ping(awb + " is already saved.", "info"); return false; }
     if (fits && p.bucket === fits) {
+      if (ui.view === "parcels") ui.ptab = ptabOf(p);
       ui.sel.add(p.awb); ui.selScope = scope; render();
       var el = document.querySelector('[data-awb="' + p.awb + '"]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: "center" });
       ping("✓ " + p.awb + " selected (" + ui.sel.size + ")", "ok", 30); return true;
     }
-    var place = { pickup: "Process → To collect", incoming: "Process → Arriving", station: "My parcels → Arrived", out: "My parcels → Out now", transit: "Process → To send on", done: "Delivered" }[p.bucket] || p.status;
+    var place = { pickup: "Process → To collect", incoming: "Process → Arriving", station: "My parcels → " + ({ re: "Reattempt", na: "Not available", rf: "Refused" }[ptabOf(p)] || "Station"), out: "My parcels → Out", transit: "Process → To send on", done: "Delivered" }[p.bucket] || p.status;
     ping(p.awb + " is in " + place + " (" + p.status + ").", "info"); return false;
   }
 
@@ -1958,7 +1977,9 @@
       return;
     }
     var go = e.target.closest("[data-goto]");
-    if (go) { var g = go.dataset.goto.split(":"); ui.view = g[0]; if (g[1]) ui.tab[g[0]] = g[1]; if (g[1] === "station") ui.openStuck = true; ui.sel.clear(); ui.selScope = ""; q("riderSearch").value = ""; render(); window.scrollTo(0, 0); return; }
+    if (go) { var g = go.dataset.goto.split(":"); ui.view = g[0]; if (g[1]) ui.tab[g[0]] = g[1]; if (g[0] === "parcels" && g[1]) ui.ptab = g[1]; ui.sel.clear(); ui.selScope = ""; q("riderSearch").value = ""; render(); window.scrollTo(0, 0); return; }
+    var ptb = e.target.closest("[data-ptab]");
+    if (ptb) { ui.ptab = ptb.dataset.ptab; ui.sel.clear(); ui.selScope = ""; q("riderSearch").value = ""; render(); var tb = q("pTabs"); if (tb && window.scrollY > tb.offsetTop) window.scrollTo(0, tb.offsetTop - 70); return; }
     var tab = e.target.closest("[data-tab]");
     if (tab) { var p = tab.dataset.tab.split(":"); ui.tab[p[0]] = p[1]; ui.sel.clear(); ui.selScope = ""; q("riderSearch").value = ""; render(); return; }
     var view = e.target.closest("[data-view]");

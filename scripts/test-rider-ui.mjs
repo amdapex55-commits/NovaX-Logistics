@@ -113,6 +113,16 @@ a=await app({reattempt:true});a.go('parcels');
   assert.equal(a.dialog.open,false,'no early-day question');
   const r=a.fixture.requests.filter(x=>x.name==='rider_station_action');assert.equal(r.length,1);
   assert.equal(r[0].args.p_action,'out');assert.equal(JSON.stringify(r[0].args.p_awbs),'["N1000020"]');assert.equal(r[0].args.p_extra.early,true); }
+  // tabs: one status at a time; the counts sit on the tabs; Process "see them" opens Refused
+  const sec=n=>a.w.document.querySelector('[data-psec="'+n+'"]');
+  assert.ok(sec('station').classList.contains('on'));assert.ok(!sec('rf').classList.contains('on'));
+  assert.equal(a.q('tRe').textContent,a.q('nRe').textContent);assert.equal(a.q('tRf').textContent,'1');assert.equal(a.q('tNa').textContent,'1');
+  a.w.document.querySelector('[data-ptab="rf"]').click();await wait(50);
+  assert.ok(sec('rf').classList.contains('on'));assert.ok(!sec('station').classList.contains('on'));
+  assert.equal(a.w.document.querySelector('[data-ptab="rf"]').getAttribute('aria-selected'),'true');
+  a.q('riderSearch').value='N1000020';a.q('riderSearch').dispatchEvent(new a.w.Event('input'));
+  assert.ok(sec('out').classList.contains('hit')||sec('re').classList.contains('hit'),'search finds a parcel in another tab');assert.ok(!sec('rf').classList.contains('hit'));
+  a.q('riderSearch').value='';a.q('riderSearch').dispatchEvent(new a.w.Event('input'));
 a.dom.window.close();
 
 a=await app();a.go('parcels');

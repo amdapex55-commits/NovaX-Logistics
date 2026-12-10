@@ -42,14 +42,14 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="NovaX Rider">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <link rel="stylesheet" href="rider.css?v=dd291a07">
+  <link rel="stylesheet" href="rider.css?v=04608d9b">
   <script src="/nv-sbroute.js?v=6abcc513"></script>
   <script defer src="assets/vendor/supabase-2.117.2.js"></script>
   <script defer src="nv-payment.js"></script>
   <script defer src="nv-journey.js?v=77db2b46"></script>
   <script defer src="nv-demo-data.js?v=fdad2714"></script>
   <script defer src="rider-core.js?v=67225093"></script>
-  <script defer src="rider-app.js?v=eb2959c4"></script>
+  <script defer src="rider-app.js?v=dc813116"></script>
 </head>
 <body>
   <div class="gate" id="gate"><div class="gatebox">
@@ -98,21 +98,28 @@
     </section>
 
     <section class="view hidden" id="view-parcels">
+      <div class="ptabs" id="pTabs" role="tablist" aria-label="My parcels">
+        <button type="button" role="tab" data-ptab="station"><span data-t="stationTabS">Station</span><b id="tStation"></b></button>
+        <button type="button" role="tab" data-ptab="out"><span data-t="outTabS">Out</span><b id="tOut"></b></button>
+        <button type="button" role="tab" data-ptab="re"><span data-t="reH">Reattempt</span><b id="tRe"></b></button>
+        <button type="button" role="tab" data-ptab="na"><span data-t="naTabS">Not available</span><b id="tNa"></b></button>
+        <button type="button" role="tab" data-ptab="rf"><span data-t="rfTabS">Refused</span><b id="tRf"></b></button>
+        <button type="button" role="tab" data-ptab="done"><span data-t="doneTabS">Delivered</span><b id="tDone"></b></button>
+      </div>
       <section class="stats" id="stats" aria-label="Today"></section>
       <div class="search-row" id="searchRow"><label class="sr-only" for="riderSearch">Search</label><input id="riderSearch" type="search" inputmode="search" placeholder="AWB last 4, name, phone"><button class="btn secondary" type="button" id="scanBtn">Scan</button></div>
-      <h2 class="sec-h"><span data-t="stationTab">Arrived at your station</span><b class="segn" id="nStation"></b></h2>
-      <div class="list" id="stationList"></div>
-      <h2 class="sec-h"><span data-t="outTab">Out for delivery</span><b class="segn" id="nOut"></b></h2>
-      <div class="list" id="outList"></div>
-      <h2 class="sec-h"><span data-t="reH">Reattempt</span><b class="segn" id="nRe"></b></h2>
-      <div class="list" id="reList"></div>
-      <h2 class="sec-h"><span data-t="naH">Consignee not available</span><b class="segn" id="nNa"></b></h2>
-      <div class="list" id="naList"></div>
-      <h2 class="sec-h"><span data-t="rfH">Refused</span><b class="segn" id="nRf"></b></h2>
-      <div class="list" id="rfList"></div>
-      <div id="ooaList"></div>
-      <h2 class="sec-h"><span data-t="doneToday">Delivered</span><b class="segn" id="nDone"></b></h2>
-      <div class="list" id="doneList"></div>
+      <div class="psec" data-psec="station"><h2 class="sec-h"><span data-t="stationTab">Arrived at your station</span><b class="segn" id="nStation"></b></h2>
+      <div class="list" id="stationList"></div><div id="ooaList"></div></div>
+      <div class="psec" data-psec="out"><h2 class="sec-h"><span data-t="outTab">Out for delivery</span><b class="segn" id="nOut"></b></h2>
+      <div class="list" id="outList"></div></div>
+      <div class="psec" data-psec="re"><h2 class="sec-h"><span data-t="reH">Reattempt</span><b class="segn" id="nRe"></b></h2>
+      <div class="list" id="reList"></div></div>
+      <div class="psec" data-psec="na"><h2 class="sec-h"><span data-t="naH">Consignee not available</span><b class="segn" id="nNa"></b></h2>
+      <div class="list" id="naList"></div></div>
+      <div class="psec" data-psec="rf"><h2 class="sec-h"><span data-t="rfH">Refused</span><b class="segn" id="nRf"></b></h2>
+      <div class="list" id="rfList"></div></div>
+      <div class="psec" data-psec="done"><h2 class="sec-h"><span data-t="doneToday">Delivered</span><b class="segn" id="nDone"></b></h2>
+      <div class="list" id="doneList"></div></div>
       <h2 data-t="todayList">What you marked today</h2><div class="today-list" id="todayList"></div>
       <h2 data-t="sentBatches">Batches sent</h2><div class="list" id="sentList"></div>
       <details class="cash-fold" id="cashFold"><summary><span data-t="cash">Cash reconciliation</span><b id="cashFoldNet"></b></summary>
