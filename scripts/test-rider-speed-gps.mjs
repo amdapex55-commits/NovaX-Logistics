@@ -84,7 +84,7 @@ const lastAction=f=>f.requests.filter(r=>r.name==='rider_station_action').slice(
   assert.ok(job.args.p_loc.at&&job.args.p_loc.fix_at,'the tap time and the reading time are both sent');
   assert.ok(Date.now()-t0<1000,'no waiting');
   assert.equal(a.geo.watches.size,1,'a return is still out: still one watch, never a second one');
-  a.w.document.querySelector('nav [data-view="parcels"]').click();a.q('cashFold').open=true;await wait();
+  a.w.document.querySelector('nav [data-view="money"]').click();await wait();
   assert.equal(a.geo.watches.size,1,'other screens do not stop it while parcels are out');
   ok('GPS: a reading within 30 m is ready before the tap and goes with Delivered straight away');
 }

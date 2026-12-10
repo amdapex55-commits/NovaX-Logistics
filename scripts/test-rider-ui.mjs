@@ -57,7 +57,7 @@ assert.equal(R.directionsUrl('Sector F-10/2','Islamabad'),'https://www.google.co
 // 3 Nov 2026: two tabs. Process opens first; My parcels holds out-now, station, delivered and cash
 let a=await app();
 assert.equal(a.q('gate').classList.contains('hidden'),true);
-assert.deepEqual([...a.w.document.querySelectorAll('nav .navbtn:not([hidden])')].map(b=>b.dataset.view),['process','parcels']);
+assert.deepEqual([...a.w.document.querySelectorAll('nav .navbtn:not([hidden])')].map(b=>b.dataset.view),['process','parcels','money']);
 assert.equal(a.q('view-process').classList.contains('hidden'),false);
 assert.match(a.q('routeName').textContent,/Lahore/);
 assert.match(a.q('riderIdLine').textContent,/Lahore Rider · Rider ID FIXTURE-?R?/i);
@@ -291,8 +291,22 @@ a.dom.window.close();
 // Roman Urdu switch
 a=await app();a.q('langBtn').click();await wait();assert.match(a.w.document.querySelector('nav [data-view="parcels"] span').textContent,/Mere parcel/);assert.match(a.q('procTitle')?'':a.w.document.querySelector('#view-process h2').textContent,/Parcel process/);a.q('langBtn').click();a.dom.window.close();
 
+// 10 Dec 2026 (Aisha): Money tab. Today's COD on top; COD with you, less expenses, is what is handed over;
+// an expense is saved by the rider; only unsettled expenses are listed under the form.
+a=await app();a.go('money');await wait(150);
+assert.equal(a.q('view-money').classList.contains('hidden'),false);
+assert.match(a.q('moneyToday').textContent,/Today\u2019s COD\s*Rs/);
+assert.match(a.q('cashHero').textContent,/COD with you\s*Rs 1,200/);assert.match(a.q('cashHero').textContent,/Less expenses\s*\u2212 Rs 200/);assert.match(a.q('cashHero').textContent,/To hand over\s*Rs 1,000/);
+a.q('expenseAmount').value='350';a.q('expenseNote').value='petrol';a.q('expenseForm').dispatchEvent(new a.w.Event('submit',{cancelable:true}));await wait(300);
+{ const ex=a.fixture.requests.find(r=>r.name==='rider_add_expense');assert.ok(ex,'expense sent');assert.equal(ex.args.p_category,'Other');assert.equal(Number(ex.args.p_amount),350);assert.equal(ex.args.p_note,'petrol'); }
+assert.equal(a.q('expenseCategory'),null,'no list to pick from');
+// the note is required: without it nothing is sent
+{ const n0=a.fixture.requests.filter(r=>r.name==='rider_add_expense').length;a.q('expenseAmount').value='100';a.q('expenseNote').value='';a.q('expenseForm').dispatchEvent(new a.w.Event('submit',{cancelable:true}));await wait(200);
+  assert.equal(a.fixture.requests.filter(r=>r.name==='rider_add_expense').length,n0,'no expense without a note');assert.match(a.q('expenseResult').textContent,/what the money was spent on/i); }
+a.dom.window.close();
+
 // cash handover needs a transaction id unless handed to the office
-a=await app();a.go('parcels');a.q('cashFold').open=true;a.q('depositMethod').value='Easypaisa';a.q('depositRef').value='';a.q('depositCashBtn').click();await wait(80);
+a=await app();a.go('money');a.q('depositMethod').value='Easypaisa';a.q('depositRef').value='';a.q('depositCashBtn').click();await wait(80);
 assert.match(a.q('cashResult').textContent,/transaction ID/);
 a.q('depositRef').value='EP-99887766';a.q('depositCashBtn').click();await wait();a.dialog.close('confirm');await wait(150);
 const dep=a.fixture.requests.find(r=>r.name==='rider_deposit_cash_v2');assert.ok(dep);assert.equal(dep.args.p_method,'Easypaisa');assert.equal(dep.args.p_reference,'EP-99887766');a.dom.window.close();

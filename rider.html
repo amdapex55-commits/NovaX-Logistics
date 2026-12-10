@@ -42,14 +42,14 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="NovaX Rider">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <link rel="stylesheet" href="rider.css?v=04608d9b">
+  <link rel="stylesheet" href="rider.css?v=ec20afee">
   <script src="/nv-sbroute.js?v=6abcc513"></script>
   <script defer src="assets/vendor/supabase-2.117.2.js"></script>
   <script defer src="nv-payment.js"></script>
   <script defer src="nv-journey.js?v=77db2b46"></script>
   <script defer src="nv-demo-data.js?v=fdad2714"></script>
   <script defer src="rider-core.js?v=67225093"></script>
-  <script defer src="rider-app.js?v=dc813116"></script>
+  <script defer src="rider-app.js?v=e94437a2"></script>
 </head>
 <body>
   <div class="gate" id="gate"><div class="gatebox">
@@ -122,30 +122,43 @@
       <div class="list" id="doneList"></div></div>
       <h2 data-t="todayList">What you marked today</h2><div class="today-list" id="todayList"></div>
       <h2 data-t="sentBatches">Batches sent</h2><div class="list" id="sentList"></div>
-      <details class="cash-fold" id="cashFold"><summary><span data-t="cash">Cash reconciliation</span><b id="cashFoldNet"></b></summary>
-<div id="cashHero"></div>
-      <div class="expense-grid">
-        <label><span data-t="method">How was it sent?</span><select id="depositMethod"><option>Bank transfer</option><option>Easypaisa</option><option>JazzCash</option><option>Cash to office</option></select></label>
-        <label><span data-t="txn">Transaction ID</span><input id="depositRef" maxlength="80" autocomplete="off" placeholder="From the receipt"></label>
-      </div>
-      <button class="btn full" id="depositCashBtn" data-write disabled data-t="handover">Record today's cash handover</button>
-      <p class="cash-why hidden" id="cashWhy" role="status"></p>
-      <div class="notice" id="cashResult" role="status"></div><h2 data-t="cashToHand">Cash to hand over</h2><div class="list" id="cashList"></div>
-      <h2 data-t="awaitingOffice">Awaiting office confirmation</h2><div class="list" id="cashPendingList"></div>
-      <h2 data-t="confirmedCash">Confirmed cash &middot; recent</h2><div class="list" id="cashHistoryList"></div>
-      <h2 data-t="expenses">Route expenses</h2><form id="expenseForm" class="expense-grid">
-        <label>Category<select id="expenseCategory"><option>Fuel</option><option>Toll</option><option>Bike repair</option><option>Meal</option><option>Other</option></select></label>
-        <label>Amount (Rs)<input id="expenseAmount" type="number" min="0.01" max="100000" step="0.01" inputmode="decimal" required></label>
-        <label class="wide">Note or receipt reference<input id="expenseNote" maxlength="160"></label><button class="btn wide" id="expenseBtn" data-write>Add expense</button>
-      </form><div class="notice" id="expenseResult" role="status"></div><div class="list" id="expenseList"></div>
-      </details>
+    </section>
+
+    <!-- 10 Dec 2026 (Aisha): Money tab. Today's COD first, then cash: expenses, what is left to hand over, and the handover. -->
+    <section class="view hidden" id="view-money">
+      <div class="money-today" id="moneyToday"></div>
+      <h2 class="sec-h"><span data-t="cash">Cash</span></h2>
+      <div id="cashHero"></div>
+      <section class="money-card">
+        <h3 data-t="expAdd">Add an expense</h3>
+        <form id="expenseForm" class="expense-grid">
+          <label class="wide"><span data-t="expNote">What was the money spent on?</span><input id="expenseNote" maxlength="160" required minlength="3" autocomplete="off"></label>
+          <label class="wide"><span data-t="expAmt">Amount (Rs)</span><input id="expenseAmount" type="number" min="1" max="100000" step="1" inputmode="numeric" required></label>
+          <button class="btn wide" id="expenseBtn" data-write data-t="expSave">Save expense</button>
+        </form>
+        <div class="notice" id="expenseResult" role="status"></div>
+        <div class="list" id="expenseList"></div>
+      </section>
+      <section class="money-card">
+        <h3 data-t="depH">Hand over the cash</h3>
+        <div class="expense-grid">
+          <label><span data-t="method">How was it sent?</span><select id="depositMethod"><option>Cash to office</option><option>Bank transfer</option><option>Easypaisa</option><option>JazzCash</option></select></label>
+          <label><span data-t="txn">Transaction ID</span><input id="depositRef" maxlength="80" autocomplete="off" placeholder="From the receipt"></label>
+        </div>
+        <button class="btn full" id="depositCashBtn" data-write disabled data-t="handover">Submit handover</button>
+        <p class="cash-why hidden" id="cashWhy" role="status"></p>
+        <div class="notice" id="cashResult" role="status"></div>
+      </section>
+      <details class="money-fold"><summary><span data-t="cashToHand">COD parcels with you</span></summary><div class="list" id="cashList"></div></details>
+      <details class="money-fold"><summary><span data-t="awaitingOffice">Waiting for the office</span></summary><div class="list" id="cashPendingList"></div></details>
+      <details class="money-fold"><summary><span data-t="confirmedCash">Confirmed · recent</span></summary><div class="list" id="cashHistoryList"></div></details>
     </section>
 
     <!-- Kept for the code that still writes to them; never shown. -->
     <div id="legacyHidden" hidden>
       <small id="homePickup"></small><small id="homeDelivery"></small><small id="homeTransit"></small>
       <section class="route-box hidden" id="routeBox"></section><div id="attentionList"></div>
-      <b id="nArriving"></b>
+      <b id="nArriving"></b><b id="cashFoldNet"></b>
       <div id="deliveryReceive"><div id="batchList"></div><div id="receiveList"></div></div><div id="deliveryStation"></div><div id="deliveryOut"></div>
     </div>
     <!-- Nova Instant jobs, for NovaX riders who also do Instant (route riders): the Instant rider screens, same sign-in. -->
@@ -155,6 +168,7 @@
   <nav aria-label="Rider navigation" class="nav-two">
     <button class="navbtn active" data-view="process" aria-current="page"><b aria-hidden="true">&#9776;</b><span data-t="navProcess">Process</span></button>
     <button class="navbtn" data-view="parcels"><b aria-hidden="true">&#128230;</b><span data-t="navParcels">My parcels</span></button>
+    <button class="navbtn" data-view="money"><b aria-hidden="true">&#128181;</b><span data-t="navMoney">Money</span></button>
     <button class="navbtn" data-view="instant" id="navInstant" hidden><b aria-hidden="true">&#9889;</b><span>Instant</span></button>
   </nav>
   <input class="hidden" id="scanFile" type="file" accept="image/*" capture="environment">

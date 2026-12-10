@@ -20,6 +20,11 @@
      Everything about it is inert unless ?demo is in the address. */
   var DEMO = (function () { try { return new URLSearchParams(location.search).has("demo"); } catch (_) { return /[?&]demo\b/.test(location.search); } })();
   var store = DEMO ? (function () { var m = {}; return { getItem: function (k) { return Object.prototype.hasOwnProperty.call(m, k) ? m[k] : null; }, setItem: function (k, v) { m[k] = String(v); }, removeItem: function (k) { delete m[k]; } }; })() : (function () { try { return window.localStorage; } catch (_) { return null; } })();
+  var GONE = ["refresh_token_not_found", "refresh_token_already_used", "session_not_found", "session_expired", "user_not_found", "user_banned"];
+  async function refreshFailIsUnclear(res) {
+    try { var b = await res.clone().json(), c = b && (b.code || b.error_code); return GONE.indexOf(String(c || "")) < 0 && !/refresh token|session.*(not found|expired)/i.test(String(b && (b.msg || b.message || b.error_description) || "")); }
+    catch (_) { return true; }   /* not JSON: a proxy or filter page, never Supabase's own verdict */
+  }
   var sb = DEMO ? demoClient() : window.supabase && window.supabase.createClient(
     "https://rhzunbzbdzicajqtohwp.supabase.co", "sb_publishable_yH8i0Q43BAxXoExo95r0rQ_fCeRdHXA",
     { global: { fetch: async function (url, options) {
@@ -27,7 +32,17 @@
       var source = options && options.signal;
       function abort() { controller.abort(); }
       if (source) { if (source.aborted) abort(); else source.addEventListener("abort", abort, { once: true }); }
-      try { return await fetch(url, Object.assign({}, options, { signal: controller.signal })); }
+      try {
+        var res = await fetch(url, Object.assign({}, options, { signal: controller.signal }));
+        /* 10 Dec 2026: riders were signed out every few days while their
+           login was still alive on the server. When a token refresh came back
+           with anything but a clear "this login is gone" (a 403 page from a
+           proxy or a filter, a 400 with no code, a 429), the Supabase library
+           dropped the login on the phone. Such an answer is now treated like
+           no signal: the login stays and the refresh is tried again. */
+        if (!res.ok && /\/auth\/v1\/token\?grant_type=refresh_token/.test(String(url)) && await refreshFailIsUnclear(res)) throw new TypeError("Token refresh did not get a clear answer; keeping the login.");
+        return res;
+      }
       finally { clearTimeout(timer); if (source) source.removeEventListener("abort", abort); }
     } } });
   if (sb && !DEMO) window.NovaXRiderClient = sb;   /* rider.html's Instant check uses this one client */
@@ -41,7 +56,7 @@
   try { LANG = localStorage.getItem("novaxRiderLang") === "ur" ? "ur" : "en"; } catch (_) {}
   var TXT = {
     pickup: ["Parcel Pickup", "Parcel Uthana"], delivery: ["Parcel Delivery", "Parcel Delivery"], transit: ["Parcel Transit", "Doosre Shehar Bhejna"],
-    home: ["Home", "Home"], navProcess: ["Process", "Kaam"], navParcels: ["My parcels", "Mere parcel"], manifests: ["Arriving manifests", "Aane wale manifest"],
+    home: ["Home", "Home"], navProcess: ["Process", "Kaam"], navParcels: ["My parcels", "Mere parcel"], navMoney: ["Money", "Paisa"], todayCod: ["Today\u2019s COD", "Aaj ki COD"], todayCodN: ["{n} delivered today", "Aaj {n} deliver hue"], expAdd: ["Add an expense", "Kharcha daalein"], expWhat: ["What for?", "Kis cheez ka?"], expAmt: ["Amount (Rs)", "Raqam (Rs)"], expNote: ["What was the money spent on?", "Paise kis cheez par lage?"], expNoteNeed: ["Write what the money was spent on.", "Likhein paise kis cheez par lage."], expSave: ["Save expense", "Kharcha save karein"], depH: ["Hand over the cash", "Cash jama karwayein"], codWithYou: ["COD with you", "Aap ke paas COD"], lessExp: ["Less expenses", "Kharche minus"], toHand: ["To hand over", "Jama karwana hai"], waitOffice: ["Sent, waiting for the office", "Bhej diya, office ki tasdeeq baqi"], manifests: ["Arriving manifests", "Aane wale manifest"],
     manifestHelp: ["Each sack is listed on its own with the day it was sent. Receive a whole sack in one tap, then untick anything that did not come.", "Har bori alag dikhti hai, bhejne ke din ke saath. Poori bori ek tap mein receive karein, jo nahi aaya us ka tick hata dein."],
     toSendH: ["To send on", "Aage bhejna"], toCollectH: ["To collect", "Uthana hai"], procTitle: ["Process parcels", "Parcel process karein"], procHelp: ["Type, paste or scan tracking numbers. The N is optional and the commas go in by themselves.", "Tracking number likhein, paste ya scan karein. N zaroori nahi, comma khud lag jata hai."], navPickup: ["Pickup", "Uthana"], navDelivery: ["Delivery", "Delivery"], navTransit: ["Transit", "Bhejna"], navCash: ["Cash", "Cash"],
     receiveTab: ["Arriving", "Aane wale"],
@@ -54,9 +69,9 @@
     cashWaitSend: ["Waiting for your saved deliveries to reach NovaX. The handover opens after they send.", "Aap ki saved deliveries NovaX ko ja rahi hain. Us ke baad cash jama kar sakte hain."],
     cashOffline: ["No internet. Connect to record the handover.", "Internet nahi hai. Cash jama karne ke liye internet on karein."], todayList: ["What you marked today", "Aaj aap ne kya lagaya"], noneToday: ["Nothing marked yet today.", "Aaj abhi kuch nahi lagaya."],
     voiceSent: ["Voice note sent", "Voice note bhej diya"], voiceSkipped: ["Mic blocked", "Mic band tha"], voiceMissing: ["No voice note", "Voice note nahi"], transitHelp: ["Parcels at your station that belong to another city. Send them together as one batch.", "Yeh parcel doosre shehar ke hain. Sab ek batch mein bhejein."],
-    sentBatches: ["Batches sent", "Bheje gaye batch"], cash: ["Cash reconciliation", "Cash hisaab"], method: ["How was it sent?", "Kaise bheja?"], txn: ["Transaction ID", "Transaction ID"],
-    handover: ["Record today's cash handover", "Aaj ka cash jama karwaya"], cashToHand: ["Cash to hand over", "Jama karwana hai"], awaitingOffice: ["Awaiting office confirmation", "Office ki tasdeeq baqi"],
-    confirmedCash: ["Confirmed cash · recent", "Tasdeeq shuda cash"], expenses: ["Route expenses", "Kharchay"], clear: ["Clear", "Hatao"],
+    sentBatches: ["Batches sent", "Bheje gaye batch"], cash: ["Cash", "Cash"], method: ["How was it sent?", "Kaise bheja?"], txn: ["Transaction ID", "Transaction ID"],
+    handover: ["Submit handover", "Jama karwa diya \u2014 submit"], cashToHand: ["Cash to hand over", "Jama karwana hai"], awaitingOffice: ["Awaiting office confirmation", "Office ki tasdeeq baqi"],
+    confirmedCash: ["Confirmed · recent", "Tasdeeq ho gayi"], expenses: ["Expenses", "Kharche"], clear: ["Clear", "Hatao"],
     collectN: ["Mark {n} collected", "{n} parcel utha liye"], pickChoose: ["Choose parcels · {n} of {all} ticked", "Parcel chunein · {all} mein se {n} tick"], pickAll: ["Tick all", "Sab tick"], pickNone: ["Untick all", "Sab hatao"], pickNoneMsg: ["Tick the parcels you picked up.", "Jo parcel uthaye un par tick karein."], pickPartT: ["Collect {n} of {all}?", "{all} mein se {n} uthaye?"], pickPartX: ["{n} ticked parcels will be marked collected. {left} not ticked stay here for the next pickup.", "{n} tick wale parcel collected lagenge. {left} jo tick nahi, agli pickup ke liye yahin rahenge."], receiveN: ["Mark {n} received", "{n} parcel mil gaye"], outN: ["Take {n} out for delivery", "{n} delivery ke liye nikale"],
     sendN: ["Send {n} to {city}", "{n} parcel {city} bhejo"], delivered: ["Delivered", "Deliver ho gaya"], reattempt: ["Reattempt", "Dobara jana"],
     refused: ["Refused", "Mana kar diya"], notAvailable: ["Not available", "Nahi mila"], returned: ["Returned to shipper", "Shipper ko wapis de diya"],
@@ -697,7 +712,15 @@
   function renderCash() {
     var cash = data.cash;
     var mine = data.parcels.filter(function (p) { return p.status === "Delivered" && p.cod > 0 && p.rider_id === riderId; });
-    q("cashHero").innerHTML = cash ? '<div class="cash-grid">' + stat("Delivered COD", money(cash.gross)) + stat("Unsettled expenses", money(cash.expenses)) + stat("Net to hand over", money(cash.net), true) + stat("Awaiting office", money(cash.pending)) + '</div>' + (cash.review ? '<p class="error-text">Expenses need office review before handover.</p>' : '') : '<p class="sub">Cash service unavailable.</p>';
+    /* 10 Dec 2026 (Aisha): Money tab. COD with you, less your expenses, is what you hand over. */
+    var todayDone = data.parcels.filter(function (p) { return p.status === "Delivered" && p.rider_id === riderId && R.day(R.deliveredAt(p)) === today(); });
+    var todayCod = todayDone.reduce(function (a, p) { return a + (Number(p.cod) > 0 && !payment(p).conflict ? Number(p.cod) : 0); }, 0);
+    q("moneyToday").innerHTML = '<span>' + esc(t("todayCod")) + '</span><strong>' + esc(money(todayCod)) + '</strong><small>' + esc(t("todayCodN", { n: todayDone.length })) + '</small>';
+    var line = function (k, v, cls) { return '<div class="mline' + (cls ? " " + cls : "") + '"><span>' + esc(t(k)) + '</span><b>' + esc(v) + '</b></div>'; };
+    q("cashHero").innerHTML = cash ? '<div class="money-sum">' + line("codWithYou", money(cash.gross)) + line("lessExp", "\u2212 " + money(cash.expenses)) + line("toHand", money(cash.net), "big") +
+        (Number(cash.pending) > 0 ? line("waitOffice", money(cash.pending), "wait") : "") + '</div>' +
+        (cash.review ? '<p class="error-text">' + esc(LANG === "ur" ? "Kharche COD se zyada hain. Office se baat karein." : "Expenses are more than the COD. Talk to the office.") + '</p>' : "")
+      : '<p class="empty">' + esc(LANG === "ur" ? "Cash ka hisaab load ho raha hai\u2026" : "Loading your cash\u2026") + '</p>';
     if (cash && data.rider && Number(data.rider.cash_limit) > 0 && cash.gross > Number(data.rider.cash_limit)) q("cashHero").insertAdjacentHTML("beforeend", '<p class="error-text">Cash is over your limit of ' + money(data.rider.cash_limit) + '. Hand it over today.</p>');
     /* RIDER-001: these lists used to be filtered from the station view, which
        only carries the last 36 hours of deliveries, so they did not add up to
@@ -715,7 +738,7 @@
           '<p class="meta-line">' + esc((d.awbs || []).join(", ")) + '</p></article>';
       }).join("") || empty()) : empty();
     q("cashHistoryList").innerHTML = cash && Array.isArray(cash.confirmed_rows) ? (cash.confirmed_rows.map(cashRow).join("") || empty()) : empty();
-    q("expenseList").innerHTML = (cash && cash.expense_rows || []).map(function (e) { return '<article class="parcel"><b>' + esc(e.category) + ' &middot; ' + money(e.amount) + '</b><p>' + esc(e.note) + '</p><small>' + esc(e.expenseDate) + (R.truth(e.settled) ? ' &middot; Settled' : ' &middot; Unsettled') + '</small></article>'; }).join("") || empty();
+    q("expenseList").innerHTML = (cash && cash.expense_rows || []).filter(function (e) { return !R.truth(e.settled); }).map(function (e) { return '<article class="parcel"><b>' + esc(e.note || e.category) + ' &middot; ' + money(e.amount) + '</b><p>' + esc(e.category === "Other" ? "" : e.category) + '</p><small>' + esc(e.expenseDate) + (R.truth(e.settled) ? ' &middot; Settled' : ' &middot; Unsettled') + '</small></article>'; }).join("") || empty();
   }
   function paintView() {
     document.querySelectorAll(".view").forEach(function (el) { el.classList.toggle("hidden", el.id !== "view-" + ui.view); });
@@ -918,7 +941,7 @@
           if (j.kind === "station") ping("✓ " + response.data.count + " parcel" + (response.data.count === 1 ? "" : "s") + " " + (DONE_WORDS[j.action] || "saved") + (response.data.batch ? " · batch " + response.data.batch : ""), "ok", [40, 60, 40]);
           else if (j.kind === "swap") ping(j.outcome === "exchanged" ? "✓ Exchange done — new item delivered, old item collected (" + (response.data.back_awb || "") + ")" : "✓ Recorded: exchange did not happen. Bring the new item back.", "ok", [40, 60, 40]);
           else if (j.kind === "expense") ping("✓ Expense recorded", "ok", [40, 60, 40]);
-          if (j.kind === "deposit") msg(money(response.data.net) + " handover recorded (" + (j.method || "") + "). Awaiting office confirmation. Ref " + j.key, "ok", "cashResult");
+          if (j.kind === "deposit") msg(LANG === "ur" ? money(response.data.net) + " jama ho gaye (" + (j.method || "") + "). Office tasdeeq karega. Ref " + j.key : money(response.data.net) + " handover recorded (" + (j.method || "") + "). Awaiting office confirmation. Ref " + j.key, "ok", "cashResult");
         }
       });
     } catch (e) { connected = false; msg(String(e.message || e), "error"); }
@@ -1797,7 +1820,10 @@
     try {
       var amount = Number(q("expenseAmount").value);
       if (!Number.isFinite(amount) || amount <= 0 || amount > 100000 || Math.abs(amount * 100 - Math.round(amount * 100)) > 0.000001) throw new Error("Enter an amount from Rs 0.01 to Rs 100,000, with at most two decimal places.");
-      await save({ kind: "expense", amount: amount, category: q("expenseCategory").value, note: q("expenseNote").value.trim() }, "expenseResult");
+      /* 10 Dec 2026 (Aisha): no list to pick from. The rider writes what the money went on. */
+      var note = q("expenseNote").value.trim();
+      if (note.length < 3) { q("expenseNote").focus(); throw new Error(t("expNoteNeed")); }
+      await save({ kind: "expense", amount: amount, category: "Other", note: note }, "expenseResult");
       q("expenseAmount").value = ""; q("expenseNote").value = "";
     } catch (err) { msg(String(err.message || err), "error", "expenseResult"); }
     finally { busy = false; render(); void flush(); }
@@ -1811,7 +1837,9 @@
       var r = await sb.rpc("rider_cash_summary"); if (r.error) throw r.error; data.cash = r.data;
       if (!data.cash.count || data.cash.review) throw new Error("No reconciled cash is available. Contact the office.");
       var c = data.cash;
-      if (!await confirm("Confirm today's cash handover", "You sent " + money(c.net) + " by " + method + (ref ? ". Transaction ID: " + ref + " (check it matches the receipt)" : "") + ". Gross COD " + money(c.gross) + ", less expenses " + money(c.expenses) + ". The office confirms receipt.")) return;
+      if (!await confirm(LANG === "ur" ? "Cash jama karwane ki tasdeeq" : "Confirm today's cash handover",
+        LANG === "ur" ? "Aap ne " + money(c.net) + " " + method + " se bheje" + (ref ? ". Transaction ID: " + ref + " (receipt se mila lein)" : "") + ". COD " + money(c.gross) + ", kharche " + money(c.expenses) + ". Office tasdeeq karega."
+          : "You sent " + money(c.net) + " by " + method + (ref ? ". Transaction ID: " + ref + " (check it matches the receipt)" : "") + ". Gross COD " + money(c.gross) + ", less expenses " + money(c.expenses) + ". The office confirms receipt.")) return;
       await save({ kind: "deposit", gross: c.gross, expenses: c.expenses, net: c.net, method: method, reference: ref }, "cashResult");
       q("depositRef").value = ""; paintRef();
     } catch (e) { msg(String(e.message || e), "error", "cashResult"); }
@@ -1985,7 +2013,7 @@
     var view = e.target.closest("[data-view]");
     if (view) {
       ui.view = view.dataset.view; ui.sel.clear(); ui.selScope = ""; q("riderSearch").value = ""; render(); window.scrollTo(0, 0);
-      if (ui.view === "cash" && Date.now() - lastFull > 30000) void load(true);   /* cash figures are not in the 15-second check */
+      if (ui.view === "money" && Date.now() - lastFull > 30000) void load(true);   /* cash figures are not in the 15-second check */
       return;
     }
   });
@@ -2060,7 +2088,12 @@
     revokeAt = Date.now();
     try {
       var u = await sb.auth.getUser(), e = u && u.error, st = e && (e.status || 0);
-      if (e && (st === 401 || st === 403) && /session|jwt|not.?found|does not exist|invalid/i.test(String(e.message || e.code || ""))) {
+      /* 10 Dec 2026: riders were signed out every few days. An expired access
+         token (phone asleep, network still waking) answers 403 "invalid JWT",
+         which this check took for a deleted login. Only a login the server
+         says no longer exists signs the phone out now. */
+      var code = String(e && (e.code || e.name) || "");
+      if (e && (code === "session_not_found" || code === "user_not_found" || code === "user_banned" || (code === "AuthSessionMissingError" && (st === 401 || st === 403 || st === 404)))) {
         await sb.auth.signOut({ scope: "local" });   // fires SIGNED_OUT: the gate closes and this phone's cache is cleared
       }
     } catch (_) {}

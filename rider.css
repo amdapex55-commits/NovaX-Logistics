@@ -34,7 +34,7 @@ dialog{border:0;border-radius:8px;padding:20px;width:calc(100% - 24px);max-width
 .swaptag.custsay{background:#e6f6ee;color:#0b5a40!important}
 #dialogText{white-space:pre-line}
 /* 29 Sep: city rider app -- home buttons, shipper groups, selection bar */
-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+nav{grid-template-columns:repeat(3,minmax(0,1fr))}
 nav.six{grid-template-columns:repeat(3,minmax(0,1fr))}
 #view-instant{margin:0 -14px;padding:0}
 #instantFrame{display:block;width:100%;border:0;background:#fbfcf8}
@@ -231,3 +231,21 @@ body.kb-up .nav-two{display:none}body.kb-up{padding-bottom:12px}
 /* 10 Dec 2026 audit: a long Urdu tag ("Awaaz ka paigham chala gaya") squeezed the AWB to one letter per line at 360px */
 .today-row summary .tg{flex:0 1 auto;max-width:40%;white-space:normal;text-align:center}
 .today-m{min-width:92px}
+
+/* 10 Dec 2026: Money tab */
+.money-today{background:#071d17;color:#fff;border-radius:10px;padding:16px;margin:4px 0 6px}
+.money-today span{display:block;font-size:13px;color:#bdd2ca;font-weight:650}
+.money-today strong{display:block;font-size:32px;margin:4px 0 2px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.money-today small{font-size:12.5px;color:#bdd2ca}
+.money-sum{background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px 14px}
+.mline{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.mline:last-child{border-bottom:0}
+.mline b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.mline.big{font-size:17px}.mline.big b{font-size:22px;color:var(--green)}
+.mline.wait{color:var(--muted);font-size:13px}
+.money-card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px;margin:14px 0}
+.money-card h3{margin:0 0 10px;font-size:16px}
+.money-card .btn.full{margin-top:10px}
+.money-fold{background:#fff;border:1px solid var(--line);border-radius:8px;margin:10px 0}
+.money-fold>summary{padding:14px;font-weight:700;cursor:pointer;min-height:48px}
+.money-fold>.list{padding:0 10px 10px}

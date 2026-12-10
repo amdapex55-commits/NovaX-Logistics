@@ -16,10 +16,10 @@ async function app(opts={},tweak){
   const dialog=w.document.getElementById('actionDialog');
   scripts.forEach(s=>w.eval(s));await wait();
   const q=id=>w.document.getElementById(id);
-  const MAP={delivery:'parcels',cash:'parcels',home:'process',pickup:'process',transit:'process'};
+  const MAP={delivery:'parcels',cash:'money',home:'process',pickup:'process',transit:'process'};
   const type=t=>{const el=q('procInput');el.value=t;el.dispatchEvent(new w.Event('input',{bubbles:true}));};
   const btn=re=>[...q('procPlan').querySelectorAll('button')].find(b=>re.test(b.textContent));
-  return{dom,w,fixture,q,dialog,type,btn,go:v=>{w.document.querySelector(`nav [data-view="${MAP[v]||v}"]`).click();if(v==='cash')q('cashFold').open=true;},tab:()=>{},
+  return{dom,w,fixture,q,dialog,type,btn,go:v=>{w.document.querySelector(`nav [data-view="${MAP[v]||v}"]`).click();},tab:()=>{},
     pick:a=>{const cb=w.document.querySelector(`[data-pick="${a}"]`);cb.checked=true;cb.dispatchEvent(new w.Event('change',{bubbles:true}));}};
 }
 const passed=[];const ok=m=>passed.push(m);
@@ -55,7 +55,7 @@ a.dom.window.close();
 // RIDER-019 two different offline expenses are both saved
 a=await app();a.fixture.online=false;a.w.dispatchEvent(new a.w.Event('offline'));a.go('cash');
 a.q('expenseAmount').value='100';a.q('expenseNote').value='fuel';a.q('expenseForm').dispatchEvent(new a.w.Event('submit',{cancelable:true}));await wait(80);
-a.q('expenseAmount').value='200';a.q('expenseCategory').value='Toll';a.q('expenseNote').value='toll';a.q('expenseForm').dispatchEvent(new a.w.Event('submit',{cancelable:true}));await wait(80);
+a.q('expenseAmount').value='200';a.q('expenseNote').value='toll';a.q('expenseForm').dispatchEvent(new a.w.Event('submit',{cancelable:true}));await wait(80);
 assert.equal(JSON.parse(a.w.localStorage.getItem(QKEY)).filter(j=>j.kind==='expense').length,2);ok('019');
 a.dom.window.close();
 
