@@ -2912,6 +2912,7 @@
       overflow-wrap: anywhere;
     }
 
+    [data-nv-retired] { display: none !important; } /* 11 Dec 2026: retired sack-manifest screens */
     .manifest-chart {
       display: grid;
       gap: 10px;
@@ -5629,12 +5630,13 @@ html,body{ background:var(--bg); color:var(--ink); }
                   <button type="button" class="admin-subtab" data-admin-tab="orders-book">Create Booking</button>
                   <button type="button" class="admin-subtab" data-admin-tab="orders-report">Order Report</button>
                   <button type="button" class="admin-subtab" data-admin-tab="orders-processing">Order Processing</button>
-                  <button type="button" class="admin-subtab" data-admin-tab="orders-manifest">Create manifest</button>
-                  <button type="button" class="admin-subtab" data-admin-tab="orders-demanifest">Receive manifest</button>
+                  <!-- 11 Dec 2026: sack manifests retired; bilty numbers (Riders > Stations & Bilties) replace them -->
+                  <button type="button" class="admin-subtab" data-admin-tab="orders-manifest" data-nv-retired hidden>Create manifest</button>
+                  <button type="button" class="admin-subtab" data-admin-tab="orders-demanifest" data-nv-retired hidden>Receive manifest</button>
                 </div>
               </div>
 
-              <div class="admin-nav-group" data-admin-group="manifest">
+              <div class="admin-nav-group" data-admin-group="manifest" data-nv-retired hidden>
                 <button type="button" class="admin-nav-main" data-admin-group-toggle="manifest" aria-expanded="false">
                   <span>MANIFEST TRACKING</span><span class="chevron">v</span>
                 </button>
@@ -5677,7 +5679,7 @@ html,body{ background:var(--bg); color:var(--ink); }
                   <span>RIDERS</span><span class="chevron">v</span>
                 </button>
                 <div class="admin-subnav">
-                  <button type="button" class="admin-subtab" data-admin-tab="riders-stations">Stations</button>
+                  <button type="button" class="admin-subtab" data-admin-tab="riders-stations">Stations &amp; Bilties</button>
                   <button type="button" class="admin-subtab" data-admin-tab="riders-route">Rider On Route</button>
                   <button type="button" class="admin-subtab" data-admin-tab="riders-report">Rider Report</button>
                   <button type="button" class="admin-subtab" data-admin-tab="riders-summary">Rider Summary</button>
@@ -12726,6 +12728,98 @@ html,body{ background:var(--bg); color:var(--ink); }
       return `${parcelOrigin(parcel)} Hub`;
     }
 
+    /* ═══ Bilties (11 Dec 2026) ═══════════════════════════════════════════
+       Every inter-city sack has a running number (#1, #2, ...). Sending asks
+       one thing: a new bilty (number comes by itself) or add to one sent
+       earlier on the same route that has not started arriving. Server:
+       admin_bilty_preview / admin_bilty_send (sql_novax_bilty_numbers_20261211). */
+    function nvBiltyWhen(iso) { try { return new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Karachi" }); } catch (e) { return ""; } }
+    async function nvBiltySend(awbs) {
+      const sb = window.__nvSb;
+      if (!sb) { toast("Cloud connection not ready — wait a moment and try again.", "error"); return; }
+      const btn = document.getElementById("processingConfirmBtn"), oldText = btn ? btn.textContent : "";
+      if (btn) { btn.disabled = true; btn.textContent = "Checking bilty..."; }
+      try {
+        const pv = await sb.rpc("admin_bilty_preview", { p_awbs: awbs });
+        if (pv.error) { toast("Could not check the bilty: " + pv.error.message, "error"); return; }
+        const d = pv.data || {}, list = a => (a || []).slice(0, 8).join(", ") + ((a || []).length > 8 ? " and " + ((a || []).length - 8) + " more" : "");
+        if ((d.missing || []).length) { toast("Not found: " + list(d.missing), "error"); return; }
+        if ((d.returns || []).length) { await window.nvAsk({ title: "Returns are not sent in a bilty from here", body: list(d.returns) + "\n\nUse \u201cReturn in transit\u201d for these, then send the rest.", ok: "OK", cancel: false }); return; }
+        if ((d.same_city || []).length) { await window.nvAsk({ title: "Already in their own city", body: list(d.same_city) + "\n\nThese do not travel. Take them out of the list and send the rest.", ok: "OK", cancel: false }); return; }
+        const routes = d.routes || [];
+        if (routes.length !== 1) {
+          await window.nvAsk({ title: "These parcels go on " + routes.length + " routes", ok: "OK", cancel: false,
+            body: routes.map(r => r.from + " \u2192 " + r.to + ": " + r.count + " (" + Object.entries(r.cities || {}).map(([c, n]) => c + " " + n).join(", ") + ")").join("\n") +
+                  "\n\nOne bilty is one sack on one route. Load each route on its own and send it." });
+          return;
+        }
+        const r = routes[0], inside = Object.entries(r.cities || {}).map(([c, n]) => c + " " + n).join(", ");
+        const viaHub = Object.keys(r.cities || {}).some(c => c.toLowerCase() !== String(r.to).toLowerCase());
+        if ((d.unusual || []).length && !(await window.nvAsk({ title: "Some parcels are not waiting at the warehouse",
+              body: (d.unusual || []).slice(0, 8).map(u => u.awb + " is \u201c" + u.status + "\u201d").join("\n") + "\n\nSend them in the bilty anyway?", ok: "Send anyway" }))) return;
+        const open = d.open || [];
+        const f = await window.nvAsk({ title: "Send " + r.count + " parcel" + (r.count === 1 ? "" : "s") + ": " + r.from + " \u2192 " + r.to,
+          body: "Inside: " + inside + "." + (viaHub ? "\n" + r.to + " hub receives them and sends each city on." : "") +
+                (open.length ? "\n\nSame sack as a bilty sent earlier? Pick it. Otherwise start a new bilty." : ""),
+          fields: [
+            { name: "bilty", label: "Bilty", value: "", options: [{ value: "", label: "New bilty \u2014 number comes by itself" }].concat(open.map(b => ({ value: String(b.bilty_no),
+                label: "Add to bilty #" + b.bilty_no + " \u00b7 " + b.count + " already \u00b7 sent " + nvBiltyWhen(b.sent_at) + (b.sent_by ? " by " + b.sent_by : "") }))) },
+            { name: "slip", label: "Bus slip number (optional)", placeholder: "e.g. Daewoo 123456", maxlength: 80 }
+          ], ok: "Send bilty" });
+        if (!f) return;
+        if (btn) btn.textContent = "Sending...";
+        /* the same send tried again (network dropped after the server saved it) reuses its key, so it
+           returns the first bilty instead of making a second one */
+        const sendSig = awbs.map(a => String(a).toUpperCase()).sort().join(",") + "|" + (f.bilty || "") + "|" + String(f.slip || "").trim();
+        const keys = window.__nvBiltyKeys || (window.__nvBiltyKeys = {});
+        if (!keys[sendSig] || Date.now() - keys[sendSig].at > 30 * 6e4) keys[sendSig] = { key: "admin-bilty-" + crypto.randomUUID(), at: Date.now() };
+        const res = await sb.rpc("admin_bilty_send", { p_awbs: awbs, p_bilty_no: f.bilty ? Number(f.bilty) : null, p_reference: String(f.slip || "").trim(), p_key: keys[sendSig].key });
+        if (res.error) { console.error("NovaX admin_bilty_send failed:", res.error); toast("Bilty not sent: " + res.error.message, "error"); return; }
+        const out = res.data || {};
+        delete keys[sendSig];
+        if (!out.bilty_no) { toast("Bilty not sent: the server gave no bilty number.", "error"); return; }
+        (out.rows || []).forEach(row => {
+          const parcel = mapProcessingParcelRow(row);
+          if (!parcel || !parcel.awb) return;
+          const idx = state.parcels.findIndex(p => (p._uuid && p._uuid === parcel._uuid) || p.awb === parcel.awb);
+          if (idx >= 0) state.parcels[idx] = nvMergeParcelKeepContact(state.parcels[idx], parcel); else state.parcels.push(parcel);
+        });
+        state.pendingProcessingStatus = ""; state.pendingProcessingRider = "";
+        nvSaveStateSoon(); renderAdmin();
+        try { const nvIn = document.getElementById("processingAwbInput"); if (nvIn) nvIn.value = ""; } catch (e) {}
+        toast("Bilty #" + out.bilty_no + ": " + out.count + " parcel(s) " + out.from + " \u2192 " + out.to + ".", "success");
+        await window.nvAsk({ title: "Bilty #" + out.bilty_no, cancel: false, ok: "Done",
+          body: "Write #" + out.bilty_no + " on the sack.\n\n" + out.count + " parcel" + (out.count === 1 ? "" : "s") + " " + out.from + " \u2192 " + out.to +
+                (Number(out.total) > Number(out.count) ? "\nThis bilty now has " + out.total + " parcels in all." : "") + (out.reference ? "\nBus slip: " + out.reference : "") });
+        try { openRiderRunSheet(awbs.map(a => String(a).toUpperCase()), "Bilty #" + out.bilty_no + " \u00b7 " + out.from + " \u2192 " + out.to, "Parcel now in transit", "transit"); }
+        catch (e) { console.warn("NovaX bilty sheet could not be opened", e); }
+      } catch (e) {
+        console.error("Bilty send failed", e);
+        toast("Bilty not sent: " + (e && e.message ? e.message : "unknown error"), "error");
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = oldText || "Confirm Status Update"; }
+      }
+    }
+    async function nvBiltyReceive(no) {
+      if (!(await window.nvAsk({ title: "Mark bilty #" + no + " as arrived?", body: "Use this only when the rider's phone cannot. Parcels for the hub wait there to be sent on; the rest arrive at their station.", ok: "Mark arrived" }))) return;
+      const r = await window.__nvSb.rpc("admin_bilty_receive", { p_bilty_no: Number(no), p_awbs: null });
+      if (r.error) { toast("Could not mark it: " + r.error.message, "error"); return; }
+      const d = r.data || {};
+      toast("Bilty #" + no + ": " + d.received + " arrived" + (d.at_hub ? " (" + d.at_hub + " at the hub)" : "") + ((d.skipped || []).length ? ", " + d.skipped.length + " skipped" : "") + ".", "success");
+      nvStLoad();
+    }
+    async function nvBiltyJoin(no, route) {
+      const others = (NV_RB.bilties || []).filter(b => b.bilty_no && String(b.bilty_no) !== String(no) && b.from + ">" + b.to + ">" + b.kind === route && Number(b.received) === 0 && b.status === "Sent");
+      if (!others.length) { toast("No other open bilty on this route to join.", "error"); return; }
+      const f = await window.nvAsk({ title: "Join bilty #" + no + " into another", body: "Use this when two bilties travel in one sack. Its parcels move to the one you pick. Bilty #" + no + " stays in the list as \u201cjoined\u201d, so no number goes missing.",
+        fields: [{ name: "into", label: "Into bilty", options: others.map(b => ({ value: String(b.bilty_no), label: "#" + b.bilty_no + " \u00b7 " + b.sent + " parcels \u00b7 sent " + nvBiltyWhen(b.sent_at) })) }], ok: "Join" });
+      if (!f || !f.into) return;
+      const r = await window.__nvSb.rpc("admin_bilty_merge", { p_from: Number(no), p_into: Number(f.into) });
+      if (r.error) { toast("Could not join: " + r.error.message, "error"); return; }
+      toast("Bilty #" + no + " joined into #" + f.into + " (" + r.data.total + " parcels).", "success");
+      nvStLoad();
+    }
+    window.nvBiltyReceive = nvBiltyReceive; window.nvBiltyJoin = nvBiltyJoin;
     async function confirmBatchStatusUpdate() {
       if (state.processingAccess === false) {
         toast("You do not have order processing access.", "error");
@@ -12787,17 +12881,11 @@ html,body{ background:var(--bg); color:var(--ink); }
       /* Destination operation: once Karachi marks a load in transit, assign
          the destination rider automatically. Riders do not choose branches
          and an unassigned transit parcel would be invisible on their phone. */
-      if (status === "Parcel now in transit") {
-        const cities = [...new Set(batch.map(p => String(p.city || "").trim().toLowerCase()).filter(Boolean))];
-        if (cities.length !== 1) {
-          toast("Transit batches must contain one destination city so the correct rider can be assigned.", "error");
-          return;
-        }
-        const city = cities[0];
-        const destinationRider = nvDestinationRider(city);
-        if (destinationRider) riderId = destinationRider.id;
-        else nvNoDestRiderNote(batch[0].city);
-      }
+      /* 11 Dec 2026: "Parcel now in transit" always goes in a numbered bilty
+         (new, or added to one sent earlier that has not arrived). One route
+         per bilty: Faisalabad's Islamabad and Karachi parcels go together to
+         the Lahore hub. admin_bilty_send does the status change itself. */
+      if (status === "Parcel now in transit") { await nvBiltySend(batchAwbs); return; }
       const riderPushStatuses = ["Parcel out for delivery", "Return out for delivery"];
       if (riderPushStatuses.includes(status) && !riderId) {
         toast("Select a rider before pushing parcels out for delivery.", "error");
@@ -18052,15 +18140,26 @@ html,body{ background:var(--bg); color:var(--ink); }
           <td><button class="ghost-btn" type="button" onclick="nvStSaveCities('${nvEscAttrJs(r.id)}', this)">Save</button></td></tr>`;
       }).join("");
       const batches = d.batches || [];
-      const open = batches.filter(b => b.status !== "Received"), done = batches.filter(b => b.status === "Received");
-      const bRow = b => `<tr><td><b>${escLabelText(b.code)}</b>${b.kind === "return" ? ' <span class="chip warn">return</span>' : ""}</td><td>${escLabelText(b.from)} → ${escLabelText(b.to)}</td>
-          <td class="num">${Number(b.received)} / ${Number(b.sent)}</td><td><span class="chip ${b.status === "Received" ? "good" : b.status === "Sent" ? "info" : "warn"}">${b.status === "Sent" ? "On the way" : escLabelText(b.status)}</span></td>
-          <td>${(b.missing || []).length && b.status !== "Received" ? '<span class="footer-note">' + escLabelText((b.missing || []).join(", ")) + '</span>' : ""}</td><td>${escLabelText(nvDateTimeA(b.sent_at))}</td></tr>`;
-      const bHead = '<thead><tr><th>Batch</th><th>Route</th><th class="num">Arrived</th><th>Status</th><th>Not arrived yet</th><th>Sent</th></tr></thead>';
-      root.innerHTML = `<div class="nv-st-cities">${cityCards}</div>
-        <h4 class="mt-14">Between cities</h4><p class="footer-note">Batches close by themselves as their parcels arrive.</p>
-        <div class="table-wrap"><div class="wide-scroll"><table class="nv-rb-table">${bHead}<tbody>${open.map(bRow).join("") || '<tr><td colspan="6">Nothing on the way.</td></tr>'}</tbody></table></div></div>
-        ${done.length ? `<details class="mt-8"><summary class="footer-note">Arrived batches (${done.length}, last 14 days)</summary><div class="table-wrap"><div class="wide-scroll"><table class="nv-rb-table">${bHead}<tbody>${done.map(bRow).join("")}</tbody></table></div></div></details>` : ""}
+      NV_RB.bilties = batches;
+      /* 11 Dec 2026: bilties, newest number first. Late = Karachi legs over 48 h, every other leg over 24 h. */
+      const late = b => (b.status === "Sent" || b.status === "Partly received") && (Date.now() - new Date(b.sent_at).getTime()) > ((/karachi/i.test(b.from + b.to)) ? 48 : 24) * 36e5;
+      const byNo = (x, y) => (Number(y.bilty_no) || 0) - (Number(x.bilty_no) || 0) || String(y.sent_at).localeCompare(String(x.sent_at));
+      /* Joined / Emptied bilties keep their number (no holes) and sit with the arrived ones */
+      const closed = b => b.status === "Received" || b.status === "Joined" || b.status === "Emptied";
+      const open = batches.filter(b => !closed(b)).sort(byNo), done = batches.filter(closed).sort(byNo);
+      const lateN = open.filter(late).length;
+      const bRow = b => `<tr${late(b) ? ' class="nv-bilty-late"' : ""}><td><b>${b.bilty_no ? "#" + Number(b.bilty_no) : escLabelText(b.code)}</b>${b.kind === "return" ? ' <span class="chip warn">return</span>' : ""}${late(b) ? ' <span class="chip bad">late</span>' : ""}<br><span class="footer-note">${escLabelText(b.code)}</span></td><td>${escLabelText(b.from)} → ${escLabelText(b.to)}</td>
+          <td class="num">${Number(b.received)} / ${Number(b.sent)}</td><td><span class="chip ${b.status === "Received" ? "good" : b.status === "Sent" ? "info" : b.status === "Joined" || b.status === "Emptied" ? "" : "warn"}">${b.status === "Sent" ? "On the way" : b.status === "Joined" ? "Joined into #" + Number(b.joined_into) : b.status === "Emptied" ? "Emptied (parcels moved)" : escLabelText(b.status)}</span></td>
+          <td>${escLabelText(b.sent_by || "")}${b.reference && b.reference !== "Head office dispatch" ? '<br><span class="footer-note">slip ' + escLabelText(b.reference) + '</span>' : ""}</td>
+          <td>${(b.missing || []).length && !closed(b) ? '<span class="footer-note">' + escLabelText((b.missing || []).join(", ")) + '</span>' : ""}</td><td>${escLabelText(nvDateTimeA(b.sent_at))}</td>
+          <td>${!closed(b) && b.bilty_no ? `<button class="ghost-btn" type="button" onclick="nvBiltyReceive(${Number(b.bilty_no)})">Mark arrived</button>` : ""}${b.status === "Sent" && Number(b.received) === 0 && b.bilty_no ? ` <button class="ghost-btn" type="button" onclick="nvBiltyJoin(${Number(b.bilty_no)}, '${nvEscAttrJs(b.from + ">" + b.to + ">" + b.kind)}')">Join…</button>` : ""}</td></tr>`;
+      const bHead = '<thead><tr><th>Bilty</th><th>Route</th><th class="num">Arrived</th><th>Status</th><th>Sent by</th><th>Not arrived yet</th><th>Sent</th><th></th></tr></thead>';
+      if (!document.getElementById("nvBiltyCss")) { const st = document.createElement("style"); st.id = "nvBiltyCss"; st.textContent = "[data-nv-retired]{display:none!important}.nv-bilty-late td{background:rgba(192,57,43,.07)}"; document.head.appendChild(st); }
+      const gaps = d.bilty_gaps || [];
+      root.innerHTML = `<h4>Bilties on the way (${open.length})${lateN ? ` <span class="chip bad">${lateN} late</span>` : ""}${d.bilty_last ? ` <span class="footer-note">· latest #${Number(d.bilty_last)}</span>` : ""}</h4>${gaps.length ? `<p class="chip bad">Missing bilty numbers: ${gaps.map(g => "#" + Number(g)).join(", ")}. Tell the developer.</p>` : ""}<p class="footer-note">Every sack between cities has a number. Riders and the office receive by number; a bilty closes by itself when all its parcels arrive. Faisalabad, Multan, Sahiwal, Islamabad and Rawalpindi send other cities' parcels to the Lahore hub first.</p>
+        <div class="table-wrap"><div class="wide-scroll"><table class="nv-rb-table">${bHead}<tbody>${open.map(bRow).join("") || '<tr><td colspan="8">Nothing on the way.</td></tr>'}</tbody></table></div></div>
+        ${done.length ? `<details class="mt-8"><summary class="footer-note">Arrived, joined or emptied bilties (${done.length}, last 14 days)</summary><div class="table-wrap"><div class="wide-scroll"><table class="nv-rb-table">${bHead}<tbody>${done.map(bRow).join("")}</tbody></table></div></div></details>` : ""}
+        <h4 class="mt-14">Cities</h4><div class="nv-st-cities">${cityCards}</div>
         <h4 class="mt-14">Riders and their cities</h4><p class="footer-note">A rider sees and works every parcel picked up in, or going to, the cities ticked here.</p>
         <div class="table-wrap"><table class="nv-rb-table"><thead><tr><th>Rider</th><th>Cities</th><th></th></tr></thead><tbody>${riderRows || '<tr><td colspan="3">No riders.</td></tr>'}</tbody></table></div>
         ${nvStVoiceHtml(vm)}`;

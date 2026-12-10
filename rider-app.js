@@ -56,8 +56,13 @@
   try { LANG = localStorage.getItem("novaxRiderLang") === "ur" ? "ur" : "en"; } catch (_) {}
   var TXT = {
     pickup: ["Parcel Pickup", "Parcel Uthana"], delivery: ["Parcel Delivery", "Parcel Delivery"], transit: ["Parcel Transit", "Doosre Shehar Bhejna"],
-    home: ["Home", "Home"], navProcess: ["Process", "Kaam"], navParcels: ["My parcels", "Mere parcel"], navMoney: ["Money", "Paisa"], todayCod: ["Today\u2019s COD", "Aaj ki COD"], todayCodN: ["{n} delivered today", "Aaj {n} deliver hue"], expAdd: ["Add an expense", "Kharcha daalein"], expWhat: ["What for?", "Kis cheez ka?"], expAmt: ["Amount (Rs)", "Raqam (Rs)"], expNote: ["What was the money spent on?", "Paise kis cheez par lage?"], expNoteNeed: ["Write what the money was spent on.", "Likhein paise kis cheez par lage."], expSave: ["Save expense", "Kharcha save karein"], depH: ["Hand over the cash", "Cash jama karwayein"], codWithYou: ["COD with you", "Aap ke paas COD"], lessExp: ["Less expenses", "Kharche minus"], toHand: ["To hand over", "Jama karwana hai"], waitOffice: ["Sent, waiting for the office", "Bhej diya, office ki tasdeeq baqi"], manifests: ["Arriving manifests", "Aane wale manifest"],
-    manifestHelp: ["Each sack is listed on its own with the day it was sent. Receive a whole sack in one tap, then untick anything that did not come.", "Har bori alag dikhti hai, bhejne ke din ke saath. Poori bori ek tap mein receive karein, jo nahi aaya us ka tick hata dein."],
+    home: ["Home", "Home"], navProcess: ["Process", "Kaam"], navParcels: ["My parcels", "Mere parcel"], navMoney: ["Money", "Paisa"], todayCod: ["Today\u2019s COD", "Aaj ki COD"], todayCodN: ["{n} delivered today", "Aaj {n} deliver hue"], expAdd: ["Add an expense", "Kharcha daalein"], expWhat: ["What for?", "Kis cheez ka?"], expAmt: ["Amount (Rs)", "Raqam (Rs)"], expNote: ["What was the money spent on?", "Paise kis cheez par lage?"], expNoteNeed: ["Write what the money was spent on.", "Likhein paise kis cheez par lage."], expSave: ["Save expense", "Kharcha save karein"], depH: ["Hand over the cash", "Cash jama karwayein"], codWithYou: ["COD with you", "Aap ke paas COD"], lessExp: ["Less expenses", "Kharche minus"], toHand: ["To hand over", "Jama karwana hai"], waitOffice: ["Sent, waiting for the office", "Bhej diya, office ki tasdeeq baqi"], manifests: ["Arriving bilties", "Aane wali bilty"],
+    biltyNo: ["Bilty #{n}", "Bilty #{n}"], biltyNew: ["New bilty", "Nayi bilty"], biltyNewHelp: ["The number comes by itself", "Number khud lag jayega"],
+    biltyAdd: ["Add to bilty #{n}", "Bilty #{n} mein daalein"], biltyAddHelp: ["{when} · {k} parcels already · not arrived yet", "{when} · pehle se {k} parcel · abhi pohanchi nahi"],
+    biltyAsk: ["Same sack as a bilty you already sent today? Pick it. Otherwise start a new bilty.", "Kya yeh usi bori mein ja rahe hain jo aaj pehle bheji? Woh bilty chunein. Warna nayi bilty."],
+    biltySlip: ["Bus slip number (optional)", "Bus ki parchi ka number (zaroori nahi)"], biltySent: ["Bilty #{n}: {k} parcels on the way to {city}", "Bilty #{n}: {k} parcel {city} ki taraf rawana"],
+    waitHub: ["Still on the way to {hub} hub", "Abhi {hub} hub ki taraf"], waitAtHub: ["At {hub} hub, not sent on yet", "{hub} hub par, abhi aage nahi bheja"],
+    manifestHelp: ["Each bilty is listed on its own with its number and the day it was sent. Receive a whole bilty in one tap, then untick anything that did not come.", "Har bilty alag dikhti hai, number aur bhejne ke din ke saath. Poori bilty ek tap mein receive karein, jo nahi aaya us ka tick hata dein."],
     toSendH: ["To send on", "Aage bhejna"], toCollectH: ["To collect", "Uthana hai"], procTitle: ["Process parcels", "Parcel process karein"], procHelp: ["Type, paste or scan tracking numbers. The N is optional and the commas go in by themselves.", "Tracking number likhein, paste ya scan karein. N zaroori nahi, comma khud lag jata hai."], navPickup: ["Pickup", "Uthana"], navDelivery: ["Delivery", "Delivery"], navTransit: ["Transit", "Bhejna"], navCash: ["Cash", "Cash"],
     receiveTab: ["Arriving", "Aane wale"],
     pickupHelp: ["Parcels to collect from shippers in {city}.", "{city} ke shippers se uthane wale parcel."],
@@ -483,6 +488,7 @@
     q("riderName").textContent = data.rider.name || "My station";
     q("routeName").textContent = cities;
     var pick = inBucket("pickup"), inc = inBucket("incoming"), st = inBucket("station"), out = inBucket("out"), tr = inBucket("transit"), done = inBucket("done");
+    var waitHub = inc.filter(hubWait); inc = inc.filter(function (p) { return !hubWait(p); });
     var pend = pendingAwbs(), free = function (list) { return list.filter(function (p) { return !pend.has(p.awb.toUpperCase()) && !outLock(p); }); };
     (function prune() {
       var want = { collect: "pickup", receive: "incoming", station: "station", transit: "transit" }[scopeNow()];
@@ -550,7 +556,7 @@
         var any = p || data.parcels.filter(function (x) { return x.awb === a; })[0];   /* a received one is now At station: still show whose it is */
         return '<li class="' + state + '">' + awbHtml(a) + '<span class="who">' + esc(any ? any.consignee : "") + '</span><span class="st">' + esc(t(state)) + '</span></li>';
       }).join("");
-      return '<article class="parcel batch"><div class="parcel-head"><b>' + esc(b.code) + '</b><span class="status">' + esc(b.status) + '</span></div><p>' + esc(b.from_city) + ' → ' + esc(b.to_city) + ' · ' + esc(b.reference || "") + '<br>' + got + ' / ' + all + ' received</p>' +
+      return '<article class="parcel batch"><div class="parcel-head"><b>' + esc(biltyName(b)) + '</b><span class="status">' + esc(biltyState(b)) + '</span></div><p>' + esc(b.from_city) + ' → ' + esc(b.to_city) + ' · ' + esc(b.reference || "") + '<br>' + got + ' / ' + all + ' received</p>' +
         (got && awaiting.length ? '<p class="meta-line error-text">Not arrived yet: ' + esc(awaiting.join(", ")) + '</p>' : '') +
         '<details class="batch-awbs" data-batch="' + esc(b.code) + '"' + (ui.openBatch[b.code] ? " open" : "") + '><summary>' + esc((Number(all) === 1 ? t("showAwb1") : t("showAwbs", { n: all }))) + '</summary><ol>' + rows + '</ol></details>' +
         selectAllBtn("receive", awaiting.filter(function (a) { return inc.some(function (p) { return p.awb === a && !pend.has(a); }); })) + '</article>';
@@ -588,16 +594,22 @@
     /* RIDER-012: a batch leaves ONE station. A two-city rider (Islamabad +
        Rawalpindi) gets one group per station and destination. */
     /* 27 Oct 2026: a parcel waiting at the Lahore hub leaves from the hub, not from its pickup city. */
-    tr.forEach(function (p) { var ret = p.status === "Ready for return", from = ret ? p.city : ((p.meta && p.meta.atHub) || p.origin), to = ret ? p.origin : p.city;
+    tr.forEach(function (p) { var ret = p.status === "Ready for return", from = ret ? p.city : ((p.meta && p.meta.atHub) || p.origin), to = nextStop(p);
       var k = (ret ? "R" : "F") + "|" + from + "|" + to; (tg[k] = tg[k] || []).push(p); });
     var multi = (data.rider.cities || []).length > 1;
     q("transitGroups").innerHTML = Object.keys(tg).sort().map(function (k) {
       var bits = k.split("|"), ret = bits[0] === "R", from = bits[1], to = bits[2], list = tg[k], ids = free(list).map(function (p) { return p.awb; });
-      return '<section class="shipper"><div class="shipper-head"><div><b>' + (multi ? esc(from) + " \u2192 " : "") + (ret ? "Returns to " : "To ") + esc(to) + ' (' + list.length + ')</b></div>' +
+      /* going to the hub: say which cities are inside, so nobody thinks Islamabad parcels are "lost" in a Lahore bilty */
+      var fin = {}; list.forEach(function (p) { if (!ret && String(p.city).toLowerCase() !== String(to).toLowerCase()) fin[p.city] = (fin[p.city] || 0) + 1; });
+      var finTxt = Object.keys(fin).sort().map(function (c) { return c + " " + fin[c]; }).join(" · ");
+      var open = openBilties(from, to, ret)[0];
+      return '<section class="shipper"><div class="shipper-head"><div><b>' + (multi ? esc(from) + " \u2192 " : "") + esc(LANG === "ur" ? (ret ? "Wapsi: " : "") + to + " bhejna hai" : (ret ? "Returns to " : "To ") + to) + ' (' + list.length + ')</b>' +
+        (finTxt ? '<small class="via-line">' + esc((LANG === "ur" ? "Andar: " : "Inside: ") + finTxt + (LANG === "ur" ? " · " + to + " hub aage bhejega" : " · " + to + " hub sends them on")) + '</small>' : '') +
+        (open ? '<small class="via-line">' + esc((LANG === "ur" ? "Khuli bilty: #" : "Open bilty: #") + open.bilty_no + " (" + (open.awbs || []).length + ")") + '</small>' : '') + '</div>' +
         (ids.length ? '<button class="btn" type="button" data-write data-sendall="' + esc(to) + '" data-awbs="' + esc(ids.join(",")) + '">' + esc(t("sendN", { n: ids.length, city: to })) + '</button>' : '') + '</div>' +
         list.map(function (p) { return card(p, {}); }).join("") + '</section>';
     }).join("") || empty();
-    renderManifests(inc, myCities);
+    renderManifests(inc, myCities, waitHub);
     /* 3 Nov 2026: counts beside each section heading, rider ID, cash total on the fold */
     q("hTransit").textContent = tr.length; q("hCollect").textContent = pick.length; q("nDone").textContent = deliveredToday.length;
     var rid = String(riderId || data.rider.id || "").replace(/-/g, "").slice(0, 8).toUpperCase();
@@ -605,7 +617,7 @@
       '<small>' + esc(LANG === "ur" ? "Jo bhi aap yahan lagate hain, isi ID par save hota hai." : "Everything you mark here is saved under this ID.") + '</small>';
     q("cashFoldNet").textContent = data.cash ? money(data.cash.net) : "";
     q("sentList").innerHTML = (data.batches || []).filter(function (b) { return b.from_city && myCities.indexOf(String(b.from_city).toLowerCase()) > -1; }).map(function (b) {
-      return '<article class="parcel batch"><div class="parcel-head"><b>' + esc(b.code) + '</b><span class="status">' + esc(b.status) + '</span></div><p>To ' + esc(b.to_city) + ' · ' + esc(b.reference || "") + ' · ' + (b.awbs || []).length + ' parcels</p></article>';
+      return '<article class="parcel batch"><div class="parcel-head"><b>' + esc(biltyName(b)) + '</b><span class="status">' + esc(biltyState(b)) + '</span></div><p>' + esc(b.from_city + " \u2192 " + b.to_city) + ' · ' + (b.awbs || []).length + (LANG === "ur" ? " parcel" : " parcels") + (b.reference && b.reference !== "Head office dispatch" ? ' · ' + esc(b.reference) : '') + '</p></article>';
     }).join("") || empty();
 
     renderCash(); paintView(); applySearch(); paintQueue(); paintBar(); controls();
@@ -625,8 +637,9 @@
   function manWhere(p) {
     var m = p.meta || {};
     if (m.atHub) return LANG === "ur" ? (m.atHub + " hub par " + (p.heldBy || "hub rider") + " ke paas, abhi aage nahi bheja") : ("At " + m.atHub + " hub with " + (p.heldBy || "the hub rider") + ", not sent on yet");
-    if (m.hub && m.transitBatch) return LANG === "ur" ? ("Bori " + m.transitBatch + " mein, " + m.hub + " hub ki taraf") : ("In sack " + m.transitBatch + ", on the way to " + m.hub + " hub");
-    if (m.transitBatch) return LANG === "ur" ? ("Bori " + m.transitBatch + " mein") : ("In sack " + m.transitBatch);
+    var bn = m.biltyNo ? "#" + m.biltyNo : m.transitBatch;
+    if (m.hub && m.transitBatch) return LANG === "ur" ? ("Bilty " + bn + " mein, " + m.hub + " hub ki taraf") : ("In bilty " + bn + ", on the way to " + m.hub + " hub");
+    if (m.transitBatch) return LANG === "ur" ? ("Bilty " + bn + " mein") : ("In bilty " + bn);
     return "";
   }
   function manRow(a, p, inSack) {
@@ -641,11 +654,11 @@
       (c.phone ? '<p>' + (ok ? '<a class="man-call" href="tel:' + esc(call) + '">☎ ' + esc(c.phone) + '</a>' : esc(c.phone)) + '</p>' : '') +
       '<p class="meta-line">' + esc(extra) + '</p>' + (w ? '<p class="man-where">' + esc(w) + '</p>' : '') + '</div></details></li>';
   }
-  function renderManifests(inc, myCities) {
+  function renderManifests(inc, myCities, waitHub) {
     var host = q("manifestList"); if (!host) return;
     var pend = pendingAwbs(), seen = {};
     var incBy = {}; inc.forEach(function (p) { incBy[p.awb.toUpperCase()] = p; });
-    var cards = (data.batches || []).filter(function (b) { return myCities.indexOf(String(b.to_city).toLowerCase()) > -1; })
+    var cards = (data.batches || []).filter(function (b) { return myCities.indexOf(String(b.to_city).toLowerCase()) > -1 && b.status !== "Joined" && b.status !== "Emptied"; })
       .sort(function (x, y) { return String(x.sent_at || "").localeCompare(String(y.sent_at || "")); })
       .map(function (b) {
         var rec = (b.received || []).map(function (a) { return String(a).toUpperCase(); });
@@ -657,15 +670,15 @@
         var onward = waiting.filter(function (a) { var p = incBy[a]; return p && myCities.indexOf(String(p.city).toLowerCase()) < 0 && p.status !== "Return in transit"; }).length;
         var sent = ""; try { sent = new Date(b.sent_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Karachi" }); } catch (_) {}
         var rows = waiting.map(function (a) { return manRow(a, incBy[a], true); }).join("");
-        return '<article class="parcel batch manifest"><div class="parcel-head"><b>' + esc(b.code) + '</b><span class="status">' + esc((LANG === "ur" ? "Bheja: " : "Sent ") + sent) + '</span></div>' +
+        return '<article class="parcel batch manifest"><div class="parcel-head"><b>' + esc(biltyName(b)) + '</b><span class="status">' + esc((LANG === "ur" ? "Bheja: " : "Sent ") + sent) + '</span></div>' +
           '<p class="man-line"><b>' + waiting.length + '</b> ' + esc(LANG === "ur" ? "receive karne hain" : "to receive") + (rec.length ? ' · ' + rec.length + ' ' + esc(LANG === "ur" ? "aa chuke" : "already received") : '') +
-          (onward ? ' · ' + onward + ' ' + esc(LANG === "ur" ? "aage bhejne wale" : "to send on") : '') + '<br><small>' + esc(b.from_city + " \u2192 " + b.to_city + (b.reference ? " · " + b.reference : "")) + '</small></p>' +
+          (onward ? ' · ' + onward + ' ' + esc(LANG === "ur" ? "aage bhejne wale" : "to send on") : '') + '<br><small>' + esc(b.from_city + " \u2192 " + b.to_city + (b.reference && b.reference !== "Head office dispatch" ? " · " + (LANG === "ur" ? "parchi " : "slip ") + b.reference : "") + (b.sent_by ? " · " + b.sent_by : "")) + '</small></p>' +
           '<details class="batch-awbs" data-batch="' + esc(b.code) + '"' + (ui.openBatch[b.code] ? " open" : "") + '><summary>' + esc((Number(waiting.length) === 1 ? t("showAwb1") : t("showAwbs", { n: waiting.length }))) + '</summary><ol>' + rows + '</ol></details>' +
           (ready.length ? '<button class="btn full" type="button" data-write data-recv-awbs="' + esc(ready.join(",")) + '">' + esc(t("receiveN", { n: ready.length })) + '</button>' : '<p class="pending-label">' + esc(t("saved")) + '</p>') + '</article>';
       }).filter(Boolean);
-    var loose = inc.filter(function (p) { return !seen[p.awb.toUpperCase()]; });
+    var loose = inc.filter(function (p) { return !seen[p.awb.toUpperCase()]; }).concat(waitHub || []);
     if (loose.length) {
-      var ids = loose.filter(function (p) { return !pend.has(p.awb.toUpperCase()); }).map(function (p) { return p.awb; });
+      var ids = loose.filter(function (p) { return !pend.has(p.awb.toUpperCase()) && !hubWait(p); }).map(function (p) { return p.awb; });
       /* Mostly hub parcels: still in Lahore, or in the Karachi sack to
          Lahore. Say where they are, nearest first, so the rider knows what
          to expect and ticks only what has physically arrived. */
@@ -676,8 +689,9 @@
       var looseSum = hubName ? (LANG === "ur"
           ? [atHubN ? atHubN + " " + hubName + " hub par" : "", wayN ? wayN + " " + hubName + " ki taraf raste mein" : ""].filter(Boolean).join(" · ")
           : [atHubN ? atHubN + " at " + hubName + " hub" : "", wayN ? wayN + " on the way to " + hubName : ""].filter(Boolean).join(" · "))
-        : (LANG === "ur" ? "Yeh parcel aap ki taraf aa rahe hain magar kisi khuli bori mein nahi." : "On their way to you, but not in an open sack for your station.");
-      cards.push('<article class="parcel batch manifest"><div class="parcel-head"><b>' + esc(hubName ? (LANG === "ur" ? "Hub se aane wale" : "Coming via " + hubName + " hub") : (LANG === "ur" ? "Baghair manifest" : "Not in a sack list")) + '</b><span class="status">' + loose.length + '</span></div>' +
+        : (LANG === "ur" ? "Yeh parcel aap ki taraf aa rahe hain magar kisi khuli bilty mein nahi." : "On their way to you, but not in an open bilty for your station.");
+      if (hubName && !ids.length) looseSum += LANG === "ur" ? ". Jab " + hubName + " aage bhejega, yeh nayi bilty mein aap ko dikhenge." : ". When " + hubName + " sends them on, they show here in a new bilty.";
+      cards.push('<article class="parcel batch manifest"><div class="parcel-head"><b>' + esc(hubName ? (LANG === "ur" ? "Hub se aane wale" : "Coming via " + hubName + " hub") : (LANG === "ur" ? "Baghair bilty" : "Not in a bilty")) + '</b><span class="status">' + loose.length + '</span></div>' +
         '<p class="man-line">' + esc(looseSum) + '<br><small>' + esc(LANG === "ur" ? "Parcel pohanchne par sirf wohi tick karein jo aap ke paas hain." : "When they reach you, tick only the ones you have.") + '</small></p>' +
         '<details class="batch-awbs" data-batch="__loose"' + (ui.openBatch.__loose ? " open" : "") + '><summary>' + esc((Number(loose.length) === 1 ? t("showAwb1") : t("showAwbs", { n: loose.length }))) + '</summary><ol>' + loose.map(function (p) { return manRow(p.awb, p); }).join("") + '</ol></details>' +
         (ids.length ? '<button class="btn full secondary" type="button" data-write data-recv-awbs="' + esc(ids.join(",")) + '">' + esc(t("receiveN", { n: ids.length })) + '</button>' : '') + '</article>');
@@ -780,11 +794,37 @@
     q("actionGo").disabled = busy || flushing || !authorized || (scope === "transit" && !transitTarget(Array.from(ui.sel)));
     bar.classList.remove("hidden"); document.body.classList.add("has-bar");
   }
-  function transitTarget(awbs) {
+  /* 11 Dec 2026: every pickup city sends other cities' parcels to the Lahore
+     hub first. next_stop (from the server) is where this parcel goes now. */
+  function nextStop(p) { return p.status === "Ready for return" ? p.origin : (p.next_stop || p.city); }
+  function transitRoute(awbs) {
     var tos = new Set(), froms = new Set(), kinds = new Set();
     awbs.forEach(function (a) { var p = data.parcels.find(function (x) { return x.awb === a; }); if (p) { var ret = p.status === "Ready for return";
-      tos.add(ret ? p.origin : p.city); froms.add(ret ? p.city : ((p.meta && p.meta.atHub) || p.origin)); kinds.add(ret); } });
-    return tos.size === 1 && froms.size === 1 && kinds.size === 1 ? Array.from(tos)[0] : "";
+      tos.add(nextStop(p)); froms.add(ret ? p.city : ((p.meta && p.meta.atHub) || p.origin)); kinds.add(ret); } });
+    return tos.size === 1 && froms.size === 1 && kinds.size === 1 ? { to: Array.from(tos)[0], from: Array.from(froms)[0], ret: Array.from(kinds)[0] } : null;
+  }
+  function transitTarget(awbs) { var r = transitRoute(awbs); return r ? r.to : ""; }
+  /* A parcel still heading to (or waiting at) a hub that is not this rider's
+     city: he sees it coming, but cannot receive it yet (the server refuses). */
+  function hubWait(p) {
+    var m = p.meta || {}, hub = String(m.atHub || m.hub || "").toLowerCase();
+    if (!hub || p.status !== "Parcel now in transit") return false;
+    return ((data.rider && data.rider.cities) || []).map(function (c) { return String(c).toLowerCase(); }).indexOf(hub) < 0;
+  }
+  /* 11 Dec 2026: a joined or emptied bilty keeps its number (no holes), so say where its parcels went */
+  function biltyState(b) {
+    if (b.status === "Sent") return LANG === "ur" ? "Raste mein" : "On the way";
+    if (b.status === "Joined") return (LANG === "ur" ? "Bilty #" + b.joined_into + " mein jud gayi" : "Joined into bilty #" + b.joined_into);
+    if (b.status === "Emptied") return LANG === "ur" ? "Khali, parcel doosri bilty mein" : "Empty, parcels moved";
+    return b.status;
+  }
+  function biltyName(b) { return b.bilty_no ? t("biltyNo", { n: b.bilty_no }) : b.code; }
+  function openBilties(from, to, ret) {
+    var cut = Date.now() - 3 * 864e5, lc = function (x) { return String(x || "").toLowerCase(); };
+    return (data.batches || []).filter(function (b) {
+      return b.bilty_no && lc(b.from_city) === lc(from) && lc(b.to_city) === lc(to) && (b.kind === "return") === !!ret && b.status === "Sent" &&
+        !(b.received || []).length && new Date(b.sent_at).getTime() > cut;
+    }).sort(function (x, y) { return Number(y.bilty_no) - Number(x.bilty_no); });
   }
   /* Cards on the screen the rider is looking at: not the other tab's panel. */
   function shownCards() {
@@ -839,7 +879,7 @@
       var view = v.data || {};
       data = { rider: view.rider || { name: "Rider", cities: [] }, parcels: (view.parcels || []).map(function (p) {
           var m = R.mapParcel(p); m.bucket = p.bucket; m.origin = p.origin || "Karachi"; m.attempts = Number(p.attempts || 0);
-          m.shipper = p.shipper || null; m.exception = p.exception || ""; m.customerReply = p.customer_reply || null; m.rider_id = p.rider_id; m.client_id = p.client_id; m.heldBy = p.held_by || ""; return m;
+          m.shipper = p.shipper || null; m.exception = p.exception || ""; m.customerReply = p.customer_reply || null; m.rider_id = p.rider_id; m.client_id = p.client_id; m.heldBy = p.held_by || ""; m.next_stop = p.next_stop || ""; return m;
         }), batches: view.batches || [], cash: cash.error ? null : cash.data, route: view.route || null, stamp: view.stamp || "" };
       connected = true; lastSync = lastFull = Date.now();
       try { store.setItem(cacheKey, JSON.stringify({ user: userId, rider: riderId, at: lastSync, data: data })); }
@@ -938,7 +978,9 @@
             if (sent !== got) { queue.change(j.key, { state: "review", error: "NovaX confirmed " + response.data.moved.length + " of " + (j.list || []).length + " parcels; office must check this reference." }); break; }
           }
           await identity(); queue.remove(j.key); connected = true; changed = true; retryDelay = 0;
-          if (j.kind === "station") ping("✓ " + response.data.count + " parcel" + (response.data.count === 1 ? "" : "s") + " " + (DONE_WORDS[j.action] || "saved") + (response.data.batch ? " · batch " + response.data.batch : ""), "ok", [40, 60, 40]);
+          /* 11 Dec 2026: the bilty number stays on screen so the rider can write it on the sack */
+          if (j.kind === "station" && j.action === "transit" && response.data.bilty_no) msg("✓ " + t("biltySent", { n: response.data.bilty_no, k: response.data.count, city: (j.extra && j.extra.to_city) || "" }), "ok");
+          if (j.kind === "station") ping("✓ " + response.data.count + " parcel" + (response.data.count === 1 ? "" : "s") + " " + (DONE_WORDS[j.action] || "saved") + (response.data.bilty_no ? " · bilty #" + response.data.bilty_no : response.data.batch ? " · batch " + response.data.batch : ""), "ok", [40, 60, 40]);
           else if (j.kind === "swap") ping(j.outcome === "exchanged" ? "✓ Exchange done — new item delivered, old item collected (" + (response.data.back_awb || "") + ")" : "✓ Recorded: exchange did not happen. Bring the new item back.", "ok", [40, 60, 40]);
           else if (j.kind === "expense") ping("✓ Expense recorded", "ok", [40, 60, 40]);
           if (j.kind === "deposit") msg(LANG === "ur" ? money(response.data.net) + " jama ho gaye (" + (j.method || "") + "). Office tasdeeq karega. Ref " + j.key : money(response.data.net) + " handover recorded (" + (j.method || "") + "). Awaiting office confirmation. Ref " + j.key, "ok", "cashResult");
@@ -984,7 +1026,7 @@
         var p = data.parcels.filter(function (x) { return x.awb === a; })[0] || { awb: a, consignee: "", meta: {} };
         /* the batch that lists it (what the screen shows), else the code on the parcel */
         var bt = (data.batches || []).filter(function (b) { return (b.awbs || []).indexOf(a) > -1; })[0];
-        var g = bt ? bt.code : p.meta && p.meta.transitBatch ? p.meta.transitBatch : isReturn(p) ? t("returnsGroup") : t("noBatch");
+        var g = bt ? biltyName(bt) : p.meta && p.meta.biltyNo ? t("biltyNo", { n: p.meta.biltyNo }) : p.meta && p.meta.transitBatch ? p.meta.transitBatch : isReturn(p) ? t("returnsGroup") : t("noBatch");
         if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(p);
       });
       q("dialogTitle").textContent = list.length === 1 ? t("checkTitle1") : t("checkTitle", { n: list.length });
@@ -1412,12 +1454,39 @@
     finally { busy = false; render(); void flush(); }
   }
   async function sendTransit(list) {
-    var to = transitTarget(list); if (!to) throw new Error("Pick parcels going to one city.");
-    if (list.length > 200) throw new Error("A batch can hold 200 parcels. Select 200 or fewer and send the rest as a second batch.");
-    var res = await confirm(t("sendN", { n: list.length, city: to }), "Enter the bus or courier reference (bilty number) for this batch.", null,
-      { label: "Bilty / reference", placeholder: "e.g. Daewoo 123456", required: true, min: 2, error: "Enter the bilty or courier reference." });
+    var rt = transitRoute(list); if (!rt) throw new Error("Pick parcels going to one city.");
+    if (list.length > 200) throw new Error("A bilty can hold 200 parcels. Select 200 or fewer and send the rest as a second bilty.");
+    var res = await biltyAsk(list.length, rt);
     if (!res) throw new Error("Not sent.");
-    await station(list, "transit", "", { to_city: to, reference: res.extra });
+    var ex = { to_city: rt.to, reference: res.reference };
+    if (res.bilty_no) ex.bilty_no = String(res.bilty_no);
+    await station(list, "transit", "", ex);
+  }
+  /* 11 Dec 2026: the bilty number is ours and automatic. The rider only says
+     whether these go in a bilty he already sent today (same sack, not yet
+     arrived) or a new one; the bus slip number is optional. */
+  function biltyAsk(n, rt) {
+    return new Promise(function (resolve) {
+      var dialog = q("actionDialog"), box = q("reasonPresets"), ex = q("extraInput"), open = openBilties(rt.from, rt.to, rt.ret), go = q("dialogConfirm"), was = go.textContent;
+      go.textContent = LANG === "ur" ? "Bilty bhejein" : "Send bilty";
+      var when = function (b) { try { return new Date(b.sent_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Karachi" }); } catch (_) { return ""; } };
+      q("dialogTitle").textContent = t("sendN", { n: n, city: rt.to });
+      q("dialogText").textContent = open.length ? t("biltyAsk") : (LANG === "ur" ? "Nayi bilty banegi. Number khud lag jayega." : "A new bilty starts. Its number comes by itself.");
+      q("dialogError").textContent = ""; q("reasonLabel").classList.add("hidden"); q("extraLabel").classList.remove("hidden");
+      q("extraLabelText").textContent = t("biltySlip"); ex.type = "text"; ex.value = ""; ex.placeholder = LANG === "ur" ? "Jaise Daewoo 123456" : "e.g. Daewoo 123456";
+      box.onclick = null; box.onchange = null; box.classList.add("bilty-pick");
+      box.innerHTML = '<label class="bilty-opt"><input type="radio" name="biltyPick" value="" checked><span><b>' + esc(t("biltyNew")) + '</b><small>' + esc(t("biltyNewHelp")) + '</small></span></label>' +
+        open.map(function (b) { return '<label class="bilty-opt"><input type="radio" name="biltyPick" value="' + esc(b.bilty_no) + '"><span><b>' + esc(t("biltyAdd", { n: b.bilty_no })) + '</b><small>' +
+          esc(t("biltyAddHelp", { when: when(b), k: (b.awbs || []).length }) + (b.reference ? " · " + b.reference : "")) + '</small></span></label>'; }).join("");
+      dialog.querySelector("form").onsubmit = null;
+      dialog.returnValue = "cancel";
+      dialog.onclose = function () {
+        var ok = dialog.returnValue === "confirm", pick = box.querySelector("input[name=biltyPick]:checked");
+        var out = ok ? { bilty_no: pick && pick.value ? Number(pick.value) : null, reference: ex.value.trim().slice(0, 80) } : null;
+        go.textContent = was; box.classList.remove("bilty-pick"); box.innerHTML = ""; dialog.onclose = null; resolve(out);
+      };
+      dialog.showModal();
+    });
   }
   async function outcome(awb, action) {
     if (busy || flushing || !authorized) return;
@@ -1599,13 +1668,14 @@
       return { k: "missing", why: LANG === "ur" ? "Aap ke station par nahi" : "Not at your station" };
     }
     if (pendingAwbs().has(p.awb.toUpperCase())) return { k: "saved", why: LANG === "ur" ? "Pehle se save" : "Already saved, sending" };
+    if (p.bucket === "incoming" && hubWait(p)) return { k: "wait", why: t(p.meta.atHub ? "waitAtHub" : "waitHub", { hub: p.meta.atHub || p.meta.hub }) };
     if (p.bucket === "incoming") {
       var hub = p.meta && p.meta.hub && mine.indexOf(String(p.city).toLowerCase()) < 0;
       return { k: "receive", hub: !!hub, why: hub ? (LANG === "ur" ? "Hub par lein, phir " + p.city + " bhejein" : "Receive at the hub, then send to " + p.city) : (LANG === "ur" ? "Aa raha hai" : "Arriving") };
     }
     if (p.bucket === "station") { var lk = outLock(p); return lk ? { k: "locked", why: lk } : { k: "out", later: !!laterDay(p), why: laterDay(p) ? (LANG === "ur" ? "Customer ne " + dayLabel(laterDay(p)) + " kaha" : "Customer asked for " + dayLabel(laterDay(p))) : (LANG === "ur" ? "Station par" : "At station") }; }
     if (p.bucket === "pickup") return { k: "collect", why: LANG === "ur" ? "Uthana hai" : "To collect" };
-    if (p.bucket === "transit") return { k: "transit", why: (LANG === "ur" ? "Bhejna hai: " : "To send to ") + (p.status === "Ready for return" ? p.origin : p.city) };
+    if (p.bucket === "transit") return { k: "transit", why: (LANG === "ur" ? "Bhejna hai: " : "To send to ") + nextStop(p) + (nextStop(p) !== p.city && p.status !== "Ready for return" ? " (" + p.city + ")" : "") };
     if (p.bucket === "out") return { k: "isout", why: p.heldBy ? (LANG === "ur" ? p.heldBy + " ke paas" : "Out with " + p.heldBy) : (LANG === "ur" ? "Pehle se bahar" : "Already out for delivery") };
     if (p.bucket === "done") return { k: "done", why: LANG === "ur" ? "Deliver ho chuka" : "Delivered" };
     return { k: "other", why: p.status };
@@ -1614,7 +1684,7 @@
     var host = q("procList"), plan = q("procPlan"); if (!host || !plan) return;
     var mine = (data.rider && data.rider.cities || []).map(function (c) { return String(c).toLowerCase(); });
     var rows = PROC.list.map(function (a) { var p = data.parcels.find(function (x) { return x.awb.toUpperCase() === a; }); return { awb: a, p: p, s: procKind(p, mine, a) }; });
-    var tone = { receive: "warn", out: "ok", collect: "warn", transit: "warn", locked: "bad", missing: "bad", isout: "", done: "", saved: "", other: "" };
+    var tone = { receive: "warn", out: "ok", collect: "warn", transit: "warn", locked: "bad", missing: "bad", isout: "", done: "", saved: "", other: "", wait: "" };
     var ask = rows.filter(function (r) { return !r.p && !PROC.asked[r.awb]; }).map(function (r) { return r.awb; });
     if (ask.length) {
       ask.forEach(function (a) { PROC.asked[a] = 1; });
@@ -1637,7 +1707,7 @@
     if (recLocal.length) b.push('<button class="btn proc-go" type="button" data-write data-proc="recout">' + esc((LANG === "ur" ? "Receive karke nikalein: " : "Receive and take out: ") + recLocal.length) + '</button>');
     if (col.length) b.push('<button class="btn proc-go secondary" type="button" data-write data-proc="collect">' + esc((LANG === "ur" ? "Uthayein: " : "Collect: ") + col.length) + '</button>');
     if (tr.length) {
-      var byCity = {}; tr.forEach(function (r) { var to = r.p.status === "Ready for return" ? r.p.origin : r.p.city; (byCity[to] = byCity[to] || []).push(r.p.awb); });
+      var byCity = {}; tr.forEach(function (r) { var to = nextStop(r.p); (byCity[to] = byCity[to] || []).push(r.p.awb); });
       Object.keys(byCity).forEach(function (to) { b.push('<button class="btn proc-go secondary" type="button" data-write data-sendall="' + esc(to) + '" data-awbs="' + esc(byCity[to].join(",")) + '">' + esc(t("sendN", { n: byCity[to].length, city: to })) + '</button>'); });
     }
     var outs2 = by("isout").filter(function (r) { return !r.p.heldBy; });
@@ -2129,6 +2199,8 @@
   function demoClient() {
     var now = Date.now(), iso = function (h) { return new Date(now - (h || 0) * 36e5).toISOString(); }, n = 0, rows = [], batches = [], expenses = [], deposits = [];
     var me = "demo-rider", up = function (a) { return String(a || "").toUpperCase(); };
+    /* 11 Dec 2026: ?demo=fsd is the Faisalabad rider (sends to the Lahore hub); plain ?demo=1 is the Lahore hub */
+    var FSD = /[?&]demo=fsd\b/.test(location.search), HOME = FSD ? "Faisalabad" : "Lahore", biltySeq = 15;
     var SH = { z: { name: "Zeb Store", phone: "0300 0000001", address: "Shop 14, Main Boulevard, Gulberg, Lahore" }, a: { name: "Anarkali Fabrics", phone: "0300 0000002", address: "Shop 3, New Anarkali, Lahore" },
                k: { name: "Karachi Kicks", phone: "0300 0000003", address: "Tariq Road, Karachi" } };
     /* 28 Nov 2026: the Karachi shipper is the merchant preview's Sana's Closet,
@@ -2145,6 +2217,18 @@
         held_by: null, outside: false, meta: { weight: "0.5 kg" }, exception: "", customer_reply: null, attempts: 0, shipper: Object.assign({ from_request: false }, SH[sh]) };
       Object.keys(x || {}).forEach(function (k) { p[k] = x[k]; }); rows.push(p); return p;
     }
+    if (FSD) {
+      SH.f = { name: "Lyallpur Lawn", phone: "0300 0000004", address: "Shop 21, Kotwali Road, Faisalabad" };
+      add("pickup", "New booked", "Faisalabad", "Faisalabad", 2, "f"); add("pickup", "New booked", "Faisalabad", "Rawalpindi", 2, "f");
+      var early = [add("x", "Parcel now in transit", "Faisalabad", "Islamabad", 4, "f", { bucket: null, meta: { hub: "Lahore", transitBatch: "FAI-LAH-B14", biltyNo: 14 } }).awb,
+                   add("x", "Parcel now in transit", "Faisalabad", "Lahore", 4, "f", { bucket: null, meta: { transitBatch: "FAI-LAH-B14", biltyNo: 14 } }).awb,
+                   add("x", "Parcel now in transit", "Faisalabad", "Karachi", 4, "f", { bucket: null, meta: { hub: "Lahore", transitBatch: "FAI-LAH-B14", biltyNo: 14 } }).awb];
+      add("transit", "Collected by rider", "Faisalabad", "Islamabad", 1, "f", { next_stop: "Lahore" }); add("transit", "Collected by rider", "Faisalabad", "Islamabad", 1, "f", { next_stop: "Lahore" });
+      add("transit", "Collected by rider", "Faisalabad", "Karachi", 1, "f", { next_stop: "Lahore" }); add("transit", "Collected by rider", "Faisalabad", "Lahore", 1, "f", { next_stop: "Lahore" });
+      add("transit", "Collected by rider", "Faisalabad", "Multan", 1, "f", { next_stop: "Lahore" });
+      add("station", "Parcel received at destination", "Faisalabad", "Faisalabad", 3, "f");
+      batches.push({ code: "FAI-LAH-B14", bilty_no: 14, kind: "forward", from_city: "Faisalabad", to_city: "Lahore", reference: "", sent_by: "Demo Rider", awbs: early, received: [], status: "Sent", sent_at: iso(4), mine: true });
+    } else {
     add("pickup", "New booked", "Lahore", "Lahore", 3, "z"); add("pickup", "New booked", "Lahore", "Lahore", 3, "z"); add("pickup", "New booked", "Lahore", "Karachi", 2, "z");
     add("pickup", "New booked", "Lahore", "Lahore", 20, "a"); add("pickup", "New booked", "Lahore", "Islamabad", 20, "a");
     var coming = [0, 0, 0, 0].map(function () { return add("incoming", "Parcel now in transit", "Karachi", "Lahore", 5, "k", { meta: { weight: "1 kg", transitBatch: "KAR-LAH-DEMO" } }).awb; });
@@ -2155,9 +2239,16 @@
     add("station", "Reattempt", "Karachi", "Lahore", 20, "k", { attempts: 1, exception: "Customer asked for tomorrow", meta: { weight: "0.5 kg", steps: ["Reattempt"], nextAttempt: R.day(new Date(now + 864e5)) } });
     add("station", "Refused", "Karachi", "Lahore", 20, "k", { attempts: 1, exception: "Customer refused" }); add("station", "Refused", "Lahore", "Lahore", 30, "a", { attempts: 1, exception: "No money" });
     for (i = 0; i < 3; i++) add("out", "Parcel out for delivery", i ? "Karachi" : "Lahore", "Lahore", 2, i ? "k" : "z", { attempts: 1, rider_id: me });
-    add("transit", "Collected by rider", "Lahore", "Karachi", 6, "z"); add("transit", "Collected by rider", "Lahore", "Karachi", 6, "a"); add("transit", "Collected by rider", "Lahore", "Islamabad", 7, "a");
+    add("transit", "Collected by rider", "Lahore", "Karachi", 6, "z", { next_stop: "Karachi" }); add("transit", "Collected by rider", "Lahore", "Karachi", 6, "a", { next_stop: "Karachi" }); add("transit", "Collected by rider", "Lahore", "Islamabad", 7, "a", { next_stop: "Islamabad" });
     add("done", "Delivered", "Karachi", "Lahore", 1, "k", { rider_id: me, delivered_at: iso(1), attempts: 1 }); add("done", "Delivered", "Lahore", "Lahore", 2, "z", { rider_id: me, delivered_at: iso(2), attempts: 1 });
-    batches.push({ code: "KAR-LAH-DEMO", kind: "forward", from_city: "Karachi", to_city: "Lahore", reference: "Daewoo 558812", awbs: coming.slice(), received: [], status: "Sent", sent_at: iso(5) });
+    batches.push({ code: "KAR-LAH-DEMO", bilty_no: 12, kind: "forward", from_city: "Karachi", to_city: "Lahore", reference: "Daewoo 558812", sent_by: "Karachi office", awbs: coming.slice(), received: [], status: "Sent", sent_at: iso(5) });
+    /* the Faisalabad sack: one parcel for Lahore, two the hub sends on */
+    var fsdIn = [add("incoming", "Parcel now in transit", "Faisalabad", "Lahore", 3, "a", { meta: { weight: "1 kg", transitBatch: "FAI-LAH-B14", biltyNo: 14 } }).awb,
+                 add("incoming", "Parcel now in transit", "Faisalabad", "Islamabad", 3, "a", { meta: { weight: "1 kg", hub: "Lahore", transitBatch: "FAI-LAH-B14", biltyNo: 14 } }).awb,
+                 add("incoming", "Parcel now in transit", "Faisalabad", "Karachi", 3, "a", { meta: { weight: "0.5 kg", hub: "Lahore", transitBatch: "FAI-LAH-B14", biltyNo: 14 } }).awb];
+    batches.push({ code: "FAI-LAH-B14", bilty_no: 14, kind: "forward", from_city: "Faisalabad", to_city: "Lahore", reference: "Faisal Movers 3391", sent_by: "Zawar", awbs: fsdIn, received: [], status: "Sent", sent_at: iso(3) });
+    batches.push({ code: "LAH-KAR-B15", bilty_no: 15, kind: "forward", from_city: "Lahore", to_city: "Karachi", reference: "", sent_by: "Demo Rider", awbs: ["N9100090", "N9100091"], received: [], status: "Sent", sent_at: iso(2), mine: true });
+    }
     /* The shared parcels: same AWB, customer, address and COD as the merchant
        preview. Found by where they sit, so the counts above do not change. */
     function shared(p, awb, x) {
@@ -2183,7 +2274,7 @@
     var rev = 1;   /* the preview's answer to "has anything changed?" */
     /* A made-up morning in Lahore: out from the station, two deliveries, one refusal. */
     var route = (function () {
-      var A = function (n) { return rows[n - 1].awb; };   /* the n-th sample parcel, whatever its AWB became */
+      var A = function (n) { return (rows[n - 1] || {}).awb || ""; };   /* the n-th sample parcel, whatever its AWB became */
       var st = [{ h: 3, action: "out", awbs: [A(20), A(21), A(22), A(26), A(27)], lat: 31.5204, lng: 74.3587, acc: 12 },
         { h: 2, action: "delivered", awbs: [A(27)], lat: 31.5102, lng: 74.3431, acc: 9, km: 1.86 },
         { h: 1.5, action: "refused", awbs: [A(19)], lat: 31.4983, lng: 74.3302, acc: 16, km: 1.8 },
@@ -2193,14 +2284,22 @@
     function act(a) {
       rev++;
       var codes = (a.p_awbs || []).map(up), ex = a.p_extra || {}, moved = [], batch = null;
+      var bno = null;
       if (a.p_action === "transit") {
-        batch = "LAH-" + String(ex.to_city || "").replace(/[^a-z]/gi, "").slice(0, 3).toUpperCase() + "-DEMO-" + (batches.length + 1);
-        batches.unshift({ code: batch, kind: "forward", from_city: "Lahore", to_city: ex.to_city, reference: ex.reference, awbs: codes, received: [], status: "Sent", sent_at: iso(0), mine: true });
+        var join = ex.bilty_no ? batches.filter(function (b) { return String(b.bilty_no) === String(ex.bilty_no); })[0] : null;
+        if (join) { codes.forEach(function (c) { if (join.awbs.indexOf(c) < 0) join.awbs.push(c); }); batch = join.code; bno = join.bilty_no; }
+        else {
+          bno = ++biltySeq;
+          batch = HOME.slice(0, 3).toUpperCase() + "-" + String(ex.to_city || "").replace(/[^a-z]/gi, "").slice(0, 3).toUpperCase() + "-B" + bno;
+          batches.unshift({ code: batch, bilty_no: bno, kind: "forward", from_city: HOME, to_city: ex.to_city, reference: ex.reference || "", sent_by: "Demo Rider", awbs: codes, received: [], status: "Sent", sent_at: iso(0), mine: true });
+        }
       }
       codes.forEach(function (code) {
         var p = rows.filter(function (r) { return up(r.awb) === code && r.bucket; })[0]; if (!p) return;
-        var back = /^Return/.test(p.status), local = String(p.city).toLowerCase() === "lahore";
-        if (a.p_action === "collect") put(p, local ? "Parcel received at destination" : "Collected by rider", local ? "station" : "transit");
+        var back = /^Return/.test(p.status), local = String(p.city).toLowerCase() === HOME.toLowerCase();
+        if (a.p_action === "collect") { put(p, local ? "Parcel received at destination" : "Collected by rider", local ? "station" : "transit"); if (!local) p.next_stop = FSD ? "Lahore" : p.city; }
+        else if (a.p_action === "receive" && p.meta && p.meta.hub && !local) { put(p, "Parcel now in transit", "transit"); p.meta.atHub = p.meta.hub; p.next_stop = p.city;
+          batches.forEach(function (b) { if (b.awbs.indexOf(code) > -1 && b.received.indexOf(code) < 0) { b.received.push(code); b.status = b.received.length === b.awbs.length ? "Received" : "Partly received"; } }); }
         else if (a.p_action === "receive") { put(p, back ? "Return received at origin" : "Parcel received at destination", "station");
           batches.forEach(function (b) { if (b.awbs.indexOf(code) > -1 && b.received.indexOf(code) < 0) { b.received.push(code); b.status = b.received.length === b.awbs.length ? "Received" : "Partly received"; } }); }
         else if (a.p_action === "out") { put(p, back ? "Return out for delivery" : "Parcel out for delivery", "out"); p.attempts++; p.rider_id = me; }
@@ -2208,14 +2307,14 @@
         else if (a.p_action === "reattempt") { put(p, "Reattempt", "station"); p.exception = a.p_reason || ""; p.meta.nextAttempt = ex.next_date; p.meta.steps = (p.meta.steps || []).concat(["Reattempt"]); }
         else if (a.p_action === "refused") { put(p, "Refused", "station"); p.exception = a.p_reason || ""; }
         else if (a.p_action === "not_available") { put(p, back ? "Return received at origin" : "Consignee not available", "station"); p.exception = a.p_reason || ""; }
-        else if (a.p_action === "transit") put(p, "Parcel now in transit", null);
+        else if (a.p_action === "transit") { put(p, "Parcel now in transit", null); p.meta = Object.assign({}, p.meta, { transitBatch: batch, biltyNo: bno }); delete p.meta.atHub; }
         moved.push(p.awb);
       });
-      return { action: a.p_action, count: moved.length, moved: moved, batch: batch };
+      return { action: a.p_action, count: moved.length, moved: moved, batch: batch, bilty_no: bno };
     }
     function rpc(name, a) {
       a = a || {}; var d = {};
-      if (name === "rider_station_view") d = { rider: { id: me, name: "Demo Rider", branch: "Lahore Hub", cities: ["Lahore"], cash_limit: 75000 }, parcels: rows.filter(function (p) { return p.bucket; }),
+      if (name === "rider_station_view") d = { rider: { id: me, name: "Demo Rider", branch: HOME + (FSD ? "" : " Hub"), cities: [HOME], cash_limit: 75000 }, parcels: rows.filter(function (p) { return p.bucket; }),
         batches: batches.filter(function (b) { return b.mine || b.status !== "Received"; }), route: route, stamp: "demo-" + rev, server_time: iso(0) };
       else if (name === "rider_station_stamp") d = "demo-" + rev;
       else if (name === "rider_cash_summary") d = cash();

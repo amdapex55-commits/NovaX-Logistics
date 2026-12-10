@@ -249,3 +249,11 @@ body.kb-up .nav-two{display:none}body.kb-up{padding-bottom:12px}
 .money-fold{background:#fff;border:1px solid var(--line);border-radius:8px;margin:10px 0}
 .money-fold>summary{padding:14px;font-weight:700;cursor:pointer;min-height:48px}
 .money-fold>.list{padding:0 10px 10px}
+/* 11 Dec 2026: bilty chooser (new bilty, or add to one sent today) */
+#reasonPresets.bilty-pick{display:grid;gap:8px;margin:8px 0 4px}
+.bilty-opt{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:center;min-height:56px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:var(--card,#fff)}
+.bilty-opt input{width:22px;height:22px;min-height:0;margin:0;accent-color:#087854}
+.bilty-opt b{display:block;font-size:15px;color:var(--ink)}
+.bilty-opt small{display:block;font-size:12px;color:var(--muted);font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.bilty-opt:has(input:checked){border-color:#087854;box-shadow:inset 0 0 0 1px #087854;background:var(--mint)}
+.via-line{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-top:2px;overflow-wrap:anywhere}

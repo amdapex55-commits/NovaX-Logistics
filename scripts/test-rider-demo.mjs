@@ -47,10 +47,30 @@ async function app(search,{withRealLogin}={}){
   const n0=coll[0].getAttribute('data-collect-awbs').split(',').length;coll[0].click();await wait(250);
   assert.equal(a.q('hCollect').textContent,String(5-n0));
   // receive the demo sack: its own card, its own count
-  assert.match(a.q('manifestList').textContent,/KAR-LAH-DEMO.*4 to receive/s);
+  assert.match(a.q('manifestList').textContent,/Bilty #12.*4 to receive/s);
   const st0=Number(a.q('nStation').textContent);
   a.q('manifestList').querySelector('[data-recv-awbs]').click();await wait(60);a.dialog.close('confirm');await wait(250);
-  assert.doesNotMatch(a.q('manifestList').textContent,/KAR-LAH-DEMO/);assert.ok(Number(a.q('nStation').textContent)>=st0+3,'received parcels are at the station');
+  assert.doesNotMatch(a.q('manifestList').textContent,/Bilty #12\b/);assert.ok(Number(a.q('nStation').textContent)>=st0+3,'received parcels are at the station');
+  // 11 Dec 2026: the Faisalabad bilty at the Lahore hub: 1 for Lahore, 2 to send on
+  assert.match(a.q('manifestList').textContent,/Bilty #14.*3 to receive · 2 to send on.*Faisalabad → Lahore · slip Faisal Movers 3391 · Zawar/s);
+  const tr0=Number(a.q('hTransit').textContent),st1=Number(a.q('nStation').textContent);
+  a.q('manifestList').querySelector('[data-recv-awbs]').click();await wait(60);
+  assert.match(a.dialog.textContent,/Bilty #14 \(3\)/);a.dialog.close('confirm');await wait(250);
+  assert.equal(Number(a.q('hTransit').textContent),tr0+2,'the two hub parcels wait to be sent on');assert.equal(Number(a.q('nStation').textContent),st1+1,'the Lahore one is at the station');
+  assert.match(a.q('transitGroups').textContent,/To Islamabad \(2\)/);
+  // send the Karachi group: the chooser offers a new bilty or bilty #15 sent earlier today
+  const kar=[...a.q('transitGroups').querySelectorAll('[data-sendall="Karachi"]')][0];assert.ok(kar,'a send button for Karachi');
+  kar.click();await wait(60);
+  const opts=[...a.dialog.querySelectorAll('input[name=biltyPick]')];assert.equal(opts.length,2);assert.equal(opts[0].checked,true,'new bilty is the default');
+  assert.match(a.dialog.textContent,/New bilty.*The number comes by itself.*Add to bilty #15/s);
+  opts[1].checked=true;a.q('extraInput').value='Daewoo 4410';a.dialog.close('confirm');await wait(300);
+  assert.match(a.q('notice').textContent,/Bilty #15: \d+ parcels on the way to Karachi/);
+  assert.doesNotMatch(a.q('transitGroups').textContent,/To Karachi/);
+  // Islamabad group: no open bilty, so a new number (#16)
+  [...a.q('transitGroups').querySelectorAll('[data-sendall="Islamabad"]')][0].click();await wait(60);
+  assert.equal(a.dialog.querySelectorAll('input[name=biltyPick]').length,1);a.dialog.close('confirm');await wait(300);
+  assert.match(a.q('notice').textContent,/Bilty #16: 2 parcels on the way to Islamabad/);
+  assert.match(a.q('sentList').textContent,/Bilty #16.*Lahore → Islamabad · 2 parcels/s);
   // deliver one that is out: cash to hand over goes up by its COD
   a.tab('delivery:out');const btn=a.q('outList').querySelector('[data-act="delivered"]');const cod=Number(/COD Rs ([\d,]+)/.exec(btn.closest('.parcel').textContent)[1].replace(/,/g,''));
   const cashBefore=Number(/Cash to hand over\s*Rs ([\d,]+)/.exec(a.q('stats').textContent)[1].replace(/,/g,''));
@@ -64,6 +84,20 @@ async function app(search,{withRealLogin}={}){
   a.q('langBtn').click();await wait();assert.match(a.w.document.querySelector('.demo-bar').textContent,/sirf namoona/);
   a.dom.window.close();
   ok('preview: opens signed-out, shows a working sample station, reaches nothing and keeps nothing (only the language choice)');
+}
+// 1b. 11 Dec 2026: the Faisalabad rider sends everything for other cities to the Lahore hub
+{
+  const a=await app('?demo=fsd&nosw=1');
+  assert.equal(a.threw,null);assert.match(a.q('routeName').textContent,/Faisalabad/);
+  assert.match(a.q('transitGroups').textContent,/To Lahore \(5\).*Inside: Islamabad 2 · Karachi 1 · Multan 1 · Lahore hub sends them on.*Open bilty: #14 \(3\)/s);
+  assert.equal(a.q('transitGroups').querySelectorAll('[data-sendall]').length,1,'one button: Lahore');
+  a.q('transitGroups').querySelector('[data-sendall="Lahore"]').click();await wait(60);
+  assert.match(a.q('dialogTitle').textContent,/Send 5 to Lahore/);assert.match(a.dialog.textContent,/Add to bilty #14/);
+  a.dialog.close('confirm');await wait(300);
+  assert.match(a.q('notice').textContent,/Bilty #16: 5 parcels on the way to Lahore/);
+  assert.equal(a.q('hTransit').textContent,'0');
+  a.dom.window.close();
+  ok('Faisalabad: one "send to Lahore" for every other city, bilty chooser, number shown after sending');
 }
 // 2. without ?demo it is the real app: the preview code is not in play
 {
