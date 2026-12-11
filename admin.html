@@ -6257,6 +6257,7 @@ html,body{ background:var(--bg); color:var(--ink); }
                   <div class="field"><label>Branch</label><select id="expenseOwner"><option>Karachi Hub</option><option>Lahore Hub</option><option>Islamabad Hub</option><option>Rawalpindi Hub</option><option>Faisalabad Hub</option><option>Multan Hub</option><option>Sahiwal Hub</option><option>Okara Hub</option><option>Chichawatni Hub</option><option>Harappa Hub</option><option>Yousuf Wala Hub</option><option>Adda Gamber Hub</option><option>Finance</option><option>Admin Store</option></select></div>
                   <div class="field"><label>Category</label><select id="expenseType"><option>Fuel / Petrol</option><option>Branch rent</option><option>Rider payroll</option><option>Labels and sacks</option><option>Vendor payment</option><option>Utilities</option><option>Maintenance</option><option>Other</option></select></div>
                   <div class="field"><label>Amount (Rs)</label><input id="expenseAmount" type="number" min="1" step="1" placeholder="0"></div>
+                  <div class="field"><label>Rider (optional)</label><select id="expenseRider"><option value="">None (branch expense)</option></select></div>
                   <div class="field"><label>Note (optional)</label><input id="expenseReason" placeholder="e.g. petrol for Lahore riders"></div>
                 </div>
               </div>
@@ -12004,10 +12005,31 @@ html,body{ background:var(--bg); color:var(--ink); }
       if(monthEl && !monthEl.value) monthEl.value=today.slice(0,7);
       var month=(monthEl && monthEl.value) || today.slice(0,7);
 
+      /* 11 Dec 2026 (Aisha): every entry says which rider it was for, and who wrote it
+         (the rider in his app, or the office for him). */
+      var riders=(state.riders||[]), nameCount={};
+      riders.forEach(function(r){ var k=String(r.name||"").trim().toLowerCase(); nameCount[k]=(nameCount[k]||0)+1; });
+      var riderLabel=function(id){
+        var r=riders.filter(function(x){ return x._uuid===id||x.id===id; })[0]; if(!r) return "";
+        var n=String(r.name||"Rider").trim();
+        return nameCount[n.toLowerCase()]>1 ? n+" ("+(r.username||String(r._uuid||"").slice(0,4))+")" : n;
+      };
+      var riderSel=document.getElementById("expenseRider"), ownerSel=document.getElementById("expenseOwner");
+      if(riderSel){
+        var keep=riderSel.value, br=ownerSel?ownerSel.value:"";
+        var mine=riders.filter(function(r){ return r._uuid && String(r.branch||r.manager||"")===br && !/blocked/i.test(String(r.access||"")); })
+                       .sort(function(a,b){ return String(a.name||"").localeCompare(String(b.name||"")); });
+        riderSel.innerHTML='<option value="">None (branch expense)</option>'+mine.map(function(r){
+          return '<option value="'+escLabelText(r._uuid)+'">'+escLabelText(riderLabel(r._uuid))+'</option>'; }).join("");
+        if(mine.some(function(r){ return r._uuid===keep; })) riderSel.value=keep;
+      }
       var all=(state.expenses||[]).map(function(e){
+        var rid=e.riderId||"", rn=rid?riderLabel(rid):"";
+        if(rid && !rn) rn=e.riderName||String(e.name||"").split(" - ").slice(1).join(" - ")||"Rider";
         return { uuid:e._uuid||"", date:String(e.date||"").slice(0,10),
                  branch:e.owner||"Unassigned", category:e.type||"Other",
-                 amount:Number(e.amount||0), note:e.note||"" };
+                 amount:Number(e.amount||0), note:e.note||"",
+                 rider:rn, by:e.byOffice?"Office, off his cash":(e._riderEmbedded?"Rider app":"Office") };
       });
       var inMonth=all.filter(function(e){ return e.date.slice(0,7)===month; });
       var sum=function(a){ return a.reduce(function(t,e){ return t+e.amount; },0); };
@@ -12029,6 +12051,13 @@ html,body{ background:var(--bg); color:var(--ink); }
                      .sort(function(a,b){ return b.total-a.total; });
       };
       var byBranch=group(inMonth,"branch"), byCat=group(inMonth,"category");
+      var byRider=group(inMonth.filter(function(e){ return e.rider; }).map(function(e){ return Object.assign({}, e, { who:e.rider+" \u00b7 "+e.branch }); }),"who");
+      var riderRows=byRider.map(function(r){
+        var parts=r.k.split(" \u00b7 ");
+        return '<tr><td><strong>'+escLabelText(parts[0])+'</strong> <span class="footer-note">'+escLabelText(parts[1]||"")+'</span></td><td style="text-align:right" class="footer-note">'+r.n+
+               '</td><td style="text-align:right">'+(r.fuel?money(r.fuel):'<span class="footer-note">&mdash;</span>')+
+               '</td><td style="text-align:right"><strong>'+money(r.total)+'</strong></td></tr>'; }).join("")
+        || '<tr><td colspan="4" class="footer-note">No expense tied to a rider this month.</td></tr>';
 
       var branchRows=byBranch.map(function(r){
         return '<tr><td><strong>'+escLabelText(r.k)+'</strong></td><td style="text-align:right">'+
@@ -12045,12 +12074,14 @@ html,body{ background:var(--bg); color:var(--ink); }
       var entryRows=inMonth.slice().sort(function(a,b){ return a.date<b.date?1:a.date>b.date?-1:0; })
         .map(function(e){
           return '<tr><td>'+escLabelText(e.date||"&mdash;")+'</td><td>'+escLabelText(e.branch)+
+                 '</td><td>'+(e.rider?'<strong>'+escLabelText(e.rider)+'</strong>':'<span class="footer-note">&mdash;</span>')+
+                 '<div class="footer-note">'+escLabelText(e.by)+'</div>'+
                  '</td><td>'+escLabelText(e.category)+'</td><td class="footer-note">'+escLabelText(e.note||"")+
                  '</td><td style="text-align:right"><strong>'+money(e.amount)+'</strong></td>'+
                  '<td style="text-align:right">'+(e.uuid
                    ? '<button class="ghost-btn" data-exp-del="'+escLabelText(e.uuid)+'" style="color:#b91c1c;border-color:#f0b4ac;min-height:32px;padding:4px 10px">Delete</button>'
                    : '<span class="footer-note">saving\u2026</span>')+'</td></tr>'; }).join("")
-        || '<tr><td colspan="6" class="footer-note">No expenses recorded for this month.</td></tr>';
+        || '<tr><td colspan="7" class="footer-note">No expenses recorded for this month.</td></tr>';
 
       host.innerHTML =
         '<div style="display:flex;gap:12px;flex-wrap:wrap">'+
@@ -12062,11 +12093,15 @@ html,body{ background:var(--bg); color:var(--ink); }
         '<div class="wide-scroll"><table style="width:100%"><thead><tr><th>Branch</th>'+
           '<th style="text-align:right">Petrol</th><th style="text-align:right">Other</th>'+
           '<th style="text-align:right">Total</th></tr></thead><tbody>'+branchRows+'</tbody></table></div>'+
+        '<h4 style="margin:18px 0 6px">By rider</h4>'+
+        '<div class="wide-scroll"><table style="width:100%"><thead><tr><th>Rider</th>'+
+          '<th style="text-align:right">Entries</th><th style="text-align:right">Petrol</th>'+
+          '<th style="text-align:right">Total</th></tr></thead><tbody>'+riderRows+'</tbody></table></div>'+
         '<h4 style="margin:18px 0 6px">By category</h4>'+
         '<div class="wide-scroll"><table style="width:100%"><thead><tr><th>Category</th>'+
           '<th style="text-align:right">Entries</th><th style="text-align:right">Total</th></tr></thead><tbody>'+catRows+'</tbody></table></div>'+
         '<h4 style="margin:18px 0 6px">Entries</h4>'+
-        '<div class="wide-scroll"><table style="width:100%"><thead><tr><th>Date</th><th>Branch</th><th>Category</th>'+
+        '<div class="wide-scroll"><table style="width:100%"><thead><tr><th>Date</th><th>Branch</th><th>Rider</th><th>Category</th>'+
           '<th>Note</th><th style="text-align:right">Amount</th><th></th></tr></thead><tbody>'+entryRows+'</tbody></table></div>';
     }
 
@@ -14971,6 +15006,9 @@ html,body{ background:var(--bg); color:var(--ink); }
       const date   = (dateEl && dateEl.value) || nvKarachiToday();
       const type   = document.getElementById("expenseType").value;
       const owner  = document.getElementById("expenseOwner").value;
+      const riderEl = document.getElementById("expenseRider");
+      const riderId = (riderEl && riderEl.value) || "";
+      const riderName = riderId && riderEl.selectedOptions[0] ? riderEl.selectedOptions[0].textContent : "";
       const note   = (document.getElementById("expenseReason").value || "").trim();
       const amount = Number(document.getElementById("expenseAmount").value);
       if (!(amount > 0)) { toast("Enter the amount before saving.", "error"); return; }
@@ -14979,14 +15017,17 @@ html,body{ background:var(--bg); color:var(--ink); }
       const restore = function(){ if (btn) { btn.disabled = false; btn.textContent = "Add Expense"; } };
       if (btn) { btn.disabled = true; btn.textContent = "Saving\u2026"; }
       if (!window.nvExpenseAdd) { restore(); toast("Still connecting to the server \u2014 try again in a moment.", "error"); return; }
-      window.nvExpenseAdd({ branch: owner, category: type, amount: amount, note: note, expense_date: date })
+      /* 11 Dec 2026 (Aisha): an expense for a rider is the rider's own expense, so it
+         comes off what he hands over at his next cash handover. */
+      (riderId ? window.nvRiderExpenseAdd({ rider_id: riderId, rider_name: riderName, branch: owner, category: type, amount: amount, note: note, expense_date: date })
+               : window.nvExpenseAdd({ branch: owner, category: type, amount: amount, note: note, expense_date: date }))
         .then(function(r){
           restore();
           if (r && r.error) { toast("Not saved: " + r.error.message, "error"); return; }
           document.getElementById("expenseAmount").value = "";
           document.getElementById("expenseReason").value = "";
           saveState(); render();
-          toast(money(amount) + " " + type + " recorded for " + owner + ".", "success");
+          toast(money(amount) + " " + type + " recorded for " + (riderName ? riderName + ". It comes off his next cash handover." : owner + "."), "success");
         });
     }
 
@@ -19396,7 +19437,7 @@ html,body{ background:var(--bg); color:var(--ink); }
     document.getElementById("invoiceClearBtn").addEventListener("click", clearInvoiceSelection);
     document.getElementById("addExpenseBtn").addEventListener("click", addExpense);
     document.addEventListener("change", function(e){
-      if(e.target && e.target.id==="expenseMonth"){ try{ renderExpenseTab(); }catch(err){} }
+      if(e.target && (e.target.id==="expenseMonth" || e.target.id==="expenseOwner")){ try{ renderExpenseTab(); }catch(err){} }
     });
     document.addEventListener("click", function(e){
       var b=e.target && e.target.closest ? e.target.closest("[data-exp-del]") : null;
@@ -19681,7 +19722,7 @@ html,body{ background:var(--bg); color:var(--ink); }
         var summary=m.summary||invoiceSummaryFallback(invoiceType,cod,charges,payable,dueToNovax);
         return { _uuid:r.id, id:r.code||r.id, clientId:r.client_id, parcelRefs:Array.isArray(r.parcel_refs)?r.parcel_refs:[], cod:cod, charges:charges, payable:payable, status:r.status||"Pending", createdAt:dtpart(r.created_at), paidAt:paidAt, walletPushedAt:walletPushedAt, summary:summary, invoiceType:invoiceType, dueToNovax:dueToNovax, finalBalance:Number(m.finalBalance!=null?m.finalBalance:payable) };
       }
-      function rExpense(r){ var m=r.meta||{}; return { _uuid:r.id, id:r.id, name:m.name||r.note||r.category||"Expense", amount:Number(r.amount||0), type:r.category||"", owner:r.branch||"", status:m.status||"", note:r.note||"", date:r.expense_date||String(r.created_at||"").slice(0,10), riderId:m.riderId||"" }; }
+      function rExpense(r){ var m=r.meta||{}; return { _uuid:r.id, id:r.id, name:m.name||r.note||r.category||"Expense", amount:Number(r.amount||0), type:r.category||"", owner:r.branch||"", status:m.status||"", note:r.note||"", date:r.expense_date||String(r.created_at||"").slice(0,10), riderId:m.riderId||"", riderName:m.riderName||"" }; }
       // NovaX fix (withdrawal UX v2): surface the holder_name/bank_name
       // snapshot columns (added alongside save_client_bank_details) so the
       // admin payout queue can show account holder + bank name per request.
@@ -19776,7 +19817,7 @@ html,body{ background:var(--bg); color:var(--ink); }
         if(e && e._riderEmbedded) return null;
         var row={ branch:e.owner||"", category:e.type||"", amount:Number(e.amount||0),
                   note:e.note||e.name||"", created_by:ADMIN_UID,
-                  meta:{ name:e.name, status:e.status, riderId:e.riderId||"" } };
+                  meta:{ name:e.name, status:e.status, riderId:e.riderId||"", riderName:e.riderName||"" } };
         if(e.date) row.expense_date=e.date;
         return row;
       }
@@ -19903,7 +19944,7 @@ html,body{ background:var(--bg); color:var(--ink); }
                 var rd=e.riders||{};
                 return { _uuid:e.id, _riderEmbedded:true, _riderTable:true, id:e.id, name:(e.category||"Rider expense")+" - "+(rd.name||"Rider"),
                          amount:Number(e.amount||0), type:e.category||"Other", owner:rd.branch||"Rider",
-                         status:e.settled?"Settled":(e.status||"Rider submitted"), note:e.note||"",
+                         status:e.settled?"Settled":(e.status||"Rider submitted"), byOffice:e.status==="Office recorded"||/ \(office\)$/.test(e.note||""), note:e.note||"",
                          date:e.expense_date||String(e.created_at||"").slice(0,10), riderId:e.rider_id };
               });
               if(!rows.length) return;
@@ -20349,7 +20390,8 @@ html,body{ background:var(--bg); color:var(--ink); }
           if(!loaded) return resolve({ error:{ message:"Still loading from the server. Try again in a moment." } });
           if(missingTables["expenses"]) return resolve({ error:{ message:"The expenses table is not available." } });
           var payload={ branch:row.branch||"", category:row.category||"", amount:Number(row.amount||0),
-                        note:row.note||"", expense_date:row.expense_date, created_by:ADMIN_UID, meta:{} };
+                        note:row.note||"", expense_date:row.expense_date, created_by:ADMIN_UID,
+                        meta:row.rider_id?{ riderId:row.rider_id, riderName:row.rider_name||"" }:{} };
           Promise.resolve(sb.from("expenses").insert(payload).select("*").maybeSingle())
             .catch(function(e){ return { error:{ message:String((e&&e.message)||e) } }; })
             .then(function(r){
@@ -20360,6 +20402,24 @@ html,body{ background:var(--bg); color:var(--ink); }
               try{ var built=fExpense(o); shadow[o._uuid]=sigOf(built); shadowRow[o._uuid]=built; }catch(e){}
               resolve({ ok:true, row:o });
             });
+        });
+      };
+      window.nvRiderExpenseAdd=function(row){
+        return new Promise(function(resolve){
+          if(!loaded) return resolve({ error:{ message:"Still loading from the server. Try again in a moment." } });
+          var key=row.key||("office-exp-"+(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2)));
+          Promise.resolve(sb.rpc("admin_rider_expense_add",{ p_key:key, p_rider:row.rider_id, p_category:row.category||"Other",
+                                 p_amount:Number(row.amount||0), p_note:row.note||"", p_date:row.expense_date||null }))
+            .then(function(r){
+              if(r&&r.error) return resolve({ error:r.error });
+              var d=(r&&r.data)||{};
+              if(!d.id) return resolve({ error:{ message:"the server did not confirm the rider expense" } });
+              state.expenses.unshift({ _uuid:d.id, _riderEmbedded:true, _riderTable:true, id:d.id,
+                name:(d.category||"Other")+" - "+(row.rider_name||"Rider"), amount:Number(row.amount||0), type:d.category||"Other",
+                owner:d.branch||row.branch||"Rider", status:"Office recorded", note:(row.note||row.category||"")+" (office)",
+                date:row.expense_date||"", riderId:row.rider_id, byOffice:true });
+              resolve({ ok:true });
+            }, function(e){ resolve({ error:{ message:String((e&&e.message)||e) } }); });
         });
       };
       window.nvExpenseDelete=function(uuid){

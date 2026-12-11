@@ -77,7 +77,7 @@
     sentBatches: ["Batches sent", "Bheje gaye batch"], cash: ["Cash", "Cash"], method: ["How was it sent?", "Kaise bheja?"], txn: ["Transaction ID", "Transaction ID"],
     handover: ["Submit handover", "Jama karwa diya \u2014 submit"], cashToHand: ["Cash to hand over", "Jama karwana hai"], awaitingOffice: ["Awaiting office confirmation", "Office ki tasdeeq baqi"],
     confirmedCash: ["Confirmed · recent", "Tasdeeq ho gayi"], expenses: ["Expenses", "Kharche"], clear: ["Clear", "Hatao"],
-    collectN: ["Mark {n} collected", "{n} parcel utha liye"], pickChoose: ["Choose parcels · {n} of {all} ticked", "Parcel chunein · {all} mein se {n} tick"], pickAll: ["Tick all", "Sab tick"], pickNone: ["Untick all", "Sab hatao"], pickNoneMsg: ["Tick the parcels you picked up.", "Jo parcel uthaye un par tick karein."], pickPartT: ["Collect {n} of {all}?", "{all} mein se {n} uthaye?"], pickPartX: ["{n} ticked parcels will be marked collected. {left} not ticked stay here for the next pickup.", "{n} tick wale parcel collected lagenge. {left} jo tick nahi, agli pickup ke liye yahin rahenge."], receiveN: ["Mark {n} received", "{n} parcel mil gaye"], outN: ["Take {n} out for delivery", "{n} delivery ke liye nikale"],
+    collectN: ["Mark {n} collected", "{n} parcel utha liye"], pickChoose: ["Choose parcels · {n} of {all} ticked", "Parcel chunein · {all} mein se {n} tick"], pickAll: ["Tick all", "Sab tick"], pickNone: ["Untick all", "Sab hatao"], pickNoneMsg: ["Tick the parcels you picked up.", "Jo parcel uthaye un par tick karein."], pickPartT: ["Collect {n} of {all}?", "{all} mein se {n} uthaye?"], pickPartX: ["{n} ticked parcels will be marked collected. {left} not ticked stay here for the next pickup.", "{n} tick wale parcel collected lagenge. {left} jo tick nahi, agli pickup ke liye yahin rahenge."], receiveN: ["Mark {n} received", "{n} parcel mil gaye"], looseCheck: ["Check which of these {n} came", "In {n} mein se jo aaye, tick karein"], looseText: ["None of these are in a bilty, so nothing is ticked. Tick only the parcels in your hands.", "Yeh kisi bilty mein nahi, is liye koi tick nahi laga. Sirf wohi tick karein jo aap ke haath mein hain."], outN: ["Take {n} out for delivery", "{n} delivery ke liye nikale"],
     sendN: ["Send {n} to {city}", "{n} parcel {city} bhejo"], delivered: ["Delivered", "Deliver ho gaya"], reattempt: ["Reattempt", "Dobara jana"],
     refused: ["Refused", "Mana kar diya"], notAvailable: ["Not available", "Nahi mila"], returned: ["Returned to shipper", "Shipper ko wapis de diya"],
     selectAll: ["Select all", "Sab chuno"], nothing: ["Nothing here.", "Yahan kuch nahi."], call: ["Call", "Call"], directions: ["Directions", "Rasta"],
@@ -664,7 +664,10 @@
         var rec = (b.received || []).map(function (a) { return String(a).toUpperCase(); });
         var all = (b.awbs || []).map(function (a) { return String(a).toUpperCase(); });
         var waiting = all.filter(function (a) { return rec.indexOf(a) < 0 && incBy[a]; });
-        all.forEach(function (a) { seen[a] = true; });
+        /* 11 Dec 2026: only the ones this bilty still waits for. A parcel the bilty says
+           arrived but the station still shows as incoming falls to the loose card, where
+           the rider sees it, instead of vanishing from both lists. */
+        all.forEach(function (a) { if (rec.indexOf(a) < 0) seen[a] = true; });
         if (!waiting.length) return "";
         var ready = waiting.filter(function (a) { return !pend.has(a); });
         var onward = waiting.filter(function (a) { var p = incBy[a]; return p && myCities.indexOf(String(p.city).toLowerCase()) < 0 && p.status !== "Return in transit"; }).length;
@@ -694,7 +697,7 @@
       cards.push('<article class="parcel batch manifest"><div class="parcel-head"><b>' + esc(hubName ? (LANG === "ur" ? "Hub se aane wale" : "Coming via " + hubName + " hub") : (LANG === "ur" ? "Baghair bilty" : "Not in a bilty")) + '</b><span class="status">' + loose.length + '</span></div>' +
         '<p class="man-line">' + esc(looseSum) + '<br><small>' + esc(LANG === "ur" ? "Parcel pohanchne par sirf wohi tick karein jo aap ke paas hain." : "When they reach you, tick only the ones you have.") + '</small></p>' +
         '<details class="batch-awbs" data-batch="__loose"' + (ui.openBatch.__loose ? " open" : "") + '><summary>' + esc((Number(loose.length) === 1 ? t("showAwb1") : t("showAwbs", { n: loose.length }))) + '</summary><ol>' + loose.map(function (p) { return manRow(p.awb, p); }).join("") + '</ol></details>' +
-        (ids.length ? '<button class="btn full secondary" type="button" data-write data-recv-awbs="' + esc(ids.join(",")) + '">' + esc(t("receiveN", { n: ids.length })) + '</button>' : '') + '</article>');
+        (ids.length ? '<button class="btn full secondary" type="button" data-write data-recv-loose data-recv-awbs="' + esc(ids.join(",")) + '">' + esc(t("looseCheck", { n: ids.length })) + '</button>' : '') + '</article>');
     }
     host.innerHTML = cards.join("") || empty();
     q("hManifests").textContent = cards.length ? String(inc.length) : "0";
@@ -735,7 +738,7 @@
         (Number(cash.pending) > 0 ? line("waitOffice", money(cash.pending), "wait") : "") + '</div>' +
         (cash.review ? '<p class="error-text">' + esc(LANG === "ur" ? "Kharche COD se zyada hain. Office se baat karein." : "Expenses are more than the COD. Talk to the office.") + '</p>' : "")
       : '<p class="empty">' + esc(LANG === "ur" ? "Cash ka hisaab load ho raha hai\u2026" : "Loading your cash\u2026") + '</p>';
-    if (cash && data.rider && Number(data.rider.cash_limit) > 0 && cash.gross > Number(data.rider.cash_limit)) q("cashHero").insertAdjacentHTML("beforeend", '<p class="error-text">Cash is over your limit of ' + money(data.rider.cash_limit) + '. Hand it over today.</p>');
+    if (cash && data.rider && Number(data.rider.cash_limit) > 0 && cash.gross > Number(data.rider.cash_limit)) q("cashHero").insertAdjacentHTML("beforeend", '<p class="error-text">' + (LANG === "ur" ? "Cash aap ki limit se zyada hai: " : "Cash is over your limit of ") + money(data.rider.cash_limit) + esc(LANG === "ur" ? ". Aaj hi jama karwayein." : ". Hand it over today.") + '</p>');
     /* RIDER-001: these lists used to be filtered from the station view, which
        only carries the last 36 hours of deliveries, so they did not add up to
        the totals above them. The cash service now returns the rows itself. */
@@ -816,6 +819,8 @@
     if (b.status === "Sent") return LANG === "ur" ? "Raste mein" : "On the way";
     if (b.status === "Joined") return (LANG === "ur" ? "Bilty #" + b.joined_into + " mein jud gayi" : "Joined into bilty #" + b.joined_into);
     if (b.status === "Emptied") return LANG === "ur" ? "Khali, parcel doosri bilty mein" : "Empty, parcels moved";
+    if (b.status === "Partly received") return LANG === "ur" ? "Kuch pohanch gaye" : "Partly arrived";
+    if (b.status === "Received") return LANG === "ur" ? "Poori pohanch gayi" : "All arrived";
     return b.status;
   }
   function biltyName(b) { return b.bilty_no ? t("biltyNo", { n: b.bilty_no }) : b.code; }
@@ -1019,7 +1024,8 @@
   /* Before parcels are marked received: every one listed, ticked, grouped by
      batch, so the rider checks them against what is in his hands and unticks
      what did not come. Resolves with the ticked tracking numbers, or null. */
-  function checkParcels(list) {
+  function checkParcels(list, opts) {
+    opts = opts || {};
     return new Promise(function (resolve) {
       var dialog = q("actionDialog"), box = q("reasonPresets"), go = q("dialogConfirm"), was = go.textContent, groups = {}, order = [];
       list.forEach(function (a) {
@@ -1030,12 +1036,12 @@
         if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(p);
       });
       q("dialogTitle").textContent = list.length === 1 ? t("checkTitle1") : t("checkTitle", { n: list.length });
-      q("dialogText").textContent = t("checkText");
+      q("dialogText").textContent = opts.unticked ? t("looseText") : t("checkText");
       q("dialogError").textContent = ""; q("reasonLabel").classList.add("hidden"); q("extraLabel").classList.add("hidden");
       box.classList.add("check"); box.onclick = null;
       box.innerHTML = '<p class="check-count" id="checkCount"></p>' + order.map(function (g) {
         return '<h3 class="grp">' + esc(g) + ' (' + groups[g].length + ')</h3>' + groups[g].map(function (p) {
-          return '<label class="check-row"><input type="checkbox" data-keep="' + esc(p.awb) + '" checked>' + awbHtml(p.awb) +
+          return '<label class="check-row"><input type="checkbox" data-keep="' + esc(p.awb) + '"' + (opts.unticked ? "" : " checked") + '>' + awbHtml(p.awb) +
             '<span class="who">' + esc(p.consignee || "") + (p.city ? '<small>' + esc((p.origin || "") + " → " + p.city) + '</small>' : '') + '</span></label>';
         }).join("");
       }).join("");
@@ -1439,12 +1445,12 @@
     } catch (e) { msg(String(e.message || e), "error"); }
     finally { busy = false; render(); void flush(); }
   }
-  async function bulkAct(action, list) {
+  async function bulkAct(action, list, opts) {
     if (busy || flushing || !authorized || !list.length) return;
     busy = true; controls();
     try {
       if (action === "receive") {
-        var keep = await checkParcels(list);
+        var keep = await checkParcels(list, opts);
         if (!keep || !keep.length) return;
         list = keep;
       }
@@ -2038,7 +2044,7 @@
     }
     /* 3 Nov 2026: one-tap Receive (a whole sack) and Collect (a whole shipper) */
     var recv = e.target.closest("[data-recv-awbs]");
-    if (recv) { void bulkAct("receive", String(recv.getAttribute("data-recv-awbs") || "").split(",").filter(Boolean)); return; }
+    if (recv) { void bulkAct("receive", String(recv.getAttribute("data-recv-awbs") || "").split(",").filter(Boolean), { unticked: recv.hasAttribute("data-recv-loose") }); return; }
     var pset = e.target.closest("[data-pick-set]");
     if (pset) {
       var psec = pset.closest(".shipper"), want = pset.getAttribute("data-pick-set") === "all";

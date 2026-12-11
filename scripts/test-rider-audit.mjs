@@ -38,8 +38,12 @@ a.dom.window.close();ok('004');
 // RIDER-010 the same number typed twice counts once; RIDER-009 a 1,000-parcel arrival goes in calls of at most 200
 a=await app();a.type('1000003 N1000003 n1000003');await wait();assert.equal(a.q('procInput').value,'N1000003, ');ok('010');a.dom.window.close();
 a=await app({large:true});
-assert.match(a.q('manifestList').querySelector('[data-recv-awbs]').textContent,/Mark 1007 received/);ok('009 cap');
-a.q('manifestList').querySelector('[data-recv-awbs]').click();await wait(80);a.dialog.close('confirm');await wait(400);
+assert.match(a.q('manifestList').querySelector('[data-recv-awbs]').textContent,/Check which of these 1007 came/);ok('009 cap');
+/* 11 Dec 2026: parcels in no bilty start unticked; the rider ticks what is in his hands */
+a.q('manifestList').querySelector('[data-recv-awbs]').click();await wait(80);
+{const ks=[...a.q('reasonPresets').querySelectorAll('[data-keep]')];assert.equal(ks.length,1007);assert.equal(ks.filter(k=>k.checked).length,0);ok('loose parcels start unticked');
+ ks.forEach(k=>{k.checked=true;});}
+a.dialog.close('confirm');await wait(400);
 const recv=a.fixture.requests.filter(r=>r.name==='rider_station_action');assert.ok(recv.every(r=>r.args.p_awbs.length<=200));ok('009 server calls within 200');
 a.dom.window.close();
 
